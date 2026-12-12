@@ -283,7 +283,7 @@ function roomBg(kind,t){
   cx.fillStyle=rg;cx.beginPath();cx.arc(x,y,CW*.12,0,7);cx.fill();cx.strokeStyle='#ffb070';cx.lineWidth=3;for(let i=0;i<6;i++){cx.beginPath();cx.arc(x,y,CW*.045+i*6+p*4,t+i,t+i+2);cx.stroke()}}
  else if(kind==='lab'){const x=CW*.18,y=CH*.62;cx.fillStyle='#0f3532';cx.beginPath();cx.ellipse(x,y,CW*.13,CH*.05,0,0,7);cx.fill();
   const bg2=cx.createLinearGradient(0,y-CH*.5,0,y);bg2.addColorStop(0,'rgba(63,224,207,0)');bg2.addColorStop(1,'rgba(63,224,207,.25)');cx.fillStyle=bg2;cx.beginPath();cx.moveTo(x-CW*.12,y);cx.lineTo(x-CW*.08,y-CH*.46);cx.lineTo(x+CW*.08,y-CH*.46);cx.lineTo(x+CW*.12,y);cx.fill();
-  drawNetHolo(x,y-CH*.26,Math.min(CW*.2,300),CH*.36,t);
+  if(has('brut')||S.netW)drawNetHolo(x,y-CH*.26,Math.min(CW*.2,300),CH*.36,t);
   for(let i=0;i<3;i++){const tx=CW*(.04+i*.035),ty=CH*.82;cx.fillStyle='rgba(120,255,160,.35)';cx.fillRect(tx,ty-60,18,60);cx.fillStyle='rgba(200,255,220,.8)';cx.beginPath();cx.arc(tx+9,ty-10-((t*40+i*30)%50),3,0,7);cx.fill()}}
  else if(kind==='bridge'){const wy=CH*.08,wh=CH*.5;cx.save();cx.beginPath();cx.moveTo(CW*.05,wy+wh);cx.lineTo(CW*.12,wy);cx.lineTo(CW*.88,wy);cx.lineTo(CW*.95,wy+wh);cx.closePath();cx.clip();
   cx.fillStyle='#030512';cx.fillRect(0,0,CW,CH);stars(t,1);const pg=cx.createRadialGradient(CW*.7,wy+wh*.9,10,CW*.7,wy+wh*.9,CH*.4);pg.addColorStop(0,'#e8743f');pg.addColorStop(.6,'#7a2f4a');pg.addColorStop(1,'#1a0a1a');cx.fillStyle=pg;cx.beginPath();cx.arc(CW*.7,wy+wh*1.15,CH*.35,0,7);cx.fill();cx.restore();
@@ -351,7 +351,7 @@ function drawRunPanel(w,s,x,y,pw,ph){if(!s)return;const b=s.b,br=s.br||w.brain,i
  head(br==='pilot'?'Deine Steuerung':br==='regel'?'Regeln':br==='plan'?'Flugplan':'Neuronales Netz');
  const rest=y+ph-yy-78;
  if(br==='pilot'){arrow(L+26,yy+20,s.out[0],s.out[1],18,'#f2c14e');cx.fillStyle='#b9a8c9';cx.font=`11.5px ${F}`;
-  cx.fillText(!b.wpn?'keine Waffe an Bord':s.out[2]>0?'Bordcomputer feuert':'kein Ziel in Reichweite',L+58,yy+16);if(w.rec)cx.fillText('Aufnahme: '+w.rec.length+' Beispiele',L+58,yy+32);yy+=50}
+  cx.fillText(!b.wpn?'keine Waffe an Bord':s.out[2]>0?'Bordcomputer feuert':'kein Ziel in Reichweite',L+58,yy+16);if(w.rec&&has('kern'))cx.fillText('Aufnahme: '+w.rec.length+' Beispiele',L+58,yy+32);yy+=50}
  else if(br==='regel'){const rl=s.g.rl||S.rules,R2=[['weich','Gefahr < '+pct(rl.dodge)+' → ausweichen'],['erz','Erz < '+pct(rl.ore)+' → hinfliegen'],['mitte','sonst → zur Mitte'],['fire','Ziel über mir → feuern']];
   cx.font=`11.5px ${F}`;for(const[k,t]of R2){if(k==='fire'&&!b.wpn)continue;const on=k==='fire'?s.fire:s.act===k;cx.fillStyle=on?'rgba(232,116,63,.25)':'transparent';cx.fillRect(L-4,yy-11,IW+8,16);cx.fillStyle=on?'#ffd2b8':'#8e7fa3';cx.fillText((on?'▶ ':'   ')+t,L,yy);yy+=17}yy+=4}
  else if(br==='plan'){cx.fillStyle='#b9a8c9';cx.font=`11.5px ${F}`;cx.fillText('Ignoriert die Sensoren. Sekunde '+Math.floor(w.t)+' des Plans.',L,yy+4);yy+=22}
