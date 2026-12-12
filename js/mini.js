@@ -54,31 +54,47 @@ function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;
  let st=0;function sideThrottle(){const n=performance.now();if(n-st>120){st=n;side()}}})();
 
 /* ---------- 2. Erz-Sortierung: k-Means und kNN ---------- */
-(function(){const M={};const TYPES=[{n:'Eisenerz',c:'#a9a4b8'},{n:'Eiskristall',c:'#3fe0cf'},{n:'Golderz',c:'#f2c14e'}];
- const CC=['#ff6b7f','#7be07b','#a57cff','#ff9a5c','#5ab0ff'];
- function reset(){const r=mulberry(Math.floor(Math.random()*1e6));const ctr=[[.25,.3],[.7,.28],[.55,.75]];M.pts=[];
-  ctr.forEach((c,t)=>{for(let i=0;i<25;i++)M.pts.push({x:clamp(c[0]+gauss(r)*.08,.03,.97),y:clamp(c[1]+gauss(r)*.08,.03,.97),t,a:-1})});
-  M.pts.push({x:.56,y:.62,t:0,a:-1}); // Ausreißer: Eisen mitten im Gold
-  M.k=3;M.c=[];M.phase='place';M.done=false;M.steps=0;M.reveal=false;
-  M.nw=[[.38,.3,0],[.57,.632,2],[.72,.36,1],[.52,.82,2],[.2,.4,0],[.8,.2,1]].map(([x,y,t])=>({x,y,t}));M.kk=1;M.checked=false;side()}
+var KMR={q:.9,f:1.15,min:7};
+(function(){const M={};const TYPES=[{n:'Eisenerz',c:'#a9a4b8'},{n:'Gestein (Meteor)',c:'#c0714f'},{n:'Golderz',c:'#f2c14e'}];
+ const CC=['#ff6b7f','#7be07b','#a57cff','#ff9a5c','#5ab0ff','#ff6bd6','#e8e86b'];
+ const isOre=t=>t!==1;
+ // Eisenerz und Meteorgestein liegen dicht beieinander, Golderz glänzt weit weg
+ const DIST=[[0,.3,.4,.075,22],[1,.5,.2,.065,22],[2,.68,.72,.08,18]];
+ const gen=(r,mul)=>{const out=[];for(const[t,x,y,sd,n]of DIST)for(let i=0;i<Math.round(n*mul);i++)out.push({x:clamp(x+gauss(r)*sd,.03,.97),y:clamp(y+gauss(r)*sd,.03,.97),t,a:-1});return out};
+ function reset(){const r=mulberry(Math.floor(Math.random()*1e6));M.pts=gen(r,1);
+  M.pts.push({x:.64,y:.66,t:0,a:-1}); // Ausreißer: Eisen mitten im Gold
+  M.test=gen(r,1.4);M.hist={};
+  M.k=2;M.c=[];M.phase='place';M.done=false;M.steps=0;M.reveal=false;
+  M.nw=[[.36,.36,0],[.645,.67,2],[.53,.18,1],[.6,.8,2],[.22,.45,0],[.44,.24,1]].map(([x,y,t])=>({x,y,t}));M.kk=1;M.checked=false;side()}
+ /* Jeder Cluster bekommt einen Kreis, der fast alle seine Proben umfasst. Mehrheit Erz → der Erzmagnet zieht alles im Kreis an. */
+ function clusters(){return M.c.map((c,i)=>{const m=M.pts.filter(p=>p.a===i),cnt=[0,0,0];m.forEach(p=>cnt[p.t]++);
+  const ds=m.map(p=>Math.hypot(p.x-c.tx,p.y-c.ty)).sort((a,b)=>a-b),rad=ds.length?Math.max(.03,ds[Math.min(ds.length-1,Math.floor(ds.length*KMR.q))]*KMR.f):0;
+  const maj=cnt.indexOf(Math.max(...cnt));return{c,i,n:m.length,cnt,maj,ore:m.length>=KMR.min&&isOre(maj),small:m.length<KMR.min,rad}})}
+ function filterTest(){const cl=clusters().filter(c=>c.ore);let oT=0,oC=0,rT=0,rC=0;
+  for(const q of M.test){const ins=cl.some(c=>Math.hypot(q.x-c.c.tx,q.y-c.c.ty)<=c.rad);q.in=ins;if(isOre(q.t)){oT++;if(ins)oC++}else{rT++;if(ins)rC++}}
+  return{ore:oC/oT,rock:rC/rT}}
+ const passed=f=>f.ore>=.85&&f.rock<=.1;
  function assign(){for(const p of M.pts){let b=0,bd=1e9;M.c.forEach((c,i)=>{const d=(c.tx-p.x)**2+(c.ty-p.y)**2;if(d<bd){bd=d;b=i}});p.a=b}}
  function stepKM(){if(M.c.length<M.k)randomC();assign();let moved=0;M.c.forEach((c,i)=>{const m=M.pts.filter(p=>p.a===i);if(m.length){const nx=m.reduce((a,p)=>a+p.x,0)/m.length,ny=m.reduce((a,p)=>a+p.y,0)/m.length;moved+=Math.abs(nx-c.tx)+Math.abs(ny-c.ty);c.tx=nx;c.ty=ny}});M.steps++;M.phase='run';if(moved<.002)M.done=true;side()}
  function randomC(){while(M.c.length<M.k){const p=pick(M.pts);M.c.push({x:p.x,y:p.y,tx:p.x,ty:p.y})}}
  const inertia=()=>M.pts.reduce((a,p)=>p.a<0?a:a+(M.c[p.a].tx-p.x)**2+(M.c[p.a].ty-p.y)**2,0);
- function purity(){let s=0;M.c.forEach((_,i)=>{const cnt=[0,0,0];M.pts.forEach(p=>{if(p.a===i)cnt[p.t]++});s+=Math.max(...cnt)});return s/M.pts.length}
  function knn(q,k){const d=M.pts.map(p=>({p,d:(p.x-q.x)**2+(p.y-q.y)**2})).sort((a,b)=>a.d-b.d).slice(0,k);const cnt=[0,0,0];d.forEach(o=>cnt[o.p.t]++);return{nb:d.map(o=>o.p),cls:cnt.indexOf(Math.max(...cnt))}}
  function side(){const s=$('#mside');if(!s)return;let h='';
-  if(M.phase!=='knn'){h=`<h3>Schritt 1: Gruppen finden (k-Means)</h3><p style="margin-top:0">Das sind ${M.pts.length} Erzproben. Niemand hat sie beschriftet. Finde Gruppen ähnlicher Proben.</p>
-   <div class="mute" style="font-size:13px">Wie viele Gruppen? (k)</div><div class="row" style="margin:4px 0 8px">${[2,3,4,5].map(k=>`<button class="sm" data-k="${k}" style="${M.k===k?'border-color:var(--cyan);color:var(--cyan)':''}">${k}</button>`).join('')}</div>
+  if(M.phase!=='knn'){const f=M.reveal?filterTest():null,cl=M.reveal?clusters():[];
+   h=`<h3>Schritt 1: Erz von Gestein trennen (k-Means)</h3><p style="margin-top:0">Der Erzmagnet saugt bisher alles ein, auch wertloses Meteorgestein. Hier sind ${M.pts.length} gescannte Brocken ohne Etikett. Finde Gruppen ähnlicher Brocken.</p>
+   <div class="mute" style="font-size:13px">Wie viele Gruppen? (k)</div><div class="row" style="margin:4px 0 8px">${[2,3,4,5,6,7].map(k=>`<button class="sm" data-k="${k}" style="${M.k===k?'border-color:var(--cyan);color:var(--cyan)':''}">${k}</button>`).join('')}</div>
    <p style="font-size:13.5px">1. Klicke ${M.k} Startpunkte ins Feld (${M.c.length}/${M.k}) oder <button class="sm" id="krand">Zufällig</button></p>
    <p style="font-size:13.5px">2. <button class="sm" id="kstep">Ein Schritt</button> <button class="sm" id="kall">Bis fertig</button></p>
-   <p class="mute" style="font-size:12.5px">Jeder Schritt: Jede Probe geht zum nächsten Mittelpunkt. Dann rückt jeder Mittelpunkt in die Mitte seiner Gruppe.</p>
+   <p class="mute" style="font-size:12.5px">Jeder Schritt: Jeder Brocken geht zum nächsten Mittelpunkt. Dann rückt jeder Mittelpunkt in die Mitte seiner Gruppe. Am Ende bekommt jede Gruppe einen Kreis um fast alle ihre Brocken.</p>
    <p>Schritte: <b>${M.steps}</b> · Streuung: <b>${M.steps?inertia().toFixed(2):'–'}</b>${M.done?' · <span class="green">stabil</span>':''}</p>
-   ${M.reveal?`<p>Treffsicherheit: <b class="${purity()>=.9?'green':'coral'}">${pct(purity())}</b></p><p style="font-size:13.5px">${purity()>=.9&&M.k===3?'Sehr gut! Die drei Gruppen sind genau die drei Erzsorten.':M.k!==3?'Mit '+M.k+' Gruppen passt es nicht zu den echten Sorten. k muss man selbst wählen, der Algorithmus verrät es nicht.':'Die Startpunkte lagen ungünstig. k-Means findet nicht immer die beste Lösung. Probier neue Startpunkte.'}</p>`:''}
-   <button class="go" id="kcheck" ${M.done?'':'disabled'}>Schmelzprobe: Sorten aufdecken</button>
-   ${M.reveal&&purity()>=.9&&M.k===3?'<button class="cy" id="knext" style="margin-top:8px">Weiter zu Schritt 2</button>':''}<button class="sm" id="kreset" style="margin-top:8px">Neu mischen</button>`}
+   <button class="go" id="kcheck" ${M.done&&!M.reveal?'':'disabled'}>Schmelzprobe und Magnet-Test</button>
+   ${f?`<p style="margin:10px 0 4px;font-size:13.5px">Die Schmelzprobe zeigt, was in jeder Gruppe steckt. Gruppen mit mehr Erz als Gestein werden <b class="cyan">Erz-Kreise</b>. Für eine Schmelzprobe braucht eine Gruppe aber mindestens ${KMR.min} Brocken, kleinere bleiben ungeprüft. Dann fliegen ${M.test.length} neue Brocken vorbei: Der Magnet zieht nur an, was in einem Erz-Kreis landet.</p>
+    <div class="stat"><div><b class="${f.ore>=.85?'green':'coral'}">${pct(f.ore)}</b><span>neues Erz eingesammelt (Ziel ≥ 85 %)</span></div><div><b class="${f.rock<=.1?'green':'coral'}">${pct(f.rock)}</b><span>Gestein eingesammelt (Ziel ≤ 10 %)</span></div></div>
+    <p style="font-size:13.5px">${passed(f)?'<span class="green">Der Magnet arbeitet sauber!</span> Fast alles Erz landet in einem Kreis, fast kein Gestein.':f.rock>.1&&cl.some(c=>c.ore&&c.cnt[1]>=3)?'Zu viel Gestein im Laderaum. Mindestens eine Gruppe mischt Erz und Gestein, weil beides ähnlich aussieht. Mehr Gruppen (größeres k) könnten sie trennen.':f.ore<.85&&(M.k>=5||cl.some(c=>c.small&&c.n>0))?'Zu viele kleine Gruppen. Manche sind zu klein für eine Schmelzprobe, und die Kreise schmiegen sich eng um die alten Brocken. Neues Erz fällt durch die Lücken. Das ist wie Overfitting: zu genau an die Beispiele angepasst.':f.ore<.85?'Zu viel Erz verpasst. Vielleicht wurde eine Erzgruppe als Gestein gewertet, oder die Startpunkte lagen ungünstig. Probier neue Startpunkte oder ein anderes k.':'Die Startpunkte lagen ungünstig. k-Means findet nicht immer die beste Lösung. Probier es noch einmal.'}</p>`:''}
+   ${Object.keys(M.hist).length?`<div class="mute" style="font-size:12.5px;margin-top:6px">Bisher probiert: ${Object.entries(M.hist).map(([k,v])=>`k = ${k}: Erz ${pct(v.ore)}, Gestein ${pct(v.rock)}`).join(' · ')}</div>`:''}
+   ${f&&passed(f)?'<button class="cy" id="knext" style="margin-top:8px">Weiter zu Schritt 2</button>':''}<button class="sm" id="kreset" style="margin-top:8px">Neue Brocken scannen</button>`}
   else{const res=M.nw.map(q=>knn(q,M.kk)),ok=res.filter((r,i)=>r.cls===M.nw[i].t).length;
-   h=`<h3>Schritt 2: Neue Proben einsortieren (kNN)</h3><p style="margin-top:0">Jetzt kennen wir die Sorten. Sechs neue Proben (Fragezeichen) kommen rein. Jede bekommt die Sorte der meisten ihrer <b>k nächsten Nachbarn</b>.</p>
+   h=`<h3>Schritt 2: Neue Proben einsortieren (kNN)</h3><p style="margin-top:0">Jetzt kennen wir die Sorten: Eisenerz, Gestein und Golderz. Sechs neue Proben (Fragezeichen) kommen rein. Jede bekommt die Sorte der meisten ihrer <b>k nächsten Nachbarn</b>.</p>
    <div class="row" style="margin:6px 0">${[1,3,7].map(k=>`<button class="sm" data-kk="${k}" style="${M.kk===k?'border-color:var(--cyan);color:var(--cyan)':''}">k = ${k}</button>`).join('')}</div>
    <p style="font-size:13px" class="mute">Tipp: Eine Eisenprobe liegt mitten im Golderz. Was passiert mit k = 1?</p>
    <button class="go" id="kchk">Prüfen</button>${M.checked?`<p>Richtig einsortiert: <b class="${ok>=6?"green":"coral"}">${ok} von 6</b> mit k = ${M.kk}.</p>${ok>=6?'<p class="green">Die Raffinerie läuft! Erz bringt jetzt 50 % mehr, Golderz zählt fünffach, und die Erz-Sensoren erkennen Gold.</p><button id="kdone">Zurück ins Labor</button>':'<p class="mute">Ein einziger falscher Nachbar kann täuschen. Probier ein anderes k.</p>'}`:''}`}
@@ -86,14 +102,16 @@ function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{M.k=+b.dataset.k;M.c=[];M.pts.forEach(p=>p.a=-1);M.steps=0;M.done=false;M.reveal=false;M.phase='place';side()});
   const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
   on('krand',()=>{M.c=[];randomC();side()});on('kstep',stepKM);on('kall',()=>{let n=0;const it=()=>{stepKM();if(!M.done&&++n<20)setTimeout(it,260)};it()});
-  on('kreset',reset);on('kcheck',()=>{M.reveal=true;unlock('unsup');if(purity()>=.9&&M.k===3)say('Drei Sorten: Eisenerz, Eiskristall, Golderz. Gefunden ohne ein einziges Etikett. Das ist unüberwachtes Lernen.',1);side()});
+  on('kreset',reset);on('kcheck',()=>{M.reveal=true;unlock('unsup');const f=filterTest();M.hist[M.k]=f;
+   if(passed(f))say('Erz und Gestein getrennt, ohne ein einziges Etikett! Das ist unüberwachtes Lernen. Und k hast du selbst gewählt: zu klein mischt, zu groß wird zu eng.',1);
+   else if(M.k===2)sayOnce('km2','Zwei Gruppen reichen nicht: Eisenerz und Gestein sehen sich so ähnlich, dass sie in einem Topf landen.');side()});
   on('knext',()=>{M.phase='knn';side()});s.querySelectorAll('[data-kk]').forEach(b=>b.onclick=()=>{M.kk=+b.dataset.kk;M.checked=false;side()});
   on('kchk',()=>{M.checked=true;unlock('knn');const ok=M.nw.filter(q=>knn(q,M.kk).cls===q.t).length;if(ok>=6&&!has("raff")){S.own.raff=1;S.ore+=40;toast('Raffinerie gebaut! +40 Erz');say('Die Raffinerie läuft. Mit k = 1 hätte uns der eine Ausreißer reingelegt. Mehr Nachbarn, ruhigeres Urteil.',1);save();hud();checkMis()}side()});
   on('kdone',()=>{LABTAB='exp';go('room:lab')})}
  const view=(w,h)=>({X:x=>20+x*(w-40),Y:y=>h-20-y*(h-40),IX:px=>(px-20)/(w-40),IY:py=>(h-20-py)/(h-40)});
- MINI.km={open(){miniShell('Erz-Sortierung','k-Means und k-nächste Nachbarn',`<canvas id="mcv" style="height:min(58vh,440px)"></canvas>`,'');if(!M.pts)reset();else side();
+ MINI.km={_t:{M,clusters,filterTest,stepKM,randomC,reset},open(){miniShell('Erz-Sortierung','k-Means und k-nächste Nachbarn',`<canvas id="mcv" style="height:min(58vh,440px)"></canvas>`,'');if(!M.pts)reset();else side();
    const c=$('#mcv');c.onclick=e=>{if(M.phase==='knn')return;const r=c.getBoundingClientRect(),v=view(c.clientWidth,c.clientHeight);if(M.c.length<M.k){const x=v.IX(e.clientX-r.left),y=v.IY(e.clientY-r.top);M.c.push({x,y,tx:x,ty:y});side()}};
-   sayOnce('km0','Wir haben einen Haufen Erzproben gescannt: Eisengehalt und Glanz. Aber niemand weiß, welche Sorten es gibt. Kannst du Gruppen finden?')},
+   sayOnce('km0','Unser Erzmagnet saugt alles ein, auch Meteorgestein. Ich habe Brocken gescannt: Eisengehalt und Glanz. Welche Sorten es gibt, weiß niemand. Kannst du Gruppen finden?')},
   frame(dt,t){roomBg('lab',t);const c=$('#mcv');if(!c||!M.pts)return;const{k,w,h}=canvasFit(c),v=view(w,h);k.clearRect(0,0,w,h);
    k.fillStyle='#b9a8c9';k.font='12px "IBM Plex Sans"';k.fillText('Eisengehalt →',w-100,h-5);k.save();k.translate(12,90);k.rotate(-Math.PI/2);k.fillText('Glanz →',-40,0);k.restore();
    for(const c0 of M.c){c0.x+=(c0.tx-c0.x)*Math.min(1,dt*6);c0.y+=(c0.ty-c0.y)*Math.min(1,dt*6)}
@@ -101,10 +119,13 @@ function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;
    if(known){const kk=M.kk;M.nw.forEach(q=>{const r=knn(q,kk);k.strokeStyle='rgba(255,255,255,.35)';k.lineWidth=1;r.nb.forEach(p=>{k.beginPath();k.moveTo(v.X(q.x),v.Y(q.y));k.lineTo(v.X(p.x),v.Y(p.y));k.stroke()})})}
    for(const p of M.pts){k.fillStyle=known||M.reveal?TYPES[p.t].c:p.a>=0?CC[p.a]:'#e8e0f0';k.globalAlpha=known?.75:1;k.beginPath();k.arc(v.X(p.x),v.Y(p.y),5,0,7);k.fill();
     if(M.reveal&&!known&&p.a>=0){k.strokeStyle=CC[p.a];k.lineWidth=2;k.beginPath();k.arc(v.X(p.x),v.Y(p.y),8,0,7);k.stroke()}}k.globalAlpha=1;
+   if(!known&&M.done){const cl=clusters();for(const c of cl){if(!c.n)continue;k.save();k.strokeStyle=M.reveal?(c.ore?'#3fe0cf':c.small?'rgba(185,168,201,.6)':'rgba(255,107,127,.8)'):'rgba(255,255,255,.45)';k.fillStyle=M.reveal&&c.ore?'rgba(63,224,207,.08)':'transparent';k.lineWidth=2;if(!M.reveal||!c.ore)k.setLineDash([5,5]);
+     k.beginPath();k.ellipse(v.X(c.c.x),v.Y(c.c.y),c.rad*(w-40),c.rad*(h-40),0,0,7);k.fill();k.stroke();k.restore()}}
+   if(!known&&M.reveal){for(const q of M.test){const ok=q.in===isOre(q.t);k.fillStyle=TYPES[q.t].c;k.globalAlpha=.85;k.beginPath();k.rect(v.X(q.x)-3,v.Y(q.y)-3,6,6);k.fill();k.globalAlpha=1;if(!ok){k.strokeStyle='#ff4060';k.lineWidth=1.5;k.beginPath();k.arc(v.X(q.x),v.Y(q.y),6,0,7);k.stroke()}}}
    if(!known)M.c.forEach((c0,i)=>{k.fillStyle=CC[i];k.strokeStyle='#fff';k.lineWidth=2;k.beginPath();k.moveTo(v.X(c0.x),v.Y(c0.y)-11);k.lineTo(v.X(c0.x)+10,v.Y(c0.y)+7);k.lineTo(v.X(c0.x)-10,v.Y(c0.y)+7);k.closePath();k.fill();k.stroke()});
    if(known)M.nw.forEach(q=>{const r=knn(q,M.kk);k.fillStyle=TYPES[r.cls].c;k.strokeStyle='#fff';k.lineWidth=2;k.beginPath();k.rect(v.X(q.x)-9,v.Y(q.y)-9,18,18);k.fill();k.stroke();
     k.fillStyle='#120a20';k.font='700 13px "IBM Plex Sans"';k.fillText(M.checked?(r.cls===q.t?'✓':'✗'):'?',v.X(q.x)-4,v.Y(q.y)+5)});
-   if(known||M.reveal){TYPES.forEach((tp,i)=>{k.fillStyle=tp.c;k.fillRect(w-120,12+i*18,10,10);k.fillStyle='#f3ecf7';k.font='12px "IBM Plex Sans"';k.fillText(tp.n,w-104,21+i*18)})}}};})();
+   if(known||M.reveal){TYPES.forEach((tp,i)=>{k.fillStyle=tp.c;k.fillRect(w-140,12+i*18,10,10);k.fillStyle='#f3ecf7';k.font='12px "IBM Plex Sans"';k.fillText(tp.n,w-124,21+i*18)});if(M.reveal&&!known){k.fillStyle='#b9a8c9';k.fillText('■ neue Brocken · rot umkreist = falsch entschieden',30,h-6)}}}};})();
 
 /* ---------- 3. Pilotentraining: überwachtes Lernen ---------- */
 (function(){const P={phase:'intro',keys:{},mouse:null,data:[],w:null,loss:[],net:null,ep:0,you:0,clone:0};
