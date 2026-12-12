@@ -407,17 +407,18 @@ function bridgeBind(){LAY.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()
 
 /* ---------- Logbuch-Menü ---------- */
 function openMenu(tab){MENUTAB=tab;let o=$('.center.menuov');if(!o){o=document.createElement('div');o.className='center menuov';o.onclick=e=>{if(e.target===o)o.remove()};LAY.appendChild(o)}
- const tabs=[['auftrag','Aufträge'],['wissen','Datenbank'],['log','Bordbuch'],['stat','Statistik'],['ahnen','Ahnengalerie'],['spiel','Spiel']];let c='';
+ const tabs=[['auftrag','Aufträge'],['wissen','Datenbank'],['log','Bordbuch'],['stat','Statistik'],['ahnen','Ahnengalerie'],['spiel','Spiel & Rückmeldung']];let c='';
  if(tab==='auftrag')c=MIS.slice(0,-1).map((m,i)=>`<div class="kn ${i>S.mis?'lock':''}"><h4>${i<S.mis?'✓ ':i===S.mis?'▶ ':''}${esc(i<=S.mis?m.t:'???')}</h4><p>${i<=S.mis?esc(m.d):'Noch geheim.'}</p></div>`).join('');
  else if(tab==='wissen')c=Object.entries(KNOW).map(([k,e])=>S.know[k]?`<div class="kn"><h4>${esc(e.t)}</h4><p>${esc(e.p)}</p><p class="ex">${esc(e.ex)}</p></div>`:`<div class="kn lock"><h4>??? </h4><p class="ex">Noch nicht entdeckt.</p></div>`).join('');
  else if(tab==='log')c='<div class="loglist">'+(S.log.length?S.log.map(l=>`<p>${esc(l)}</p>`).join(''):'<p>Noch leer.</p>')+'</div>';
  else if(tab==='stat')c='<p class="mute" style="margin:0">Echte Einsätze: Überlebensrate (orange) und gelieferte Erzmenge (gold, relativ).</p><canvas id="schart" style="width:100%;height:260px"></canvas>';
  else if(tab==='ahnen')c=galleryHTML();
- else c=`<div class="kn"><h4>Über das Spiel</h4><p>Projekt Schwarm ist ein Lernspiel über künstliche Intelligenz und noch in Arbeit (work in progress). Es wird laufend erweitert, manches ist noch nicht fertig ausbalanciert.</p><p class="ex">Rückmeldungen sind sehr willkommen: Was macht Spaß, was ist unklar, wo hängt es? Am besten über die Webseite, auf der du das Spiel gefunden hast.</p></div>
+ else c=`<div class="kn"><h4>Über das Spiel</h4><p>Projekt Schwarm ist ein Lernspiel über künstliche Intelligenz und noch in Arbeit (work in progress). Es wird laufend erweitert, manches ist noch nicht fertig ausbalanciert.</p><p class="ex">Rückmeldungen sind sehr willkommen: Was macht Spaß, was ist unklar, wo hängt es? </p><button class="go" id="fbmail">✉ Rückmeldung per Mail</button><p class="mute" id="fbaddr" style="font-size:13px;margin:6px 0 0"></p></div>
  <p>Der Spielstand wird automatisch nur in diesem Browser gespeichert, nicht auf einem Server.</p><button id="reset" style="border-color:var(--coral);color:var(--coral)">Neues Spiel beginnen</button>`;
  o.innerHTML=`<div class="pane menu" role="dialog" aria-label="Logbuch"><div class="rhead"><h2 style="font-size:19px">Logbuch</h2><span style="flex:1"></span><button id="mclose" aria-label="Schließen">✕</button></div>
  <div class="tabs">${tabs.map(([k,n])=>`<button data-mt="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div><div class="mb">${c}</div></div>`;
  o.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>openMenu(b.dataset.mt));$('#mclose').onclick=()=>o.remove();if(tab==='ahnen')galleryBind(o);
+ const fb=$('#fbmail');if(fb)fb.onclick=()=>{const a=['richter','gdpie','lernsax','de'],m=a[0]+String.fromCharCode(64)+a.slice(1).join('.');$('#fbaddr').textContent='Falls sich kein Mailprogramm öffnet: '+m;location.href='mai'+'lto:'+m+'?subject='+encodeURIComponent('Projekt Schwarm – Rückmeldung')};
  const r=$('#reset');if(r)r.onclick=()=>{if(r.dataset.c){localStorage.removeItem(KEY);location.reload()}else{r.dataset.c=1;r.textContent='Wirklich? Alles geht verloren. Nochmal klicken.'}};
  const sc=$('#schart');if(sc){const hh=S.hist.filter(h=>h.kind==='real').slice(-60),k=sc.getContext('2d'),w=sc.clientWidth,h=sc.clientHeight;sc.width=w*DPR;sc.height=h*DPR;k.scale(DPR,DPR);
   if(hh.length){const mo=Math.max(...hh.map(x=>x.ore),1),X=i=>8+(w-16)*(hh.length<2?.5:i/(hh.length-1)),Y=v=>h-10-(h-20)*v;
