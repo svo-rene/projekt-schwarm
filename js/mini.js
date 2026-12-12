@@ -117,30 +117,32 @@ function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;
   $('#mback').onclick=()=>{P.w=null;P.phase='intro';LABTAB='exp';go('room:lab')}}
  function baseG(){const g=cloneG(S.pop[0]||newGenome());g.fam='Klon';g.n=1;return g}
  function intro(){P.phase='intro';panel(`<h3>So geht’s</h3><p style="margin-top:0">Du fliegst 25 Sekunden lang ein Schiff durch eine Holodeck-Welle. Ich zeichne auf, was die Sensoren sehen und wie du steuerst.</p>
-  <p>Steuerung: <b>Pfeiltasten</b> oder <b>WASD</b>. Oder die <b>Maus</b>: Das Schiff fliegt zum Mauszeiger.</p><p class="mute" style="font-size:13px">Danach lernt ein neuronales Netz aus deinen Beispielen, dich nachzuahmen.</p><button class="go" id="pgo">Start</button>`);
-  $('#pgo').onclick=fly}
+  <p>Steuerung: <b>Pfeiltasten</b> oder <b>WASD</b>. Oder die <b>Maus</b>: Das Schiff fliegt zum Mauszeiger.</p><p class="mute" style="font-size:13px">Danach lernt ein neuronales Netz aus deinen Beispielen, dich nachzuahmen.</p>${REC.length>=150?`<p>Oder: Das Netz lernt aus den <b>${REC.length}</b> Beispielen, die ich bei deinen echten Einsätzen aufgezeichnet habe.</p>`:''}<div class="row"><button class="go" id="pgo">Neue Aufnahme fliegen</button>${REC.length>=150?'<button class="cy" id="prec">Mit Einsatz-Daten lernen</button>':''}</div>`);
+  $('#pgo').onclick=fly;const pr=$('#prec');if(pr)pr.onclick=()=>{P.data=REC.slice();P.g=baseG();P.w=null;P.you=null;startTrain()}}
  function fly(){P.data=[];P.phase='fly';const g=baseG();P.g=g;P.w=makeWorld(Math.floor(Math.random()*1e6),0,[g],{brain:'pilot',render:true,T:25,mode:'holo',noBoss:true,heat:0});P.w.ships[0].hp=3;P.acc=0;
   panel(`<h3>Aufnahme läuft</h3><p style="margin:0">Weiche aus, sammle Kristalle. Jede Zehntelsekunde wird ein Beispiel gespeichert.</p><p>Beispiele: <b id="pn">0</b></p><button class="sm" id="pstop">Aufnahme beenden</button>`);$('#pstop').onclick=()=>{P.w.done=true}}
  function control(s){const k=P.keys;let ox=(k['arrowright']||k['d']?1:0)-(k['arrowleft']||k['a']?1:0),oy=(k['arrowdown']||k['s']?1:0)-(k['arrowup']||k['w']?1:0);
   if(!ox&&!oy&&P.mouse){ox=clamp((P.mouse.x-s.x)/45,-1,1);oy=clamp((P.mouse.y-s.y)/45,-1,1)}pil.ox=ox;pil.oy=oy;pil.fire=k[' ']?1:0}
- function startTrain(){P.phase='train';P.you=P.w.ships[0].tAlive;P.youOre=P.w.ships[0].ore;P.w=null;P.net=newGenome();for(let i=0;i<WLEN;i++)P.net.w[i]*=.3;Object.assign(P.net,{m:P.g.m,d:P.g.d});P.loss=[];P.ep=0;
+ function startTrain(){P.phase='train';if(P.w){P.you=P.w.ships[0].alive?25:P.w.ships[0].tAlive;P.youOre=P.w.ships[0].ore}P.w=null;P.net=newGenome();for(let i=0;i<WLEN;i++)P.net.w[i]*=.3;Object.assign(P.net,{m:P.g.m,d:P.g.d});P.loss=[];P.ep=0;
   panel(`<h3>Netz lernt von dir</h3><p style="margin-top:0">${P.data.length} Beispiele. Jede Runde (Epoche) vergleicht das Netz seine Antwort mit deiner und verschiebt die Gewichte ein kleines Stück in die richtige Richtung.</p>
    <canvas id="pl" style="width:100%;height:120px;background:#0a0614;border-radius:8px"></canvas><p>Epoche <b id="pe">0</b> · Fehler <b id="pf">–</b></p><div id="pbtn"></div>`)}
  function trainEpochs(n){const nh=nHid(),act=new Set(activeIdx()),w=P.net.w,lr=.02,hid=new Float32Array(MAXH),out=new Float32Array(NOUT);let L=0;
   for(let e=0;e<n;e++){L=0;const ord=P.data.map((_,i)=>i).sort(()=>Math.random()-.5);
-   for(const i of ord){const{x,t}=P.data[i];netFwd(w,x,nh,out,hid);const dO=[];for(let k=0;k<2;k++){const err=out[k]-t[k];L+=err*err;dO[k]=err*(1-out[k]*out[k])}
-    for(let j=0;j<nh;j++){let dh=0;for(let k=0;k<2;k++){dh+=dO[k]*w[OFF_W2+k*MAXH+j];w[OFF_W2+k*MAXH+j]-=lr*dO[k]*hid[j]}dh*=1-hid[j]*hid[j];
+   for(const i of ord){const{x,t}=P.data[i],NT=t.length;netFwd(w,x,nh,out,hid);const dO=[];for(let k=0;k<NT;k++){const err=out[k]-t[k];L+=err*err;dO[k]=err*(1-out[k]*out[k])}
+    for(let j=0;j<nh;j++){let dh=0;for(let k=0;k<NT;k++){dh+=dO[k]*w[OFF_W2+k*MAXH+j];w[OFF_W2+k*MAXH+j]-=lr*dO[k]*hid[j]}dh*=1-hid[j]*hid[j];
      for(let q=0;q<NIN;q++){const xv=x[q];if(xv!==0&&act.has(j*NIN+q))w[j*NIN+q]-=lr*dh*xv}w[OFF_B1+j]-=lr*dh}
-    for(let k=0;k<2;k++)w[OFF_B2+k]-=lr*dO[k]}
-   P.ep++;P.loss.push(L/(P.data.length*2))}}
+    for(let k=0;k<NT;k++)w[OFF_B2+k]-=lr*dO[k]}
+   P.ep++;P.loss.push(L/(P.data.length*P.data[0].t.length))}}
  function test(){P.phase='test';P.cw=makeWorld(Math.floor(Math.random()*1e6),0,[P.net],{brain:'netz',render:true,T:25,mode:'holo',noBoss:true,heat:0});P.acc=0;
   panel(`<h3>Dein Klon fliegt</h3><p style="margin-top:0">Gleiche Art Welle, neue Meteoriten. Der Klon hat nur deine Beispiele gesehen.</p><p id="pres" class="mute">…</p>`)}
  function finish(){const c=P.cw.ships[0];P.clone=c.alive?25:c.tAlive;
-  panel(`<h3>Ergebnis</h3><div class="stat"><div><b>${Math.round(P.you)} s</b><span>Du (überlebt)</span></div><div><b>${Math.round(P.clone)} s</b><span>Dein Klon</span></div></div>
-   <p>${P.clone>=P.you*.8?'Der Klon fliegt fast wie du! Er hat dein Muster gelernt: Gefahr im Strahl → Richtung wählen.':'Der Klon kommt nicht ganz an dich heran. Oft fehlen Beispiele für seltene Situationen. Oder das Netz ist zu klein.'}</p>
+  panel(`<h3>Ergebnis</h3><div class="stat">${P.you!=null?`<div><b>${Math.round(P.you)} s</b><span>Du (überlebt)</span></div>`:''}<div><b>${Math.round(P.clone)} s</b><span>Dein Klon</span></div><div><b>${c.ore}</b><span>Kristalle (Klon)</span></div></div>
+   <p>${P.clone>=(P.you??25)*.8?'Der Klon fliegt fast wie du! Er hat dein Muster gelernt: Gefahr im Strahl → Richtung wählen.':'Der Klon kommt nicht ganz an dich heran. Oft fehlen Beispiele für seltene Situationen. Oder das Netz ist zu klein.'}</p>
    <p class="mute" style="font-size:13px">Das Netz konnte nur nachmachen, was du ihm gezeigt hast. Auch deine Fehler.</p>
-   <div class="row"><button class="go" id="padopt">In den Schwarm übernehmen</button><button id="pagain">Nochmal fliegen</button></div>`);
-  $('#pagain').onclick=intro;$('#padopt').onclick=()=>{ensurePop();const n=Math.ceil(S.pop.length/2);S.brain='netz';for(let i=0;i<n;i++){const c2=cloneG(P.net);c2.fam='Klon';c2.n=1;if(i)mutateG(c2,.04);S.pop[S.pop.length-1-i]=c2}
+   <div class="row"><button class="go" id="padopt">${has('brut')?'In den Schwarm übernehmen':'Den Schiffen geben'}</button><button id="pagain">Nochmal fliegen</button></div>`);
+  $('#pagain').onclick=intro;$('#padopt').onclick=()=>{S.netW=Array.from(P.net.w);if(!has('brut')){let n=0;S.pop.forEach((g,i)=>{if(i===0&&S.pilotOn&&S.pop.length>1)return;g.br='netz';g.w=Float32Array.from(S.netW);n++});
+   S.flag.pilot=1;unlock('super');logb('Lernnetz in '+n+' Schiffen');save();checkMis();say('Dein Lernnetz fliegt jetzt '+n+(n===1?' Schiff':' Schiffe')+'. Im Hangar kannst du für jedes Schiff wählen: Regeln oder Lernnetz. Je mehr du selbst fliegst, desto mehr Beispiele hat es beim nächsten Training.',1);LABTAB='gehirn';go('room:hangar');return}
+   ensurePop();const n=Math.ceil(S.pop.length/2);S.brain='netz';for(let i=0;i<n;i++){const c2=cloneG(P.net);c2.fam='Klon';c2.n=1;if(i)mutateG(c2,.04);S.pop[S.pop.length-1-i]=c2}
    S.flag.pilot=1;unlock('super');logb('Pilotentraining: '+n+' Klone im Schwarm');save();checkMis();say('Die Hälfte des Schwarms fliegt jetzt mit deinem Gehirn-Klon. Die Evolution kann darauf aufbauen. Überwachtes Lernen als Startpunkt, Evolution zum Feinschliff.',1);LABTAB='exp';go('room:lab')}}
  MINI.pilot={open(){intro();sayOnce('p0','Hier lernst nicht du, sondern ich von dir. Flieg einfach so gut du kannst.')},
   frame(dt,t){fitView(54,10);

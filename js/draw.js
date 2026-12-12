@@ -94,7 +94,7 @@ function drawBoss(h,px,py,rr,t,s){cx.save();cx.translate(px,py);const pulse=.5+.
 
 /* Welt: Weltkoordinaten -> Bildschirm */
 let VIEW={ox:0,oy:0,sc:1};
-function fitView(top=54,bottom=10){const sc=Math.min(CW/W,(CH-top-bottom)/H);VIEW={sc,ox:(CW-W*sc)/2,oy:top+(CH-top-bottom-H*sc)/2}}
+function fitView(top=54,bottom=10,right=0){const sc=Math.min((CW-right)/W,(CH-top-bottom)/H);VIEW={sc,ox:(CW-right-W*sc)/2,oy:top+(CH-top-bottom-H*sc)/2}}
 function drawWorld(w,t,sel,holo){
  const v=VIEW,s=v.sc,X=x=>v.ox+x*s,Y=y=>v.oy+y*s;
  if(holo){cx.fillStyle='#04140f';cx.fillRect(0,0,CW,CH);cx.strokeStyle='rgba(63,224,207,.13)';cx.lineWidth=1;const gs=40*s,off=(t*30*s)%gs;
@@ -131,7 +131,8 @@ function drawWorld(w,t,sel,holo){
   cx.strokeStyle='rgba(242,193,78,.8)';cx.lineWidth=1.5;cx.beginPath();cx.arc(X(sel.x),Y(sel.y),(b.r+9)*s,0,7);cx.stroke()}
  // Schiffe
  for(const sh of w.ships){if(!sh.alive)continue;const sp=Math.hypot(sh.out[0],sh.out[1]);
-  drawShip(sh.g,sh.b,X(sh.x),Y(sh.y),s,{thrust:.3+.7*Math.min(1,sp),shield:sh.sh||w.shieldAll>0,inv:sh.inv>0?sh.inv:0,rot:sh.vx*.0012,cloak:sh.cloak})}
+  drawShip(sh.g,sh.b,X(sh.x),Y(sh.y),s,{thrust:.3+.7*Math.min(1,sp),shield:sh.sh||w.shieldAll>0,inv:sh.inv>0?sh.inv:0,rot:sh.vx*.0012,cloak:sh.cloak});
+  if(sh.mine){cx.strokeStyle='#f2c14e';cx.lineWidth=2;cx.setLineDash([4,4]);cx.beginPath();cx.arc(X(sh.x),Y(sh.y),(sh.b.r+14)*s,0,7);cx.stroke();cx.setLineDash([]);cx.fillStyle='#f2c14e';cx.font='700 11px "IBM Plex Sans",sans-serif';cx.textAlign='center';cx.fillText('DU',X(sh.x),Y(sh.y)+(sh.b.r+26)*s);cx.textAlign='left'}}
  if(w.shieldAll>0){cx.fillStyle=`rgba(63,224,207,${.08*w.shieldAll})`;cx.fillRect(v.ox,v.oy,W*s,H*s)}
  // Effekte
  for(const f of w.fx){const px=X(f.x),py=Y(f.y),k=f.t/.7;
@@ -321,3 +322,53 @@ function drawKobi(t,talk){kk.clearRect(0,0,116,116);kk.fillStyle='#1c1230';kk.st
  kk.strokeStyle='#3fe0cf';kk.beginPath();kk.moveTo(58,14);kk.lineTo(58,4);kk.stroke();kk.fillStyle=Math.sin(t*5)>0?'#ff6b7f':'#f2c14e';kk.beginPath();kk.arc(58,4,4,0,7);kk.fill();
  const blink=(t%4)<.12;kk.fillStyle='#3fe0cf';for(const ex of[38,78]){if(blink)kk.fillRect(ex-9,46,18,3);else{kk.beginPath();kk.arc(ex,46,9,0,7);kk.fill();kk.fillStyle='#fff';kk.beginPath();kk.arc(ex+3,43,3,0,7);kk.fill();kk.fillStyle='#3fe0cf'}}
  const mo=talk?4+4*Math.abs(Math.sin(t*14)):2;kk.fillStyle='#3fe0cf';kk.beginPath();kk.roundRect(40,72-mo/2,36,mo+2,3);kk.fill()}
+
+/* ---------- Seitenleiste im Einsatz: Sensoren und Gehirn des ausgewählten Schiffs ---------- */
+const PH=new Float32Array(MAXH),PO=new Float32Array(NOUT);
+function drawRunPanel(w,s,x,y,pw,ph){if(!s)return;const b=s.b,br=s.br||w.brain,inp=s.inp,F='"IBM Plex Sans",sans-serif';
+ cx.save();cx.fillStyle='rgba(14,8,26,.82)';cx.strokeStyle='rgba(63,224,207,.35)';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,pw,ph,10);cx.fill();cx.stroke();
+ const L=x+12,R=x+pw-12,IW=R-L;let yy=y+22;
+ const head=t=>{cx.fillStyle='#e8743f';cx.font=`700 10.5px ${F}`;cx.fillText(t.toUpperCase(),L,yy);yy+=14};
+ const arrow=(ax,ay,dx,dy,len,col)=>{const d=Math.hypot(dx,dy);cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=2;cx.beginPath();cx.arc(ax,ay,len+3,0,7);cx.globalAlpha=.25;cx.stroke();cx.globalAlpha=1;
+  if(d<.05){cx.beginPath();cx.arc(ax,ay,2.5,0,7);cx.fill();return}const ux=dx/d,uy=dy/d,l=len*Math.min(1,d),ex=ax+ux*l,ey=ay+uy*l,hd=Math.min(6,len*.55);
+  cx.beginPath();cx.moveTo(ax,ay);cx.lineTo(ex,ey);cx.stroke();cx.beginPath();cx.moveTo(ex+ux*2,ey+uy*2);cx.lineTo(ex-ux*hd-uy*hd*.7,ey-uy*hd+ux*hd*.7);cx.lineTo(ex-ux*hd+uy*hd*.7,ey-uy*hd-ux*hd*.7);cx.fill()};
+ cx.fillStyle='#f3ecf7';cx.font=`600 14px ${F}`;cx.fillText((s.mine?'Du: ':'')+shipName(s.g),L,yy);yy+=17;
+ const BRC={pilot:'#f2c14e',regel:'#e8743f',netz:'#3fe0cf',plan:'#c07aff'};const brl=br==='netz'&&(has('brut')&&!s.br)?'Neuronetz (gezüchtet)':br==='netz'?'Lernnetz (ahmt dich nach)':brName(br);
+ cx.fillStyle=BRC[br]||'#b9a8c9';cx.font=`600 12px ${F}`;cx.fillText('Gehirn: '+brl+(s.alive?'':' · zerstört'),L,yy);yy+=18;
+ // Sensoren
+ head('Sensoren (G = Gefahr, E = Erz)');
+ const nr=b.nr,rowH=Math.min(15,Math.max(10,(ph*.34)/nr));
+ for(let i=0;i<nr;i++){const cy0=yy+i*rowH;arrow(L+7,cy0-3,b.cx[i],b.cy[i],6,'#b9a8c9');
+  const bw=(IW-26)/2-4,g=inp[i],e=inp[MAXR+i];
+  cx.fillStyle='rgba(255,255,255,.07)';cx.fillRect(L+20,cy0-8,bw,rowH-4);cx.fillRect(L+24+bw,cy0-8,bw,rowH-4);
+  cx.fillStyle='#ff9a4a';cx.fillRect(L+20,cy0-8,bw*g,rowH-4);cx.fillStyle='#3fe0cf';cx.fillRect(L+24+bw,cy0-8,bw*e,rowH-4)}
+ cx.fillStyle='#8e7fa3';cx.font=`10px ${F}`;cx.fillText('G',L+20,yy-11+0);cx.fillText('E',L+24+(IW-26)/2-4,yy-11);
+ yy+=nr*rowH+6;
+ // Kompass
+ const ky=yy+14;arrow(L+14,ky,inp[2*MAXR+4],inp[2*MAXR+5],11,'#3fe0cf');arrow(L+IW/2+14,ky,inp[2*MAXR+6],inp[2*MAXR+7],11,'#ff6b7f');
+ cx.fillStyle='#b9a8c9';cx.font=`11px ${F}`;cx.fillText('Erz-Kompass',L+32,ky+4);cx.fillText('Ziel',L+IW/2+32,ky+4);yy=ky+26;
+ // Entscheidung
+ head(br==='pilot'?'Deine Steuerung':br==='regel'?'Regeln':br==='plan'?'Flugplan':'Neuronales Netz');
+ const rest=y+ph-yy-78;
+ if(br==='pilot'){arrow(L+26,yy+20,s.out[0],s.out[1],18,'#f2c14e');cx.fillStyle='#b9a8c9';cx.font=`11.5px ${F}`;
+  cx.fillText(!b.wpn?'keine Waffe an Bord':s.out[2]>0?'Bordcomputer feuert':'kein Ziel in Reichweite',L+58,yy+16);if(w.rec)cx.fillText('Aufnahme: '+w.rec.length+' Beispiele',L+58,yy+32);yy+=50}
+ else if(br==='regel'){const rl=s.g.rl||S.rules,R2=[['weich','Gefahr < '+pct(rl.dodge)+' → ausweichen'],['erz','Erz < '+pct(rl.ore)+' → hinfliegen'],['mitte','sonst → zur Mitte'],['fire','Ziel über mir → feuern']];
+  cx.font=`11.5px ${F}`;for(const[k,t]of R2){if(k==='fire'&&!b.wpn)continue;const on=k==='fire'?s.fire:s.act===k;cx.fillStyle=on?'rgba(232,116,63,.25)':'transparent';cx.fillRect(L-4,yy-11,IW+8,16);cx.fillStyle=on?'#ffd2b8':'#8e7fa3';cx.fillText((on?'▶ ':'   ')+t,L,yy);yy+=17}yy+=4}
+ else if(br==='plan'){cx.fillStyle='#b9a8c9';cx.font=`11.5px ${F}`;cx.fillText('Ignoriert die Sensoren. Sekunde '+Math.floor(w.t)+' des Plans.',L,yy+4);yy+=22}
+ else{const nh=nHid();netFwd(s.g.w,inp,nh,PO,PH);const ins=[];for(let i=0;i<nr;i++)ins.push(i);for(let i=0;i<nr;i++)ins.push(MAXR+i);for(let i=0;i<8;i++)ins.push(2*MAXR+i);
+  const hh=Math.max(90,Math.min(190,rest)),P=(n,i,col)=>({x:L+[4,IW*.5,IW-4][col],y:yy+hh*(i+.5)/n});
+  for(let j=0;j<nh;j++)for(let a=0;a<ins.length;a++){const v=inp[ins[a]];if(!v)continue;const wt=s.g.w[j*NIN+ins[a]]*v,p=P(ins.length,a,0),q=P(nh,j,1);
+   cx.strokeStyle=wt>0?`rgba(63,224,207,${Math.min(.9,Math.abs(wt)*.4)})`:`rgba(255,107,127,${Math.min(.9,Math.abs(wt)*.4)})`;cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke()}
+  for(let o=0;o<3;o++)for(let j=0;j<nh;j++){const wt=s.g.w[OFF_W2+o*MAXH+j]*PH[j],p=P(nh,j,1),q=P(3,o,2);
+   cx.strokeStyle=wt>0?`rgba(63,224,207,${Math.min(.9,Math.abs(wt)*.4)})`:`rgba(255,107,127,${Math.min(.9,Math.abs(wt)*.4)})`;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke()}
+  ins.forEach((k,a)=>{const p=P(ins.length,a,0),v=Math.abs(inp[k]);cx.fillStyle=v>0?`rgba(255,210,90,${.4+.6*Math.min(1,v)})`:'#3a2e4a';cx.beginPath();cx.arc(p.x,p.y,2.6,0,7);cx.fill()});
+  for(let j=0;j<nh;j++){const p=P(nh,j,1),v=PH[j];cx.fillStyle=v>0?`rgba(63,224,207,${.25+.75*v})`:`rgba(255,107,127,${.25-.75*v})`;cx.beginPath();cx.arc(p.x,p.y,6,0,7);cx.fill();cx.strokeStyle='#f3ecf7';cx.lineWidth=1;cx.stroke()}
+  for(let o=0;o<3;o++){const p=P(3,o,2);cx.fillStyle='#f2c14e';cx.beginPath();cx.arc(p.x,p.y,4,0,7);cx.fill()}
+  cx.fillStyle='#8e7fa3';cx.font=`10px ${F}`;cx.fillText('Sensoren',L,yy+hh+12);cx.textAlign='center';cx.fillText('Neuronen',L+IW*.5,yy+hh+12);cx.textAlign='right';cx.fillText('Steuerung',R,yy+hh+12);cx.textAlign='left';yy+=hh+22}
+ // Ausgänge
+ const outs=[['links/rechts',s.out[0],1],['hoch/runter',s.out[1],1],['Feuer',s.out[2],0]];
+ for(const[n,v,sym]of outs){if(n==='Feuer'&&!b.wpn)continue;if(yy>y+ph-10)break;cx.fillStyle='#b9a8c9';cx.font=`11px ${F}`;cx.fillText(n,L,yy+4);const bx=L+80,bw=IW-80;
+  cx.fillStyle='rgba(255,255,255,.07)';cx.fillRect(bx,yy-5,bw,10);cx.fillStyle='#f2c14e';const vv=clamp(v,-1,1);
+  if(sym)cx.fillRect(vv>0?bx+bw/2:bx+bw/2+bw/2*vv,yy-5,Math.abs(vv)*bw/2,10);else cx.fillRect(bx,yy-5,bw*(vv>0?1:0),10);
+  if(sym){cx.fillStyle='rgba(255,255,255,.3)';cx.fillRect(bx+bw/2,yy-7,1,14)}yy+=17}
+ cx.restore()}

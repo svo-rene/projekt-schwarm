@@ -6,7 +6,7 @@ const OFF_B1=NIN*MAXH,OFF_W2=OFF_B1+MAXH,OFF_B2=OFF_W2+MAXH*NOUT,WLEN=OFF_B2+NOU
 const PSLOT=60,PLEN=PSLOT*3,NM=13; // Morphologie: Größe, Schub, Wendigkeit, Spannweite, Pfeilung, Nase, Reichweite, Sichtwinkel, Farbe, Rumpfform, Düsenzahl, Finnen, Muster
 const KEY='schwarm-v1';
 let MM=1.4;
-const POPS=[12,16,24,32,40],SENS=[5,7,9,12],NEUR=[4,6,8,10],WAVES=[1,2,3,5];
+const POPS=[6,8,12,16,24,32,40],SENS=[5,7,9,12],NEUR=[4,6,8,10],WAVES=[1,2,3,5];
 const HULLS=['Pfeil','Delta','Scheibe','Zange','Doppelrumpf'];
 const hullOf=m=>Math.min(4,Math.floor((m[9]??.1)*5));
 const DRIVES=[{id:null,name:'Ionendüse'},{id:'schwenk',name:'Schwenkdüsen'},{id:'sprung',name:'Sprungantrieb'},{id:'plasma',name:'Plasmatriebwerk'}];
@@ -23,7 +23,7 @@ const CLS={
  zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Hangar-Ausbauten kosten wenig, der Schwarm startet größer. Bauteile sind teurer.'},
  dat:{name:'Datenforscherin',tag:'Daten & Labor',eng:1.25,hangar:1.15,lab:.6,rule:1,desc:'Laborausbauten und Holodeck-Training kosten wenig. Testwellen gibt es gratis.'}};
 const SHOP={
- brut:{room:'hangar',name:'Brutkammer',c:50,desc:'Baut Schiffe nach, mischt und verändert ihre Baupläne. Damit beginnt die Evolution.'},
+ brut:{room:'hangar',name:'Brutkammer',c:80,req:'kern',desc:'Baut Schiffe nach, mischt und verändert ihre Baupläne. Damit beginnt die Evolution.'},
  elite:{room:'hangar',name:'Elite-Speicher',c:90,req:'brut',desc:'Statt nur dem besten kommen die 2 besten Schiffe unverändert in die nächste Generation.'},
  cross:{room:'hangar',name:'Kreuzungslabor',c:140,req:'brut',desc:'Kinder bekommen Gene von zwei Eltern statt von einem.'},
  schwenk:{room:'eng',cat:'Antrieb',name:'Schwenkdüsen',c:90,desc:'Starker Seitenschub, schwacher Vorwärtsschub.'},
@@ -36,12 +36,13 @@ const SHOP={
  puls:{room:'eng',cat:'Waffe',name:'Pulsring',c:200,desc:'Ein Energiering rund ums Schiff zerstört alles Kleine in der Nähe. Eine Waffe zur Verteidigung.'},
  plasma:{room:'eng',cat:'Antrieb',name:'Plasmatriebwerk',c:180,desc:'Sehr viel Schub, aber das Schiff bremst schlecht und schießt über das Ziel hinaus.'},
  tarn:{room:'eng',cat:'Abwehr',name:'Tarnfeld',c:190,desc:'Immer wieder kurz unsichtbar: Drohnen, Schützen und Bosse verlieren das Schiff aus den Augen. Meteoriten treffen trotzdem.'},
+ kern:{room:'lab',name:'Lernkern',c:60,desc:'Ein neuronales Netz, das aus deinen eigenen Flügen lernt. Überwachtes Lernen: Es macht nach, was du vormachst.'},
  holo:{room:'lab',name:'Holodeck',c:100,req:'brut',desc:'Trainiert den Schwarm in Simulationen: schnell, ohne Verluste, aber ohne Erz.'},
  val:{room:'lab',name:'Testwellen',c:70,req:'holo',desc:'Prüft den Champion nach jedem Training an Wellen, die er nie gesehen hat.'},
  reward:{room:'lab',name:'Belohnungsregler',c:60,req:'brut',desc:'Lege fest, wofür die Evolution belohnt: Überleben, Erz oder Abschüsse.'},
  rund:{room:'lab',name:'Rundumsicht',c:200,req:'brut',desc:'Sensorstrahlen dürfen bis zu 360° abdecken statt nur nach vorn.'}};
 const TIERS={
- pop:{room:'hangar',name:'Schwarmgröße',c:50,max:4,req:'brut',vals:POPS,unit:' Schiffe'},
+ pop:{room:'hangar',name:'Schwarmgröße',c:45,max:6,req:'brut',vals:POPS,unit:' Schiffe'},
  sens:{room:'lab',name:'Sensorstrahlen',c:55,max:3,req:'brut',vals:SENS,unit:' Strahlen'},
  neur:{room:'lab',name:'Neuronen',c:50,max:3,req:'brut',vals:NEUR,unit:' Neuronen'},
  waves:{room:'lab',name:'Trainingswellen',c:45,max:3,req:'holo',vals:WAVES,unit:' Wellen'},
@@ -62,11 +63,13 @@ const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n);
 /* ---------- Spielstand ---------- */
 let S=null;
 function fresh(){return{v:1,ore:0,cls:null,gen:0,sector:0,lv:{pop:0,sens:0,neur:0,waves:0,reaktor:0,magnet:0},own:{},brain:'regel',
- rules:{dodge:.12,str:.35,ore:1,home:0,fire:1},rw:{surv:1,ore:1,kill:.7},mut:.05,pop:[],hist:[],mis:0,know:{},log:[],
- ruleShips:1,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,flag:{},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
+ rules:{dodge:.25,str:.5,ore:1,home:0,fire:1},rw:{surv:1,ore:1,kill:.7},mut:.05,pop:[],hist:[],mis:0,know:{},log:[],
+ ruleShips:1,pilotOn:true,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
 const has=k=>!!(S.own&&S.own[k]);
 const K=room=>S.cls?(CLS[S.cls][room]||1):1;
 const popSize=()=>has('brut')?POPS[S.lv.pop]:(S.ruleShips||1);
+const MAXFLEET=4,shipCost=n=>Math.round([0,15,30,50][n]*K('hangar')); // Schiffe vor der Brutkammer einzeln kaufen
+const brName=br=>({pilot:'Du steuerst',regel:'Regeln',netz:'Lernnetz',plan:'Flugplan'})[br]||br;
 const nRays=()=>SENS[S.lv.sens];
 const nHid=()=>NEUR[S.lv.neur];
 const nWaves=()=>WAVES[S.lv.waves];
@@ -87,13 +90,14 @@ function newGenome(r=Math.random,standard=false){
  else g.d=[0,0,has('laser')?1:0];
  return g}
 function cloneG(g){return{id:UID++,par:[g.id],fam:g.fam,n:g.n+1,born:S.gen,m:Float32Array.from(g.m),d:g.d.slice(),w:Float32Array.from(g.w),p:Float32Array.from(g.p)}}
-function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);return{id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)}}
+const cloneRl=rl=>({...(rl||S.rules)});
+function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;return o}
 function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:Math.random());return m}
 function migW(a){if(a.length===WLEN)return Float32Array.from(a);const w=new Float32Array(WLEN),o1=NIN0*MAXH; // altes Layout ohne Kompass-Eingänge
  for(let j=0;j<MAXH;j++)for(let i=0;i<NIN0;i++)w[j*NIN+i]=a[j*NIN0+i]||0;for(let k=0;k<WLEN-OFF_B1;k++)w[OFF_B1+k]=a[o1+k]||0;w.mig=1;return w}
-function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;return g}
+function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;return g}
 function ensurePop(){const N=popSize();while(S.pop.length<N){const src=S.pop.length&&has('brut')?S.pop[Math.floor(Math.random()*Math.min(4,S.pop.length))]:null;
-  if(src){const c=cloneG(src);mutateG(c,.25);S.pop.push(c)}else S.pop.push(newGenome(Math.random,!has('brut')))}
+  if(src){const c=cloneG(src);mutateG(c,.25);S.pop.push(c)}else{const g=newGenome(Math.random,!has('brut'));if(!has('brut')){const prev=S.pop[S.pop.length-1];g.br='regel';g.rl=cloneRl(prev&&prev.rl)}S.pop.push(g)}}
  if(S.pop.length>N)S.pop.length=N}
 
 /* aktive Gewichte (abhängig von Strahlen und Neuronen) */
@@ -143,7 +147,12 @@ function makeWorld(seed,secIdx,genomes,opt={}){
  const n=genomes.length,gap=Math.min(30,(W-160)/Math.max(1,n));
  genomes.forEach((g,i)=>{const b=body(g);
   w.ships.push({g,b,i,x:(opt.brain||S.brain)==='plan'?W/2+(g.m[8]-.5)*200:(n<4?W/2+(i-(n-1)/2)*120:80+(W-160)*(i+.5)/n),y:H-24-g.m[0]*20,vx:0,vy:-80,alive:true,hp:b.hp,sh:b.shield?1:0,shc:0,inv:0,cd:0,bcd:0,ore:0,kills:0,tAlive:0,
-   out:new Float32Array(NOUT),inp:new Float32Array(NIN),ray:new Float32Array(b.nr),edge:0})});
+   out:new Float32Array(NOUT),inp:new Float32Array(NIN),ray:new Float32Array(b.nr),edge:0,br:!has('brut')&&g.br||null})});
+ // Selbst fliegen: vor der Brutkammer ist es Schiff 1, danach ein eigenes Schiff zusätzlich zum Schwarm
+ if(opt.pilot){if(!has('brut')&&w.ships[0]){w.ships[0].br='pilot';w.ships[0].mine=true}
+  else if(opt.mine){const b=body(opt.mine);w.ships.push({g:opt.mine,b,i:n,x:W/2,y:H-30,vx:0,vy:-80,alive:true,hp:b.hp+1,sh:b.shield?1:0,shc:0,inv:0,cd:0,bcd:0,ore:0,kills:0,tAlive:0,
+   out:new Float32Array(NOUT),inp:new Float32Array(NIN),ray:new Float32Array(b.nr),edge:0,br:'pilot',mine:true,extra:true})}}
+ w.rec=opt.pilot?[]:null;
  for(let k=0;k<3;k++){spawnMet(w);w.haz[w.haz.length-1].y=-40-rng()*200}
  return w}
 function spawnMet(w){const r=w.rng,s=w.sec,rad=9+r()*r()*28;let x,y,vx,vy;
@@ -219,17 +228,18 @@ function netFwd(wt,inp,nh,out,hid){for(let j=0;j<nh;j++){let s=wt[OFF_B1+j];cons
 
 /* Regel-Gehirn: Wenn-dann-Regeln vom Spieler */
 function ruleBrain(w,s,o){ // Regeln sehen nur, was die Sensorstrahlen melden
- const b=s.b,rl=S.rules,inp=s.inp,nr=b.nr;o[0]=o[1]=o[2]=o[3]=0;
+ const b=s.b,rl=s.g.rl||S.rules,inp=s.inp,nr=b.nr;o[0]=o[1]=o[2]=o[3]=0;
  let hv=0,hx=0,hy=0;for(let i=0;i<nr;i++){const v=inp[i];if(v>hv)hv=v;hx+=b.cx[i]*v;hy+=b.cy[i]*v}
- if(hv>1-rl.dodge&&(hx||hy)){const d=Math.hypot(hx,hy);o[0]=clamp(-hx/d*rl.str*1.3,-1,1);o[1]=clamp(-hy/d*rl.str*1.3,-1,1);
+ s.act='frei';if(hv>1-rl.dodge&&(hx||hy)){const d=Math.hypot(hx,hy);s.act='weich';o[0]=clamp(-hx/d*rl.str*1.3,-1,1);o[1]=clamp(-hy/d*rl.str*1.3,-1,1);
   if(s.x<60)o[0]=Math.abs(o[0])||.5;else if(s.x>W-60)o[0]=-Math.abs(o[0])||-.5}
  else{let ov=0,oi=-1;for(let i=0;i<nr;i++){const v=inp[MAXR+i];if(v>ov){ov=v;oi=i}}
-  if(oi>=0&&ov>1-rl.ore){o[0]=b.cx[oi];o[1]=b.cy[oi]}
-  else{const nn=Math.min(6,w.ships.length),hx2=W/2+((s.i%6)-(nn-1)/2)*110;o[0]=clamp((hx2-s.x)/W*5*rl.home,-1,1);o[1]=clamp((H*.72-s.y)/H*5*rl.home,-1,1)}}
- if(rl.fire&&b.wpn){for(const h of w.haz)if(h.k!=='eb'&&h.y<s.y&&s.y-h.y<b.range&&Math.abs(h.x-s.x)<h.r+6){o[2]=1;break}}}
+  if(oi>=0&&ov>1-rl.ore){o[0]=b.cx[oi];o[1]=b.cy[oi];s.act='erz'}
+  else{if(rl.home>0)s.act='mitte';const nn=Math.min(6,w.ships.length),hx2=W/2+((s.i%6)-(nn-1)/2)*110;o[0]=clamp((hx2-s.x)/W*5*rl.home,-1,1);o[1]=clamp((H*.72-s.y)/H*5*rl.home,-1,1)}}
+ if(rl.fire&&b.wpn){for(const h of w.haz)if(h.k!=='eb'&&h.y<s.y&&s.y-h.y<b.range&&Math.abs(h.x-s.x)<h.r+6){o[2]=1;s.fire=1;break}}}
 
 /* ---------- Ein Simulationsschritt ---------- */
-function stepWorld(w,pilot){
+const PIL={ox:0,oy:0,fire:0,auto:0}; // Steuerbefehle des Spielers
+function stepWorld(w,pilot=PIL){
  const sec=w.sec,r=w.rng,t=w.t,ns=w.ships.length;
  w.acc.met+=sec.met*(1+t/25)*(1+Math.min(.35,w.heat*.045))*MM*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
  w.acc.ore+=(.55+.06*ns)*DT;while(w.acc.ore>=1){w.acc.ore--;spawnOre(w)}
@@ -250,9 +260,13 @@ function stepWorld(w,pilot){
  // Schiffe denken und fliegen
  const nh=nHid();
  for(const s of w.ships){if(!s.alive)continue;const b=s.b,o=s.out;
-  if(w.brain==='netz'){sense(w,s);netFwd(s.g.w,s.inp,nh,o)}
-  else if(w.brain==='plan'){const k=Math.min(PSLOT-1,Math.floor(w.t))*3;o[0]=s.g.p[k];o[1]=s.g.p[k+1];o[2]=s.g.p[k+2];o[3]=0;if(w.render)sense(w,s)}
-  else if(w.brain==='pilot'){sense(w,s);o[0]=pilot.ox;o[1]=pilot.oy;o[2]=pilot.fire;o[3]=0}
+  const br=s.br||w.brain;s.fire=0;
+  if(br==='netz'){sense(w,s);netFwd(s.g.w,s.inp,nh,o)}
+  else if(br==='plan'){const k=Math.min(PSLOT-1,Math.floor(w.t))*3;o[0]=s.g.p[k];o[1]=s.g.p[k+1];o[2]=s.g.p[k+2];o[3]=0;if(w.render)sense(w,s)}
+  else if(br==='pilot'){sense(w,s);o[0]=pilot.ox;o[1]=pilot.oy;o[3]=0;
+   // Feuern übernimmt der Bordcomputer: Ziel über dir in Reichweite
+   o[2]=pilot.fire||(pilot.auto&&s.tg&&s.y-s.tg.y<b.range+80&&Math.abs(s.tg.x-s.x)<160)?1:-1;
+   if(w.rec&&(Math.round(w.t/DT)&1)===0&&w.rec.length<1200)w.rec.push({x:Float32Array.from(s.inp),t:[o[0],o[1],o[2]]})}
   else{sense(w,s);ruleBrain(w,s,o)}
   s.vx+=o[0]*b.ax*DT;s.vy+=o[1]*b.ay*DT;const f=Math.max(0,1-b.drag*DT);s.vx*=f;s.vy*=f;s.x+=s.vx*DT;s.y+=s.vy*DT;
   if(b.drive===2&&o[3]>.3&&s.bcd<=0){const d=Math.hypot(o[0],o[1])||1;w.fx.push({k:'blink',x:s.x,y:s.y,t:0,h:b.hue});s.x+=o[0]/d*85;s.y+=o[1]/d*85;s.bcd=2.2;s.inv=Math.max(s.inv,.25)}
