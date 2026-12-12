@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt Schwarm</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<meta name="claude:search" content="Ein Weltraum-Lernspiel über künstliche Intelligenz: Ein Mutterschiff baut einen Schwarm kleiner Raumschiffe, die autonom Meteoriten ausweichen, Erz sammeln und später gegen Drohnen, Schützen und einen Wächter kämpfen. Zwischen den Einsätzen geht man in Hangar, Maschinenraum, Labor und Brücke, kauft Bauteile, wählt Bergungsfunde und lässt Form, Antrieb, Abwehr, Waffen, Sensoren und neuronale Netze der Schiffe evolvieren. Regelbasiertes Lernen, Neuroevolution, Holodeck-Training, Overfitting, Underfitting, Validierung, Reward Hacking, Bias, Co-Evolution sowie Minispiele zu Kurvenanpassung, k-Means, kNN und überwachtem Lernen. Ähnlich einem Autobattler oder Roguelite.">
+<style>
+:root{color-scheme:dark;--bg:#0c0716;--glass:rgba(22,13,38,.86);--glass2:rgba(40,24,62,.9);--line:rgba(120,96,170,.45);--ink:#f3ecf7;--mute:#b9a8c9;--cyan:#3fe0cf;--rust:#e8743f;--coral:#ff6b7f;--gold:#f2c14e;--violet:#a57cff;--green:#7be07b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+body{color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+h1,h2,h3,button,.hd,.num{font-family:'IBM Plex Sans',system-ui,sans-serif}
+#game{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#layer{position:absolute;inset:0;pointer-events:none}
+#layer>*{pointer-events:auto}
+button{font:600 14px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+button:hover:not(:disabled){border-color:var(--cyan);background:rgba(63,224,207,.14)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.go{background:linear-gradient(180deg,#ff9a5c,#e8743f);border-color:#ffb487;color:#1b0c06;font-size:17px;padding:11px 22px;box-shadow:0 0 24px rgba(232,116,63,.45)}
+button.go:hover:not(:disabled){background:linear-gradient(180deg,#ffb07c,#f08550);border-color:#fff}
+button.cy{border-color:rgba(63,224,207,.6);color:var(--cyan)}
+button.sm{padding:5px 9px;font-size:12.5px}
+.mute{color:var(--mute)}
+.gold{color:var(--gold)}.cyan{color:var(--cyan)}.coral{color:var(--coral)}.green{color:var(--green)}
+/* HUD */
+#hud{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;pointer-events:none;z-index:5}
+#hud>*{pointer-events:auto}
+.pill{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:600 14px 'IBM Plex Sans',sans-serif;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.pill b{color:var(--gold);font-variant-numeric:tabular-nums}
+#mis{margin:0 auto;max-width:min(560px,50vw);max-height:60px;overflow:hidden;background:var(--glass);border:1px solid rgba(232,116,63,.55);border-radius:10px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+#mis .k{font:700 11px 'IBM Plex Sans';letter-spacing:.1em;color:var(--rust);text-transform:uppercase}
+#menuBtn{font-size:14px}
+/* Bordcomputer */
+#kobi{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end;max-width:min(470px,calc(100vw - 24px));z-index:8;pointer-events:none}
+#kobi .face{width:58px;height:58px;flex:none;pointer-events:auto;cursor:pointer}
+#kobi .bub{background:var(--glass);border:1px solid rgba(63,224,207,.5);border-radius:12px 12px 12px 3px;padding:9px 13px;font-size:14.5px;pointer-events:auto;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .25s,transform .25s}
+#kobi .bub.hide{opacity:0;transform:translateY(8px);pointer-events:none}
+#kobi .bub b.n{font:700 11px 'IBM Plex Sans';letter-spacing:.12em;color:var(--cyan);display:block}
+/* toast */
+#toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.tst{background:var(--glass2);border:1px solid var(--gold);border-radius:8px;padding:6px 14px;font:600 13.5px 'IBM Plex Sans';animation:tin .3s ease-out}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* room / panels */
+.room{position:absolute;inset:76px 12px 12px 12px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.room>*{pointer-events:auto}
+.rhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rhead h2{margin:0;font-size:22px;letter-spacing:.04em;text-shadow:0 0 14px rgba(63,224,207,.5)}
+.rbody{flex:1;display:grid;gap:10px;overflow:auto;align-content:start;padding-bottom:84px}
+.pane{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);backdrop-filter:blur(5px)}
+.pane h3{margin:0 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.it{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:5px}
+.it .t{font:700 14.5px 'IBM Plex Sans';display:flex;justify-content:space-between;gap:6px}
+.it .d{font-size:13px;color:var(--mute);flex:1}
+.it.own{border-color:rgba(123,224,123,.5)}
+.it .use{font-size:12px;color:var(--cyan)}
+.bar{height:6px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cyan)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sl{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 3.2em;gap:8px;align-items:center;font-size:13.5px;margin:4px 0}
+.sl output{font:600 13px 'IBM Plex Sans';text-align:right;color:var(--gold)}
+input[type=range]{accent-color:var(--cyan);width:100%}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{border-color:var(--cyan);color:var(--cyan);background:rgba(63,224,207,.12)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--glass2);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;font:inherit;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.card .rar{font:700 11px 'IBM Plex Sans';letter-spacing:.12em;text-transform:uppercase}
+.card .nm{font:700 17px 'IBM Plex Sans'}
+.r0{color:var(--cyan)}.r1{color:var(--violet)}.r2{color:var(--gold)}
+/* centered overlays */
+.center{position:absolute;inset:0;display:grid;place-items:center;padding:60px 12px 12px;background:rgba(6,3,12,.55);pointer-events:auto;z-index:6}
+.box{width:min(760px,100%);max-height:calc(100vh - 80px);overflow:auto}
+.big{font:700 30px 'IBM Plex Sans';line-height:1.1}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.stat div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.stat b{display:block;font:700 20px 'IBM Plex Sans';color:var(--gold)}
+.stat span{font-size:12px;color:var(--mute)}
+/* run HUD */
+.runhud{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;z-index:7}
+.hot{position:absolute;transform:translate(-50%,-50%);background:rgba(14,8,26,.55);border:1px solid rgba(63,224,207,.45);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;box-shadow:0 0 18px rgba(63,224,207,.18)}
+.hot:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+.hot:hover{background:rgba(63,224,207,.2);box-shadow:0 0 26px rgba(63,224,207,.5)}
+.hot small{display:block;font:500 11px 'IBM Plex Sans';color:var(--mute)}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:10px;align-items:start}
+.mini canvas{width:100%;border-radius:10px;background:#0a0614;border:1px solid var(--line);touch-action:none;display:block}
+.menu{width:min(860px,100%);height:min(640px,calc(100vh - 80px));display:flex;flex-direction:column;gap:10px}
+.menu .mb{flex:1;overflow:auto}
+.kn{border-bottom:1px solid var(--line);padding:8px 0}
+.kn h4{margin:0 0 3px;font:700 15px 'IBM Plex Sans';color:var(--gold)}
+.kn p{margin:3px 0;font-size:14px}
+.kn .ex{color:var(--mute);font-size:13px}
+.lock{opacity:.45}
+.loglist p{margin:3px 0;font-size:13.5px;border-left:2px solid var(--line);padding-left:8px}
+.netbox canvas{width:100%;height:150px;display:block}
+@media (max-width:760px){.mini{grid-template-columns:1fr}#mis{max-width:none;order:3;flex-basis:100%}#hud{flex-wrap:wrap}.room{inset:96px 8px 8px 8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv" aria-label="Spielwelt"></canvas>
+  <div id="layer"></div>
+  <div id="hud">
+    <div class="pill" title="Erz"><span aria-hidden="true">◆</span>Erz <b id="hOre">0</b></div>
+    <div class="pill" id="hGenP" title="Generation">Gen <b id="hGen">0</b></div>
+    <div id="mis" role="button" tabindex="0" aria-label="Aktueller Auftrag"></div>
+    <button id="menuBtn" aria-haspopup="dialog">☰ Logbuch</button>
+  </div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="kobi" aria-live="polite">
+    <canvas class="face" id="kface" width="116" height="116" title="KOBI, der Bordcomputer"></canvas>
+    <div class="bub hide" id="kbub"></div>
+  </div>
+</div>
+<script src="js/core.js?v=41" charset="utf-8"></script>
+<script src="js/draw.js?v=41" charset="utf-8"></script>
+<script src="js/mini.js?v=41" charset="utf-8"></script>
+<script src="js/ui.js?v=41" charset="utf-8"></script>
+</body>
+</html>
