@@ -9,3 +9,14 @@ Ein Mutterschiff baut einen Schwarm kleiner Raumschiffe, die selbstständig Mete
 - läuft ohne Anmeldung und ohne Installation
 - der Spielstand bleibt im Browser (localStorage), es werden keine Daten an einen Server gesendet
 - Schrift: IBM Plex Sans, lokal eingebunden (SIL Open Font License, siehe `fonts/OFL.txt`)
+
+## Lizenz
+
+Projekt Schwarm (Code, Texte und Grafiken) steht unter der Lizenz **Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0)**, siehe `LICENSE` und https://creativecommons.org/licenses/by-sa/4.0/deed.de.
+
+Du darfst das Spiel nutzen, kopieren, verändern und weitergeben, auch im Unterricht, wenn du
+
+- **Namensnennung:** angibst, von wem es stammt, zum Beispiel: „Projekt Schwarm von svo-rene (informatikinschule.de), CC BY-SA 4.0, https://github.com/svo-rene/projekt-schwarm“, und kenntlich machst, was du geändert hast,
+- **Weitergabe unter gleichen Bedingungen:** veränderte Fassungen wieder unter CC BY-SA 4.0 weitergibst.
+
+Ausgenommen ist die Schrift im Ordner `fonts/`: Sie steht unter der SIL Open Font License (`fonts/OFL.txt`).
