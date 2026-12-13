@@ -128,7 +128,8 @@ var KMR={q:.9,f:1.15,min:7};
    if(known||M.reveal){TYPES.forEach((tp,i)=>{k.fillStyle=tp.c;k.fillRect(w-140,12+i*18,10,10);k.fillStyle='#f3ecf7';k.font='12px "IBM Plex Sans"';k.fillText(tp.n,w-124,21+i*18)});if(M.reveal&&!known){k.fillStyle='#b9a8c9';k.fillText('■ neue Brocken · rot umkreist = falsch entschieden',30,h-6)}}}};})();
 
 /* ---------- 3. Pilotentraining: überwachtes Lernen ---------- */
-(function(){const P={phase:'intro',keys:{},mouse:null,data:[],w:null,loss:[],net:null,ep:0,you:0,clone:0};
+(function(){const P={phase:'intro',keys:{},mouse:null,data:[],w:null,loss:[],vloss:[],net:null,ep:0,you:0,clone:0,lr:.02,maxEp:120,tr:[],va:[]};
+ const LRS=[[.002,'winzig'],[.02,'normal'],[.1,'groß'],[.6,'riesig']],EPS=[30,120,400];
  const pil={ox:0,oy:0,fire:0};
  document.addEventListener('keydown',e=>{if(SCN==='mini:pilot'){P.keys[e.key.toLowerCase()]=1;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()}});
  document.addEventListener('keyup',e=>{P.keys[e.key.toLowerCase()]=0});
@@ -144,16 +145,25 @@ var KMR={q:.9,f:1.15,min:7};
   panel(`<h3>Aufnahme läuft</h3><p style="margin:0">Weiche aus, sammle Kristalle. Jede Zehntelsekunde wird ein Beispiel gespeichert.</p><p>Beispiele: <b id="pn">0</b></p><button class="sm" id="pstop">Aufnahme beenden</button>`);$('#pstop').onclick=()=>{P.w.done=true}}
  function control(s){const k=P.keys;let ox=(k['arrowright']||k['d']?1:0)-(k['arrowleft']||k['a']?1:0),oy=(k['arrowdown']||k['s']?1:0)-(k['arrowup']||k['w']?1:0);
   if(!ox&&!oy&&P.mouse){ox=clamp((P.mouse.x-s.x)/45,-1,1);oy=clamp((P.mouse.y-s.y)/45,-1,1)}pil.ox=ox;pil.oy=oy;pil.fire=k[' ']?1:0}
- function startTrain(){P.phase='train';if(P.w){P.you=P.w.ships[0].alive?25:P.w.ships[0].tAlive;P.youOre=P.w.ships[0].ore}P.w=null;P.net=newGenome();for(let i=0;i<WLEN;i++)P.net.w[i]*=.3;Object.assign(P.net,{m:P.g.m,d:P.g.d});P.loss=[];P.ep=0;
-  panel(`<h3>Netz lernt von dir</h3><p style="margin-top:0">${P.data.length} Beispiele. Jede Runde (Epoche) vergleicht das Netz seine Antwort mit deiner und verschiebt die Gewichte ein kleines Stück in die richtige Richtung.</p>
-   <canvas id="pl" style="width:100%;height:120px;background:#0a0614;border-radius:8px"></canvas><p>Epoche <b id="pe">0</b> · Fehler <b id="pf">–</b></p><div id="pbtn"></div>`)}
- function trainEpochs(n){const nh=nHid(),act=new Set(activeIdx()),w=P.net.w,lr=.02,hid=new Float32Array(MAXH),out=new Float32Array(NOUT);let L=0;
-  for(let e=0;e<n;e++){L=0;const ord=P.data.map((_,i)=>i).sort(()=>Math.random()-.5);
-   for(const i of ord){const{x,t}=P.data[i],NT=t.length;netFwd(w,x,nh,out,hid);const dO=[];for(let k=0;k<NT;k++){const err=out[k]-t[k];L+=err*err;dO[k]=err*(1-out[k]*out[k])}
+ function startTrain(){P.phase='train';if(P.w){P.you=P.w.ships[0].alive?25:P.w.ships[0].tAlive;P.youOre=P.w.ships[0].ore}P.w=null;
+  // 80 % der Beispiele zum Lernen, 20 % hält das Netz nie in der Hand: daran prüfen wir ehrlich
+  const sh=P.data.slice().sort(()=>Math.random()-.5),nv=Math.max(1,Math.round(sh.length*.2));P.va=sh.slice(0,nv);P.tr=sh.slice(nv);resetNet()}
+ function resetNet(){P.net=newGenome();for(let i=0;i<WLEN;i++)P.net.w[i]*=.3;Object.assign(P.net,{m:P.g.m,d:P.g.d});P.loss=[];P.vloss=[];P.ep=0;P.said=0;
+  panel(`<h3>Netz lernt von dir</h3><p style="margin-top:0">${P.tr.length} Beispiele zum Lernen, ${P.va.length} zum Prüfen. Jede Runde (Epoche) vergleicht das Netz seine Antwort mit deiner und verschiebt die Gewichte ein Stück in die richtige Richtung.</p>
+   <div class="mute" style="font-size:13px">Lernrate: wie groß ist jeder Schritt?</div><div class="row" style="margin:3px 0 6px">${LRS.map(([v,n])=>`<button class="sm" data-lr="${v}" style="${P.lr===v?'border-color:var(--cyan);color:var(--cyan)':''}">${n} (${String(v).replace('.',',')})</button>`).join('')}</div>
+   <div class="mute" style="font-size:13px">Epochen: wie oft geht es durch alle Beispiele?</div><div class="row" style="margin:3px 0 8px">${EPS.map(v=>`<button class="sm" data-ep="${v}" style="${P.maxEp===v?'border-color:var(--cyan);color:var(--cyan)':''}">${v}</button>`).join('')}</div>
+   <canvas id="pl" style="width:100%;height:130px;background:#0a0614;border-radius:8px"></canvas>
+   <div class="row" style="font-size:12.5px;gap:12px"><span class="cyan">■ Fehler beim Lernen</span><span class="gold">■ Fehler bei Prüfbeispielen</span></div>
+   <p style="margin:6px 0">Epoche <b id="pe">0</b> / ${P.maxEp} · Lernen <b id="pf" class="cyan">–</b> · Prüfen <b id="pv" class="gold">–</b></p><p id="pmsg" class="mute" style="font-size:13px;margin:4px 0"></p><div id="pbtn"></div>`);
+  $('#pp').querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{P.lr=+b.dataset.lr;resetNet()});$('#pp').querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{P.maxEp=+b.dataset.ep;resetNet()})}
+ function lossOn(set){const nh=nHid(),out=new Float32Array(NOUT),hid=new Float32Array(MAXH);let L=0,n=0;for(const{x,t}of set){netFwd(P.net.w,x,nh,out,hid);for(let k=0;k<t.length;k++){L+=(out[k]-t[k])**2;n++}}return L/Math.max(1,n)}
+ function trainEpochs(n){const nh=nHid(),act=new Set(activeIdx()),w=P.net.w,lr=P.lr,hid=new Float32Array(MAXH),out=new Float32Array(NOUT);let L=0;
+  for(let e=0;e<n&&P.ep<P.maxEp;e++){L=0;const ord=P.tr.map((_,i)=>i).sort(()=>Math.random()-.5);
+   for(const i of ord){const{x,t}=P.tr[i],NT=t.length;netFwd(w,x,nh,out,hid);const dO=[];for(let k=0;k<NT;k++){const err=out[k]-t[k];L+=err*err;dO[k]=err*(1-out[k]*out[k])}
     for(let j=0;j<nh;j++){let dh=0;for(let k=0;k<NT;k++){dh+=dO[k]*w[OFF_W2+k*MAXH+j];w[OFF_W2+k*MAXH+j]-=lr*dO[k]*hid[j]}dh*=1-hid[j]*hid[j];
-     for(let q=0;q<NIN;q++){const xv=x[q];if(xv!==0&&act.has(j*NIN+q))w[j*NIN+q]-=lr*dh*xv}w[OFF_B1+j]-=lr*dh}
+     for(let q=0;q<NIN;q++){const xv=x[q];if(xv!==0&&act.has(j*NIN+q))w[j*NIN+q]=clamp(w[j*NIN+q]-lr*dh*xv,-8,8)}w[OFF_B1+j]-=lr*dh}
     for(let k=0;k<NT;k++)w[OFF_B2+k]-=lr*dO[k]}
-   P.ep++;P.loss.push(L/(P.data.length*P.data[0].t.length))}}
+   P.ep++;P.loss.push(L/(P.tr.length*P.tr[0].t.length));P.vloss.push(lossOn(P.va))}}
  function test(){P.phase='test';P.cw=makeWorld(Math.floor(Math.random()*1e6),0,[P.net],{brain:'netz',render:true,T:25,mode:'holo',noBoss:true,heat:0});P.acc=0;
   panel(`<h3>Dein Klon fliegt</h3><p style="margin-top:0">Gleiche Art Welle, neue Meteoriten. Der Klon hat nur deine Beispiele gesehen.</p><p id="pres" class="mute">…</p>`)}
  function finish(){const c=P.cw.ships[0];P.clone=c.alive?25:c.tAlive;
@@ -169,9 +179,15 @@ var KMR={q:.9,f:1.15,min:7};
   frame(dt,t){fitView(54,10);
    if(P.phase==='fly'&&P.w){const w=P.w;P.acc+=dt;while(P.acc>=DT&&!w.done){const s=w.ships[0];control(s);sense(w,s);P.data.push({x:Float32Array.from(s.inp),t:[pil.ox,pil.oy]});stepWorld(w,pil);P.acc-=DT}
     const n=$('#pn');if(n)n.textContent=P.data.length;drawWorld(w,t,w.ships[0],true);if(w.done)startTrain();return}
-   if(P.phase==='train'){roomBg('lab',t);if(P.ep<120){trainEpochs(3)}const c=$('#pl');if(c){const{k,w,h}=canvasFit(c);k.clearRect(0,0,w,h);const mx=Math.max(...P.loss,.01);k.strokeStyle='#3fe0cf';k.lineWidth=2;k.beginPath();
-     P.loss.forEach((v,i)=>k[i?'lineTo':'moveTo'](6+(w-12)*i/119,h-6-(h-12)*v/mx));k.stroke();$('#pe').textContent=P.ep;$('#pf').textContent=(P.loss[P.loss.length-1]||0).toFixed(3)}
-    if(P.ep>=120&&!$('#ptest')){$('#pbtn').innerHTML='<button class="go" id="ptest">Klon testen</button>';$('#ptest').onclick=test}return}
+   if(P.phase==='train'){roomBg('lab',t);if(P.ep<P.maxEp){trainEpochs(Math.max(1,Math.round(P.maxEp/40)))}const c=$('#pl');if(c){const{k,w,h}=canvasFit(c);k.clearRect(0,0,w,h);const mx=Math.max(...P.loss,...P.vloss,.01);
+     const line=(arr,col)=>{k.strokeStyle=col;k.lineWidth=2;k.beginPath();arr.forEach((v,i)=>k[i?'lineTo':'moveTo'](6+(w-12)*i/Math.max(1,P.maxEp-1),h-6-(h-12)*v/mx));k.stroke()};line(P.loss,'#3fe0cf');line(P.vloss,'#f2c14e');
+     $('#pe').textContent=P.ep;$('#pf').textContent=(P.loss[P.loss.length-1]||0).toFixed(3);$('#pv').textContent=(P.vloss[P.vloss.length-1]||0).toFixed(3)}
+    if(P.ep>=P.maxEp&&!$('#ptest')){const L=P.loss,V=P.vloss,n=L.length,minV=Math.min(...V),vEnd=V[n-1],lEnd=L[n-1],jump=L.slice(1).some((v,i)=>v>L[i]*1.15);let msg;
+     if(P.lr>=.6||(jump&&P.lr>=.1))msg='Die Kurve springt hin und her: Die Schritte sind so groß, dass das Netz über das Ziel hinausschießt. Kleinere Lernrate probieren.';
+     else if(P.lr<=.002)msg='Der Fehler sinkt kaum: Die Schritte sind winzig. Mit so kleiner Lernrate bräuchte es sehr viele Epochen.';
+     else if(vEnd>minV*1.12&&lEnd<vEnd)msg='Beim Lernen wird der Fehler immer kleiner, bei den Prüfbeispielen steigt er wieder. Das Netz lernt deine Beispiele auswendig: Overfitting. Weniger Epochen wären besser gewesen.';
+     else msg='Beide Kurven sinken zusammen. So soll es sein: Das Netz hat ein Muster gelernt, nicht nur die Beispiele.';
+     $('#pmsg').textContent=msg;$('#pbtn').innerHTML='<button class="go" id="ptest">Klon testen</button>';$('#ptest').onclick=test}return}
    if(P.phase==='test'&&P.cw){const w=P.cw;P.acc+=dt;while(P.acc>=DT&&!w.done){stepWorld(w);P.acc-=DT}drawWorld(w,t,w.ships[0],true);const r=$('#pres');if(r)r.textContent=`${Math.round(w.t)} s · ${w.ships[0].alive?'fliegt noch':'getroffen'}`;
     if(w.done&&!w.fin){w.fin=1;setTimeout(finish,400)}return}
    roomBg('lab',t)}};})();
@@ -302,3 +318,95 @@ var KMR={q:.9,f:1.15,min:7};
    if((P==='train'||P==='dtrain')&&L.loss.length>1){const mx=Math.max(...L.loss);k.strokeStyle='#f2c14e';k.lineWidth=2;k.beginPath();L.loss.forEach((l,i)=>k[i?'lineTo':'moveTo'](w-200+180*i/240,60-40*l/mx));k.stroke();k.fillStyle='#f2c14e';k.fillText('Loss',w-200,72)}
    CN.forEach((n,i)=>{k.fillStyle=CC[i];k.fillRect(52,14+i*17,10,10);k.fillStyle='#f3ecf7';k.fillText(n,68,23+i*17)});
    if(P==='drift0'||P==='dtrain'||P==='dresult'){k.fillStyle='#e8f6ff';k.fillText('● Gürtel   ■ Seitensturm',52,23+3*17)}}};})();
+
+/* ---------- 5. Netz-Werkstatt: Gewichte von Hand einstellen ---------- */
+(function(){const N={g:null,w:null,sel:0,seed:7,heat:1,acc:0,speed:1,res:null,best:null,test:null,drag:null,pend:0};
+ const XIN=['Position links/rechts','Position oben/unten','Tempo links/rechts','Tempo oben/unten','Erz-Kompass links/rechts','Erz-Kompass oben/unten','Ziel links/rechts','Ziel oben/unten'];
+ const OUTN=['links/rechts','hoch/runter','Feuer','Sprung'],TESTS=[501,502,503,504,505],SZ=170;
+ const hid=new Float32Array(MAXH),out=new Float32Array(NOUT),sum=new Float32Array(MAXH);
+ function fresh0(){const g=newGenome(Math.random,true);g.fam='Werk';g.n=1;g.d=[0,0,has('laser')?1:0];g.w.fill(0);return g}
+ function restart(){N.w=makeWorld(N.seed,0,[N.g],{brain:'netz',render:true,T:30,mode:'holo',noBoss:true,heat:N.heat});N.acc=0;N.res=null}
+ const wi=(j,i)=>j*NIN+i,wo=(k,j)=>OFF_W2+k*MAXH+j;
+ function sums(s){const w=N.g.w,nh=nHid();for(let j=0;j<nh;j++){let v=w[OFF_B1+j];for(let i=0;i<NIN;i++)v+=w[wi(j,i)]*s.inp[i];sum[j]=v;hid[j]=Math.tanh(v)}
+  for(let k=0;k<NOUT;k++){let v=w[OFF_B2+k];for(let j=0;j<nh;j++)v+=w[wo(k,j)]*hid[j];out[k]=Math.tanh(v)}}
+ const sl=(id,label,v,hint)=>`<div class="sl" style="grid-template-columns:minmax(0,1.3fr) 1.4fr 2.6em" title="${esc(hint||'')}"><label for="${id}" style="font-size:12.5px">${label}</label><input type="range" id="${id}" min="-4" max="4" step=".1" value="${v.toFixed(1)}"><output>${v.toFixed(1)}</output></div>`;
+ function side(){const p=$('#nw');if(!p)return;const nh=nHid(),j=N.sel,w=N.g.w,outs=[0,1].concat(body(N.g).wpn?[2]:[]).concat(has('sprung')&&body(N.g).drive===2?[3]:[]);
+  p.innerHTML=`<h3>Neuron wählen</h3><div class="row" style="gap:4px">${Array.from({length:nh},(_,k)=>`<button class="sm" data-n="${k}" style="${k===j?'border-color:var(--cyan);color:var(--cyan)':''}">N${k+1}</button>`).join('')}</div>
+  <p class="mute" style="font-size:12.5px;margin:6px 0">Ein Neuron rechnet: Summe aus <b>Eingang × Gewicht</b>, plus Grundwert. Daraus wird seine Aktivierung zwischen −1 und +1.</p>
+  <canvas id="nact" style="width:100%;height:64px;display:block"></canvas>
+  <h3 style="margin-top:10px">Worauf achtet N${j+1}?</h3>
+  <div class="row" style="gap:8px;justify-content:space-around"><div style="text-align:center"><canvas id="dial0" class="dial" style="width:${SZ}px;height:${SZ}px"></canvas><div class="mute" style="font-size:12px">Gefahr-Strahlen</div></div>
+  <div style="text-align:center"><canvas id="dial1" class="dial" style="width:${SZ}px;height:${SZ}px"></canvas><div class="mute" style="font-size:12px">Erz-Strahlen</div></div></div>
+  <p class="mute" style="font-size:12px;margin:4px 0">Griff nach außen ziehen: positives Gewicht (türkis). Über die Mitte nach hinten: negativ (rot). Gelb leuchtet, was der Strahl gerade sieht.</p>
+  <details><summary style="cursor:pointer;font-size:13px">Weitere Eingänge</summary>${XIN.map((n,i)=>sl('x'+i,n,w[wi(j,2*MAXR+i)])).join('')}</details>
+  ${sl('bias','Grundwert (Bias)',w[OFF_B1+j],'Wird immer dazugezählt')}
+  <h3 style="margin-top:10px">Was bewirkt N${j+1}?</h3>${outs.map(k=>sl('o'+k,OUTN[k],w[wo(k,j)],'Positiv: rechts, runter, feuern, springen')).join('')}
+  <p class="mute" style="font-size:12px;margin:2px 0 8px">links/rechts positiv heißt: Ist N${j+1} aktiv, fliegt das Schiff nach rechts. hoch/runter positiv heißt: nach unten.</p>
+  <div class="row" style="gap:6px"><button class="sm" id="n0">Alles auf 0</button><button class="sm" id="nrnd">Zufällig</button><button class="sm" id="nrule">Aus meinen Regeln</button>${has('brut')&&S.pop.length?'<button class="sm" id="nch">Champion laden</button>':''}</div>
+  <h3 style="margin-top:10px">Testflug</h3><div class="row" style="gap:6px"><span style="font-size:13px">Gefahr</span>${[0,1,2,3].map(h=>`<button class="sm" data-h="${h}" style="${N.heat===h?'border-color:var(--cyan);color:var(--cyan)':''}">${h}</button>`).join('')}<button class="sm" id="nsp">${N.speed}×</button><button class="sm" id="nnew">Neue Welle</button></div>
+  <p id="nres" style="font-size:13px;margin:6px 0"></p>
+  <button class="go" id="ntest">Prüfen mit 5 Testwellen</button><div id="ntr" style="font-size:13px;margin-top:6px">${testHTML()}</div>
+  <button class="cy" id="nadopt" style="margin-top:8px">${has('brut')?'In den Schwarm übernehmen':'Als Lernnetz speichern'}</button>`;
+  p.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N.sel=+b.dataset.n;side()});
+  const bind=(id,idx)=>{const e=$('#'+id);if(!e)return;e.oninput=()=>{w[idx]=+e.value;e.nextElementSibling.textContent=(+e.value).toFixed(1)};e.onchange=changed};
+  XIN.forEach((_,i)=>bind('x'+i,wi(j,2*MAXR+i)));bind('bias',OFF_B1+j);outs.forEach(k=>bind('o'+k,wo(k,j)));
+  const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
+  on('n0',()=>{N.g.w.fill(0);changed();side()});on('nrnd',()=>{for(const i of activeIdx())N.g.w[i]=gauss()*1.2;changed();side()});
+  on('nrule',()=>{rulePrior(N.g,has('brut')?S.rules:(S.pop[1]&&S.pop[1].rl)||S.rules);for(const i of activeIdx())N.g.w[i]=Math.round(N.g.w[i]*10)/10;changed();side();sayOnce('nw_rule','Das sind deine Regeln, übersetzt in Gewichte. Schau dir N1 und N2 an: Sie achten auf Gefahr und schieben das Schiff weg.')});
+  on('nch',()=>{const c=S.pop[0];N.g=cloneG(c);N.g.fam='Werk';N.g.n=1;N.sel=0;changed();side()});
+  p.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{N.heat=+b.dataset.h;N.test=null;restart();side()});
+  on('nsp',()=>{N.speed=N.speed===1?3:1;side()});on('nnew',()=>{N.seed=Math.floor(Math.random()*1e6);N.best=null;restart();side()});
+  on('ntest',runTest);on('nadopt',adopt);bindDials()}
+ function testHTML(){const t=N.test;if(!t)return'<span class="mute">Testwellen hat das Netz nie gesehen. Erst sie zeigen ehrlich, ob es taugt.</span>';
+  return`Überlebt: <b class="${t.surv>=4?'green':'coral'}">${t.surv} von 5</b> · Ø ${t.ore.toFixed(1)} Kristalle · Gefahr ${t.heat}`}
+ function runTest(){let surv=0,ore=0;for(const sd of TESTS){const w=simulate(sd,0,[N.g],{brain:'netz',T:30,mode:'holo',noBoss:true,heat:N.heat});if(w.ships[0].alive)surv++;ore+=w.ships[0].ore}
+  N.test={surv,ore:ore/5,heat:N.heat};const e=$('#ntr');if(e)e.innerHTML=testHTML();unlock('weights');
+  if(surv>=4&&N.heat>=2&&!S.flag.handnet){S.flag.handnet=1;S.ore+=60;hud();toast('Handgebautes Netz besteht die Testwellen! +60 Erz');say('Das Netz hast du selbst verdrahtet, Gewicht für Gewicht! Genau das macht Training sonst automatisch: Es dreht an diesen Reglern, bis der Fehler klein ist. Nur eben bei Millionen Gewichten.',1)}
+  else if(surv<=1)sayOnce('nw_bad','Kaum überlebt. Tipp: Ein Neuron pro Seite. Gefahr links → Neuron aktiv → nach rechts schieben. Dann das Gleiche gespiegelt.');save()}
+ function adopt(){const g=N.g;if(has('brut')){ensurePop();const n=Math.max(1,Math.ceil(S.pop.length/4)),f=S.lastFit||[],idx=[...S.pop.keys()].sort((a,b)=>(f[a]||0)-(f[b]||0));
+   for(let i=0;i<n;i++){const c=cloneG(g);c.fam='Werk';c.n=1;c.m=Float32Array.from(S.pop[idx[i]].m);c.d=S.pop[idx[i]].d.slice();c.role=S.pop[idx[i]].role||0;if(i)mutateG(c,.03);S.pop[idx[i]]=c}
+   if(S.brain!=='netz')S.brain='netz';logb('Netz-Werkstatt: '+n+' Schiffe mit deinem Netz');say(n+' der schwächsten Schiffe fliegen jetzt mit deinem handgebauten Netz. Die Evolution kann es weiter verbessern, oder aussortieren.',1)}
+  else{S.netW=Array.from(g.w);logb('Netz-Werkstatt: Lernnetz gespeichert');say('Gespeichert. Im Hangar kannst du jedem Schiff dieses Netz geben: Knopf „Lernnetz“.',1)}
+  save();toast('Netz übernommen')}
+ function changed(){N.test=null;N.best=null;restart();const e=$('#ntr');if(e)e.innerHTML=testHTML();save()}
+ /* Strahlen-Rad: jeder Strahl hat einen Griff. Abstand von der Mitte = Gewicht. */
+ function dialGeo(c){const b=body(N.g),R=SZ/2-14;return{b,R,cx:SZ/2,cy:SZ/2}}
+ function bindDials(){[0,1].forEach(d=>{const c=$('#dial'+d);if(!c)return;
+  const pos=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  c.onpointerdown=e=>{const{b,R,cx:x0,cy:y0}=dialGeo(c),p=pos(e),w=N.g.w,j=N.sel;let best=-1,bd=18;
+   for(let i=0;i<b.nr;i++){const v=w[wi(j,d*MAXR+i)]/4*R,hx=x0+b.cx[i]*v,hy=y0+b.cy[i]*v,dd=Math.hypot(p.x-hx,p.y-hy);if(dd<bd){bd=dd;best=i}}
+   if(best<0){const a=Math.atan2(p.y-y0,p.x-x0);let ba=9;for(let i=0;i<b.nr;i++){const da=Math.abs(angDiff(a,b.ang[i]));if(da<ba){ba=da;best=i}}}
+   N.drag={d,i:best};c.setPointerCapture(e.pointerId);move(e)};
+  const move=e=>{if(!N.drag||N.drag.d!==d)return;const{b,R,cx:x0,cy:y0}=dialGeo(c),p=pos(e),i=N.drag.i,v=((p.x-x0)*b.cx[i]+(p.y-y0)*b.cy[i])/R*4;N.g.w[wi(N.sel,d*MAXR+i)]=Math.round(clamp(v,-4,4)*10)/10};
+  c.onpointermove=move;c.onpointerup=()=>{if(N.drag){N.drag=null;changed()}}})}
+ function drawDial(d,s){const c=$('#dial'+d);if(!c)return;const{k}=canvasFit(c),{b,R,cx:x0,cy:y0}=dialGeo(c),w=N.g.w,j=N.sel;k.clearRect(0,0,SZ,SZ);
+  k.strokeStyle='rgba(255,255,255,.12)';k.beginPath();k.arc(x0,y0,R,0,7);k.stroke();k.beginPath();k.arc(x0,y0,R/2,0,7);k.stroke();
+  for(let i=0;i<b.nr;i++){const ux=b.cx[i],uy=b.cy[i],see=s?s.inp[d*MAXR+i]:0;
+   k.strokeStyle=see>0?`rgba(255,210,90,${.3+.7*see})`:'rgba(185,168,201,.25)';k.lineWidth=see>0?3:1;k.beginPath();k.moveTo(x0,y0);k.lineTo(x0+ux*R,y0+uy*R);k.stroke();
+   const v=w[wi(j,d*MAXR+i)],L=v/4*R,col=v>=0?'#3fe0cf':'#ff6b7f';k.strokeStyle=col;k.lineWidth=4;k.beginPath();k.moveTo(x0,y0);k.lineTo(x0+ux*L,y0+uy*L);k.stroke();
+   k.fillStyle=col;k.beginPath();k.arc(x0+ux*L,y0+uy*L,N.drag&&N.drag.d===d&&N.drag.i===i?7:5,0,7);k.fill()}
+  // Schiff in der Mitte, Nase nach oben
+  k.fillStyle='#f3ecf7';k.beginPath();k.moveTo(x0,y0-7);k.lineTo(x0+5,y0+5);k.lineTo(x0-5,y0+5);k.closePath();k.fill()}
+ function drawAct(s){const c=$('#nact');if(!c)return;const{k,w,h}=canvasFit(c);k.clearRect(0,0,w,h);const X=v=>6+(w-12)*(v+4)/8,Y=v=>h/2-v*(h/2-8);
+  k.strokeStyle='rgba(255,255,255,.15)';k.beginPath();k.moveTo(6,h/2);k.lineTo(w-6,h/2);k.moveTo(X(0),2);k.lineTo(X(0),h-2);k.stroke();
+  k.strokeStyle='#a57cff';k.lineWidth=2;k.beginPath();for(let i=0;i<=80;i++){const v=-4+i/10;k[i?'lineTo':'moveTo'](X(v),Y(Math.tanh(v)))}k.stroke();
+  const v=clamp(sum[N.sel]||0,-4,4);k.fillStyle='#f2c14e';k.beginPath();k.arc(X(v),Y(Math.tanh(v)),5,0,7);k.fill();
+  k.fillStyle='#b9a8c9';k.font='11px "IBM Plex Sans"';k.fillText('Summe '+(sum[N.sel]||0).toFixed(2)+' → Aktivierung '+(hid[N.sel]||0).toFixed(2),8,12)}
+ function overlay(s){const v=VIEW,nh=nHid(),x0=v.ox+10,y0=v.oy+52;cx.save();cx.font='600 11px "IBM Plex Sans",sans-serif';
+  cx.fillStyle='rgba(10,6,20,.75)';cx.fillRect(x0-6,y0-14,150,nh*15+70);
+  for(let j=0;j<nh;j++){const a=hid[j],y=y0+j*15;cx.fillStyle=j===N.sel?'#f2c14e':'#b9a8c9';cx.fillText('N'+(j+1),x0,y+4);cx.fillStyle='rgba(255,255,255,.08)';cx.fillRect(x0+28,y-4,110,8);
+   cx.fillStyle=a>=0?'#3fe0cf':'#ff6b7f';cx.fillRect(x0+83,y-4,55*a,8)}
+  const yo=y0+nh*15+10;['links/rechts','hoch/runter','Feuer'].forEach((n,k)=>{const y=yo+k*15;cx.fillStyle='#b9a8c9';cx.fillText(n,x0,y+4);cx.fillStyle='rgba(255,255,255,.08)';cx.fillRect(x0+75,y-4,63,8);cx.fillStyle='#f2c14e';cx.fillRect(x0+106,y-4,31*out[k],8)});cx.restore()}
+ function resText(){const r=N.res,e=$('#nres');if(!e)return;const live=N.w&&!N.w.done?`Welle läuft: ${Math.floor(N.w.t)} s`:'';
+  e.innerHTML=(r?`Letzter Flug: ${r.alive?'<b class="green">überlebt</b>':`getroffen nach <b class="coral">${r.t} s</b>`} · ${r.ore} Kristalle`:'')+(N.best?` · <span class="mute">Bestwert ${N.best.t} s</span>`:'')+(live?`<br><span class="mute">${live}</span>`:'')}
+ MINI.weights={open(){if(!N.g)N.g=fresh0();if(N.sel>=nHid())N.sel=0;restart();
+   LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Labor</button><h2>Netz-Werkstatt</h2><span class="mute">Gewichte selbst einstellen</span></div></div><div class="pane" id="nw" style="position:absolute;right:12px;top:118px;bottom:12px;width:min(400px,calc(100vw - 24px));overflow:auto;z-index:6"></div>`;
+   $('#mback').onclick=()=>{LABTAB='exp';go('room:lab')};side();if(!S.seen.nw0){KQ.length=0;KCUR=null}
+   sayOnce('nw0','Hier verdrahtest du das Netz selbst. Ein leeres Netz tut gar nichts. Erste Aufgabe: Wähle N1, zieh bei den Gefahr-Strahlen die linken Griffe nach außen und gib N1 bei „links/rechts“ ein positives Gewicht. Dann weicht das Schiff nach rechts aus, wenn links Gefahr kommt.',1)},
+  frame(dt,t){const pw=Math.min(412,CW-24);fitView(118,88,pw);if(!N.w)return;const w=N.w;N.acc+=dt*N.speed;let n=0;
+   while(N.acc>=DT&&!w.done&&n<20){stepWorld(w);N.acc-=DT;n++}
+   const s=w.ships[0];if(s)sums(s);
+   if(w.done&&!w.counted){w.counted=1;N.res={alive:s.alive,t:s.alive?Math.round(w.T):Math.round(s.tAlive),ore:s.ore};if(!N.best||N.res.t>N.best.t||(N.res.t===N.best.t&&N.res.ore>N.best.ore))N.best=N.res;N.pend=1.2}
+   if(w.counted){N.pend-=dt;if(N.pend<=0){const keep=N.res;restart();N.res=keep}}
+   drawWorld(w,t,s&&s.alive?s:null,true);if(s)overlay(s);drawDial(0,s&&s.alive?s:null);drawDial(1,s&&s.alive?s:null);drawAct(s);if(Math.floor(t*4)!==N.tk){N.tk=Math.floor(t*4);resText()}}};
+})();
