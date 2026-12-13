@@ -198,7 +198,7 @@ function spaceBg(t,drift){nebula('#170b2c','#05030c','#6b3fa0',t);galaxy(CW*.72,
 const MODS={eng:{x:-430,y:-118,w:215,h:236,name:'Maschinenraum',sub:'Bauteile & Antriebe'},lab:{x:-200,y:-118,w:255,h:110,name:'Labor',sub:'Gehirne, Holodeck, Experimente'},
  bridge:{x:70,y:-118,w:230,h:110,name:'Brücke',sub:'Sternkarte & Sektoren'},hangar:{x:-200,y:8,w:500,h:110,name:'Hangar',sub:'Brutkammer & Fließband'}};
 let MS={cx:0,cy:0,sc:1};
-const CREW=Array.from({length:9},(_,i)=>({room:['eng','eng','lab','lab','lab','bridge','bridge','hangar','hangar'][i],p:Math.random(),v:(.05+Math.random()*.08)*(Math.random()<.5?-1:1),c:['#e8743f','#3fe0cf','#f2c14e','#a57cff'][i%4]}));
+const CREW=Array.from({length:1},(_,i)=>({room:['bridge'][i], /* nur noch du an Bord */p:Math.random(),v:(.05+Math.random()*.08)*(Math.random()<.5?-1:1),c:['#e8743f','#3fe0cf','#f2c14e','#a57cff'][i%4]}));
 const msLayout=()=>{const sc=Math.min(CW/1250,(CH-150)/480);return{cx:CW/2+50*sc,cy:CH*.44,sc}};
 function drawMothership(t,hover){
  const L=msLayout(),sc=L.sc,c0=L.cx,c1=L.cy;MS={cx:c0,cy:c1,sc};

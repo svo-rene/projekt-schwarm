@@ -17,14 +17,14 @@ const DEFS=[{id:null,name:'ohne'},{id:'panzer',name:'Panzerplatten'},{id:'schild
 const WPNS=[{id:null,name:'ohne'},{id:'laser',name:'Bordlaser'},{id:'streu',name:'Streukanone'},{id:'rakete',name:'Zielsuchrakete'},{id:'puls',name:'Pulsring'}];
 const PARTS=[DRIVES,DEFS,WPNS].flatMap(l=>l.filter(o=>o.id).map(o=>o.id));
 const SECTORS=[
- {id:'guertel',name:'Trümmergürtel',met:1,side:0,drone:0,shoot:0,boss:0,mult:1,cost:0,T:40,c1:'#2b1745',c2:'#0b0617',neb:'#6b3fa0',desc:'Meteoriten fallen von oben. Der ruhige Einstieg.'},
- {id:'nest',name:'Drohnennest',met:.85,side:0,drone:.32,shoot:0,boss:0,mult:1.6,cost:160,T:40,c1:'#3c1426',c2:'#10050b',neb:'#a03a5a',desc:'Jagddrohnen verfolgen deine Schiffe und lernen dazu.'},
- {id:'sturm',name:'Seitensturm',met:1,side:.5,drone:.12,shoot:0,boss:0,mult:2.2,cost:300,T:40,c1:'#0f3242',c2:'#040e15',neb:'#2a86a0',desc:'Meteoriten kommen auch von links und rechts.'},
- {id:'zone',name:'Wächter-Zone',met:.75,side:.25,drone:.2,shoot:.13,boss:1,mult:3,cost:520,T:55,c1:'#42230c',c2:'#130903',neb:'#c06a28',desc:'Schützenschiffe und am Ende der Wächter. Das Finale.'}];
+ {id:'guertel',name:'Trümmergürtel',met:1,side:0,drone:0,shoot:0,boss:0,mult:1,cost:0,T:40,c1:'#2b1745',c2:'#0b0617',neb:'#6b3fa0',desc:'Hier treibt die ARKADIA. Meteoriten, Erz und bald die ersten Kaperer.'},
+ {id:'nest',name:'Drohnennest',met:.85,side:0,drone:.32,shoot:0,boss:0,mult:1.6,cost:160,T:40,c1:'#3c1426',c2:'#10050b',neb:'#a03a5a',desc:'Hier bauen die Kaperer ihre Jagddrohnen. Die Drohnen lernen dazu.'},
+ {id:'sturm',name:'Seitensturm',met:1,side:.5,drone:.12,shoot:0,boss:0,mult:2.2,cost:300,T:40,c1:'#0f3242',c2:'#040e15',neb:'#2a86a0',desc:'Ein Eissturm. Die Spur der Kaperer führt mitten hindurch. Meteoriten kommen von der Seite.'},
+ {id:'zone',name:'Wächter-Zone',met:.75,side:.25,drone:.2,shoot:.13,boss:1,mult:3,cost:520,T:55,c1:'#42230c',c2:'#130903',neb:'#c06a28',desc:'Das Versteck der Kaperer. Schützenschiffe und am Ende der Wächter.'}];
 const CLS={
- ing:{name:'Ingenieurin',tag:'Regeln & Technik',eng:.65,hangar:1.25,lab:1.3,rule:1.6,desc:'Baut Bauteile billig. Ihr Regelwerk holt 60 % mehr Erz. Evolution und Labor sind teurer.'},
- zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Hangar-Ausbauten kosten wenig, der Schwarm startet größer. Bauteile sind teurer.'},
- dat:{name:'Datenforscherin',tag:'Daten & Labor',eng:1.25,hangar:1.15,lab:.6,rule:1,desc:'Laborausbauten und Holodeck-Training kosten wenig. Testwellen gibt es gratis.'}};
+ ing:{name:'Ingenieurin',tag:'Regeln & Technik',eng:.65,hangar:1.25,lab:1.3,rule:1.6,desc:'Sie sollte auf dem neuen Planeten die Maschinen bauen. Bauteile kosten wenig, ihre Regeln holen 60 % mehr Erz. Evolution und Labor sind teurer.'},
+ zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Er war für Pflanzen und Tiere der Kolonie zuständig und kennt sich mit Vererbung aus. Hangar-Ausbauten kosten wenig, der Schwarm startet größer. Bauteile sind teurer.'},
+ dat:{name:'Datenforscherin',tag:'Daten & Labor',eng:1.25,hangar:1.15,lab:.6,rule:1,desc:'Sie sollte die Messdaten der Kolonie auswerten. Laborausbauten und Holodeck-Training kosten wenig. Testwellen gibt es gratis.'}};
 const SHOP={
  brut:{room:'hangar',name:'Brutkammer',c:80,req:'kern',desc:'Baut Schiffe nach, mischt und verändert ihre Baupläne. Damit beginnt die Evolution.'},
  elite:{room:'hangar',name:'Elite-Speicher',c:90,req:'brut',desc:'Statt nur dem besten kommen die 2 besten Schiffe unverändert in die nächste Generation.'},
@@ -92,7 +92,7 @@ const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n);
 let S=null;
 function fresh(){return{v:1,ore:0,cls:null,gen:0,sector:0,lv:{pop:0,sens:0,neur:0,waves:0,reaktor:0,magnet:0},own:{},brain:'regel',
  rules:{dodge:.25,str:.5,ore:1,home:0,fire:1},rw:{surv:1,ore:1,kill:.7},mut:.05,pop:[],hist:[],mis:0,know:{},log:[],
- ruleShips:1,pilotOn:true,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
+ ruleShips:1,pilotOn:true,pods:3,over:false,ruleRuns:0,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
 const has=k=>!!(S.own&&S.own[k]);
 const K=room=>S.cls?(CLS[S.cls][room]||1):1;
 const popSize=()=>has('brut')?POPS[S.lv.pop]:(S.ruleShips||1);
