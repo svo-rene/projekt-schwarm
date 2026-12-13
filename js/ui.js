@@ -145,7 +145,7 @@ function hubUI(){const sec=SECTORS[S.sector];
  LAY.innerHTML=Object.entries(MODS).map(([k,m])=>`<button class="hot" data-mod="${k}">${m.name}<small>${m.sub}</small></button>`).join('')+
  `<div class="runhud"><div class="pill">Ziel: <b style="color:var(--ink)">${esc(sec.name)}</b></div>${S.stats.runs>=1?`<button class="sm" id="pilBtn" aria-pressed="${S.pilotOn}" style="${S.pilotOn?'border-color:var(--gold)':''}">🎮 Selbst fliegen: ${S.pilotOn?'an':'aus'}</button>`:''}<button class="go" id="goBtn">▶ Einsatz starten</button></div>`;
  HOTS=[...LAY.querySelectorAll('.hot')];HOTS.forEach(b=>{b.onclick=()=>go('room:'+b.dataset.mod);b.onmouseenter=b.onfocus=()=>HOVER=b.dataset.mod;b.onmouseleave=b.onblur=()=>HOVER=null});
- $('#goBtn').onclick=()=>startRun();const pb=$('#pilBtn');if(pb)pb.onclick=()=>{S.pilotOn=!S.pilotOn;save();hubUI();say(S.pilotOn?(has('brut')?'Du fliegst mit, in deinem eigenen Schiff. Denk an die Rettungskapseln.':'Du fliegst Schiff 1 selbst. Denk an die Rettungskapseln.'):(has('brut')?'Der Schwarm fliegt allein.':'Schiff 1 fliegt jetzt nach '+(S.pop[0]&&S.pop[0].br==='netz'?'dem Lernnetz.':'seinen Regeln.')))}}
+ $('#goBtn').onclick=()=>brief();const pb=$('#pilBtn');if(pb)pb.onclick=()=>{S.pilotOn=!S.pilotOn;save();hubUI();say(S.pilotOn?(has('brut')?'Du fliegst mit, in deinem eigenen Schiff. Denk an die Rettungskapseln.':'Du fliegst Schiff 1 selbst. Denk an die Rettungskapseln.'):(has('brut')?'Der Schwarm fliegt allein.':'Schiff 1 fliegt jetzt nach '+(S.pop[0]&&S.pop[0].br==='netz'?'dem Lernnetz.':'seinen Regeln.')))}}
 function hubFrame(t){spaceBg(t,.3);
  const n=Math.min(S.pop.length,10),orb=(back)=>S.pop.slice(0,n).forEach((g,i)=>{const a=t*.15+i/n*Math.PI*2;if((Math.sin(a)<0)!==back)return;const x=MS.cx+Math.cos(a)*560*MS.sc,y=MS.cy+Math.sin(a)*215*MS.sc;
   drawShip(g,body(g),x,y,MS.sc*(back?1.2:1.9),{thrust:.5,rot:Math.cos(a)>0?.6:-.6,alpha:back?.45:1})});
@@ -158,7 +158,7 @@ function ensureMine(){if(!S.mine){S.mine=newGenome(Math.random,true);S.mine.fam=
 function startRun(opt={}){ensurePop();const holo=!!opt.holo,pil=!holo&&S.pilotOn;
  const seed=holo?101:Math.floor(Math.random()*1e9);
  RUN=makeWorld(seed,S.sector,S.pop,{render:true,mode:holo?'holo':'real',pilot:pil,mine:pil&&has('brut')?ensureMine():null});RUN.me=RUN.ships.find(s=>s.mine)||null;PIL.auto=1;PIL.fire=0;RUN.holo=holo;RUN.shields=holo?0:(S.next.shields||1);if(!holo)S.next.shields=0;
- RSEL=RUN.me||RUN.ships[0];SPEED=1;RACC=0;SCN='run';HIT=[];$('#game').classList.add('running');
+ if(!holo)RUN.set=snapSet();RSEL=RUN.me||RUN.ships[0];SPEED=1;RACC=0;SCN='run';HIT=[];$('#game').classList.add('running');
  LAY.innerHTML=`<div class="runhud"><button class="sm" data-sp="1">1×</button><button class="sm" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">⏭ Ende</button>
  ${holo?'<button id="back">Zurück ins Labor</button>':`<button class="cy" id="nsBtn">🛡 Notschild (<span id="nsN">${RUN.shields}</span>)</button>`}</div>`;
  LAY.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{SPEED=+b.dataset.sp;markSp()});markSp();
@@ -257,7 +257,8 @@ function endRun(){if(S.over)return showGameOver();KQ.length=0;const w=RUN,ns=w.s
  if(has('brut')&&w.brain!=='regel'){evolve(fits);S.gen++;evolved=true;makroTip()}
  if(surv.length/ns>S.stats.best)S.stats.best=surv.length/ns;
  logb(`${w.sec.name}: ${surv.length}/${ns} zurück, +${ore} Erz`);
- save();hud();checkMis();showResult({w,ns,surv:surv.length,ore,kills,champName,champ,evolved,notes,edge,causes,traits,medNew});if(hint)say(hint,1)}
+ const ev=evalRun(w,sw,fits,surv.length/ns,ore,evolved);
+ save();hud();checkMis();showResult({w,ns,surv:surv.length,ore,kills,champName,champ,evolved,notes,edge,causes,traits,medNew,ev});if(hint)say(hint,1)}
 
 function makroTip(){const sp=S.pop.find(g=>hullOf(g.m)>4||sizeCls(g.m));if(sp&&!S.seen.makro2&&S.seen.makro){S.seen.makro2=1;const z=sizeCls(sp.m),h=hullOf(sp.m);
   return say('Noch ein Mutant: '+shipName(sp)+(z==='Riese'?' ist ein Riese. Große Sensoren, mehr Panzerung, aber ein dickes Ziel.':z==='Winzling'?' ist ein Winzling. Schwer zu treffen, aber kurzsichtig und zerbrechlich.':h===5?' hat die Form einer Nadel. Schmal und schwer zu treffen.':' ist ein Ring. Er sieht in alle Richtungen.')+' Auch Feuerrhythmus und Geschosstempo können springen. Ob sich das lohnt, zeigt die Auslese.')}
@@ -274,7 +275,7 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  ${r.medNew?`<div class="row" style="gap:10px;margin:8px 0"><span class="medal big" style="background:${r.medNew.c}"></span><b style="font-size:18px;color:${r.medNew.c}">${r.medNew.n}-Medaille!</b></div>`:''}
  ${r.notes.map(n=>`<p style="border-left:3px solid var(--gold);padding-left:10px">${esc(n)}</p>`).join('')}
  <p class="mute" style="font-size:13px;margin:6px 0">${medalHTML(r.w.sec.id,true)} Nächstes Ziel im ${esc(r.w.sec.name)}: ${esc(medalGoal(r.w.sec.id))}</p>
- ${replayHTML(r)}
+ ${evalHTML(r)}${replayHTML(r)}
  ${!has('brut')?'<p class="mute">Ohne Brutkammer lernen die Schiffe nicht von selbst. Sie fliegen jedes Mal genauso, wie du sie eingestellt hast.</p>':''}
  ${has('brut')?analysisHTML(r):''}${aus}
  <h3 style="margin:14px 0 8px;color:var(--gold);font-size:13px;letter-spacing:.12em">BERGUNGSFUNDE · WÄHLE EINEN</h3>
@@ -283,10 +284,77 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  LAY.innerHTML='';LAY.appendChild(div);replayBind(r);{const ac=$('#achart');if(ac)drawSurvChart(ac,S.hist.filter(h=>h.kind==='real'&&h.brain===r.w.brain).slice(-12))}
  div.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const p=perks[+b.dataset.pk];p.ap(p);toast('Bergungsfund: '+p.n);logb('Bergungsfund: '+p.n);save();hud();
   div.querySelector('.cards').innerHTML=`<div class="it own"><div class="t">${esc(p.n)} ✓</div></div>`;$('#after').style.display='flex';$('#again').focus()});
- $('#again')&&($('#again').onclick=()=>startRun());$('#home').onclick=()=>{RUN=null;go('hub')};
+ $('#again')&&($('#again').onclick=()=>brief());$('#home').onclick=()=>{RUN=null;go('hub')};
  if(r.evolved&&S.gen===1)say('Das war Generation 1. Die Schiffe, die länger überlebt und mehr Erz gesammelt haben, durften Kinder haben. Die Kinder sind leicht mutiert. Wiederholen wir das oft genug, wird der Schwarm besser.',1);
  else if(r.surv===r.ns&&r.ns>5)say(pick(['Alle zurück! Ich bin gerührt. Gibt es bei Computern Tränen?','Perfekter Einsatz. Ich schreibe das ins Logbuch. In Großbuchstaben.']));
  else if(r.surv===0)say('Totalverlust. Aber jeder Fehlschlag ist auch ein Datenpunkt.')}
+
+/* ---------- Einsatzbesprechung: alle Stellschrauben vor dem Start ---------- */
+const briefOn=()=>S.brief!==false&&(has('kern')||has('brut')||has('reward'));
+function snapSet(){const sec=SECTORS[S.sector];return{sec:S.sector,heat:(S.heat&&S.heat[sec.id])||0,pilot:!!S.pilotOn,rw:has('reward')?{...S.rw}:null,roleJ:has('rollen')?nJaeger():null,
+ mut:has('brut')?S.mut:null,bk:has('brut')&&S.breed?S.breed.k:null,dir:has('brut')&&S.breed?JSON.stringify(S.breed.dir):null,lock:has('brut')&&S.breed?JSON.stringify(S.breed.lock):null,fav:S.fav??null,brain:S.brain}}
+const f1=v=>v.toFixed(1).replace('.',',');
+function diffSet(a,b){if(!a||!b)return[];const d=[];
+ if(a.sec!==b.sec)d.push(`Ziel: ${SECTORS[a.sec].name} → ${SECTORS[b.sec].name}`);else if(a.heat!==b.heat)d.push(`Gefahrenstufe ${a.heat} → ${b.heat}`);
+ if(a.pilot!==b.pilot)d.push(b.pilot?'Du fliegst jetzt mit':'Du fliegst nicht mehr mit');
+ if(a.brain!==b.brain)d.push(`Gehirn: ${brName(a.brain)} → ${brName(b.brain)}`);
+ if(a.rw&&b.rw)for(const[k,n]of[['surv','Überleben'],['ore','Erz'],['kill','Abschüsse']])if(a.rw[k]!==b.rw[k])d.push(`Belohnung ${n} ${f1(a.rw[k])} → ${f1(b.rw[k])}`);
+ if(a.roleJ!=null&&b.roleJ!=null&&a.roleJ!==b.roleJ)d.push(`Jäger ${a.roleJ} → ${b.roleJ}`);
+ if(a.mut!=null&&b.mut!=null&&Math.abs(a.mut-b.mut)>.001)d.push(`Mutationsrate ${pct(a.mut)} → ${pct(b.mut)}`);
+ if(a.dir!==b.dir||(a.bk!==b.bk&&b.dir!=='{}'))d.push('Zuchtziele geändert');if(a.lock!==b.lock)d.push('Gesperrte Gene geändert');if(a.fav!==b.fav)d.push(b.fav!=null?'Neuer Liebling':'Liebling aufgehoben');return d}
+function brief(){if(!briefOn())return startRun();const old=$('#brief');if(old)old.remove();const div=document.createElement('div');div.className='center';div.id='brief';LAY.appendChild(div);briefRender()}
+function briefRender(){const div=$('#brief');if(!div)return;const sec=SECTORS[S.sector],B=S.breed||{dir:{},lock:{},k:.4},N=popSize();
+ const sl=(id,n,v,min,max,st,out,hint)=>`<div class="sl"><label for="${id}">${n}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><output>${out}</output></div>${hint?`<div class="mute" style="font-size:12px;margin:-2px 0 4px">${hint}</div>`:''}`;
+ const dirs=Object.entries(B.dir).filter(([,v])=>v).map(([i,v])=>{const g=GENES.find(x=>x[0]==i);return g?(v>0?'▲ ':'▼ ')+g[1]:''}).filter(Boolean),locks=Object.keys(B.lock).filter(k=>B.lock[k]).map(k=>{const g=GENES.find(x=>x[0]==k)||LOCKX.find(x=>x[0]==k);return g?g[1]:k});
+ const owned=SECTORS.map((s,i)=>i===0||has('sec'+i)?i:-1).filter(i=>i>=0);
+ const ch=diffSet(S.lastSet&&S.lastSet.set,snapSet());
+ div.innerHTML=`<div class="pane box" role="dialog" aria-label="Einsatzbesprechung"><div class="mute hd" style="letter-spacing:.14em;font-size:12px">EINSATZBESPRECHUNG</div><div class="big" style="font-size:24px">Was ist dein Plan?</div>
+ <div class="bgrid">
+ <div class="pane"><h3>Ziel</h3><div class="row" style="gap:4px;flex-wrap:wrap">${owned.map(i=>`<button class="sm ${i===S.sector?'on':''}" data-bsec="${i}" style="${i===S.sector?'border-color:var(--cyan);color:var(--cyan)':''}">${SECTORS[i].name}</button>`).join('')}</div>
+  <div style="margin-top:6px">${heatHTML(sec.id)}</div><div style="font-size:13px;margin-top:4px">${medalHTML(sec.id)} <span class="mute">${esc(medalGoal(sec.id))}</span></div>
+  ${S.stats.runs>=1?`<label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="bPil" ${S.pilotOn?'checked':''}> Ich fliege selbst mit <span class="mute">(${S.pods} Kapsel${S.pods===1?'':'n'})</span></label>`:''}</div>
+ ${has('reward')?`<div class="pane"><h3>Belohnung</h3><p class="mute" style="font-size:12.5px;margin:0 0 4px">Wofür bekommen Schiffe Punkte? Wer viele Punkte hat, wird Eltern.</p>
+  ${sl('bw_s','Überleben',S.rw.surv,0,2,.1,f1(S.rw.surv))}${sl('bw_o','Erz sammeln',S.rw.ore,0,2,.1,f1(S.rw.ore))}${sl('bw_k','Abschüsse',S.rw.kill,0,2,.1,f1(S.rw.kill))}</div>`:''}
+ ${has('brut')?`<div class="pane"><h3>Evolution</h3>${sl('b_mut','Mutationsrate',S.mut,.02,.4,.01,pct(S.mut),'Wenig: stabil. Viel: neue Ideen, aber auch viel Unsinn.')}
+  ${has('rollen')?sl('b_j','Jäger im Schwarm',nJaeger()/N,0,1,(1/N).toFixed(3),nJaeger()+' / '+N):''}
+  ${dirs.length?sl('b_bk','Stärke deiner Zucht',B.k,0,1.5,.05,pct(B.k)):''}
+  <div style="font-size:13px">Zucht: ${dirs.length?dirs.map(esc).join(', '):'<span class="mute">keine Ziele</span>'}${locks.length?` · 🔒 ${locks.map(esc).join(', ')}`:''}${S.fav!=null&&S.pop.some(g=>g.id===S.fav)?` · ★ ${esc(shipName(S.pop.find(g=>g.id===S.fav)))}`:''} <span class="mute">(ändern im Hangar)</span></div></div>`:''}
+ </div>
+ <div style="font-size:13px;margin-top:8px">${S.lastSet?(ch.length?`<b class="gold">Geändert seit dem letzten Einsatz:</b> ${ch.map(esc).join(' · ')}`:'<span class="mute">Alles wie beim letzten Einsatz. Gut, um zu sehen, wie viel Zufall im Spiel ist.</span>'):''}</div>
+ <div class="row" style="margin-top:12px;gap:10px;align-items:center"><button class="go" id="bGo">▶ Start</button><button id="bNo">Abbrechen</button><span style="flex:1"></span><label class="row mute" style="font-size:12.5px"><input type="checkbox" id="bAsk" checked> vor jedem Einsatz zeigen</label></div></div>`;
+ const rr=()=>{save();briefRender()};
+ div.querySelectorAll('[data-bsec]').forEach(b=>b.onclick=()=>{S.sector=+b.dataset.bsec;rr()});
+ div.querySelectorAll('[data-heat]').forEach(b=>b.onclick=()=>{const[id,d]=b.dataset.heat.split(':');if(!S.heatMax)S.heatMax={};if(!S.heat)S.heat={};const hm=Math.max(S.heatMax[id]||0,S.heat[id]||0);S.heat[id]=clamp((S.heat[id]||0)+ +d,0,hm);rr()});
+ const on=(id,f,live)=>{const e=$('#'+id);if(!e)return;e.oninput=()=>{f(+e.value);if(live)e.nextElementSibling.textContent=live()};e.onchange=rr};
+ on('bw_s',v=>S.rw.surv=v,()=>f1(S.rw.surv));on('bw_o',v=>{S.rw.ore=v;S.flag.hackN=0},()=>f1(S.rw.ore));on('bw_k',v=>{S.rw.kill=v;S.flag.hackN=0},()=>f1(S.rw.kill));
+ on('b_mut',v=>S.mut=v,()=>pct(S.mut));on('b_j',v=>{S.roleJ=v;assignRoles()},()=>nJaeger()+' / '+N);on('b_bk',v=>S.breed.k=v,()=>pct(S.breed.k));
+ const p=$('#bPil');if(p)p.onchange=()=>{S.pilotOn=p.checked;rr()};
+ $('#bNo').onclick=()=>{div.remove();if(SCN==='hub')hubUI()};
+ $('#bGo').onclick=()=>{S.brief=$('#bAsk').checked;if(!S.brief)toast('Besprechung aus. Wieder einschalten: Brücke');save();div.remove();startRun()};
+ sayOnce('brief1','Vor jedem Einsatz fragen wir jetzt kurz: Was ist der Plan? Ändere ruhig immer nur eine Sache. Dann siehst du im Bericht genau, was sie bewirkt hat. So arbeiten auch Forscher.')}
+
+/* ---------- Auswertung nach dem Einsatz ---------- */
+function evalRun(w,sw,fits,sr,ore,evolved){if(w.holo)return null;const set=w.set||snapSet(),prev=S.lastSet;const ev={ch:prev?diffSet(prev.set,set):null,prev:prev?{surv:prev.surv,ore:prev.ore,fit:prev.fit}:null,sr,ore};
+ const fm=fits.reduce((a,b)=>a+b,0)/Math.max(1,fits.length);ev.fit=fm;
+ const pp={surv:0,ore:0,kill:0};sw.forEach(s=>{const q=fitParts(s,w);pp.surv+=q.surv;pp.ore+=q.ore;pp.kill+=q.kill});const tot=pp.surv+pp.ore+pp.kill||1;ev.parts={surv:pp.surv/tot,ore:pp.ore/tot,kill:pp.kill/tot};
+ if(w.roles){ev.roles=[0,1].map(r=>{const ss=sw.filter(s=>!s.mine&&(s.g.role||0)===r);return{n:ss.length,surv:ss.filter(s=>s.alive).length,ore:ss.reduce((a,s)=>a+s.ore,0),kills:ss.reduce((a,s)=>a+s.kills,0)}})}
+ if(evolved&&S.lastLin){const k=S.lastLin.kids.filter(x=>!x.elite);ev.mut=k.length?k.reduce((a,x)=>a+x.mut,0)/k.length:0;ev.big=(S.news||[]).filter(n=>n.big).length}
+ const B=S.breed;if(evolved&&B&&Object.values(B.dir).some(Boolean)){const cor=S.gstat&&S.gstat.length?S.gstat[S.gstat.length-1].cor:null;
+  ev.breed={shift:S.breedShift||0,goals:Object.entries(B.dir).filter(([,v])=>v).map(([i,v])=>{const gi=GENES.findIndex(x=>x[0]==i);return{n:GENES[gi]?GENES[gi][1]:i,v,c:cor&&gi>=0?cor[gi]:0}})}}
+ if(S.fav!=null){const ord=[...fits.keys()].sort((a,b)=>fits[b]-fits[a]),i=sw.findIndex(s=>s.g.id===S.fav);if(i>=0)ev.fav={name:shipName(sw[i].g),rank:ord.indexOf(i)+1,n:sw.length}}
+ if(w.me)ev.me={alive:w.me.alive,ore:w.me.ore,kills:w.me.kills,t:Math.round(w.me.alive?w.T:w.me.tAlive)};
+ S.lastSet={set,surv:sr,ore,fit:fm};return ev}
+function evalHTML(r){const e=r.ev;if(!e||!briefOn())return'';const row=(a,b)=>`<div class="row" style="gap:8px;font-size:13px;margin:3px 0"><span style="flex:0 0 9em" class="mute">${a}</span><span style="flex:1">${b}</span></div>`;
+ const cmp=(a,b,f)=>{const d=b-a;return`${f(a)} → <b class="${d>1e-6?'green':d<-1e-6?'coral':''}">${f(b)}</b>`};let h='';
+ if(e.ch&&e.prev){h+=row('Geändert',e.ch.length?e.ch.map(esc).join('<br>'):'nichts');h+=row('Ergebnis',`Überleben ${cmp(e.prev.surv,e.sr,pct)} · Erz ${cmp(e.prev.ore,e.ore,v=>v)} · Ø Fitness ${cmp(e.prev.fit,e.fit,v=>v.toFixed(2).replace('.',','))}`);
+  h+=`<div class="mute" style="font-size:12px;margin:0 0 6px">${e.ch.length===1?'Du hast genau eine Sache geändert. Ein sauberer Versuch! Ein einzelner Einsatz kann trotzdem Glück oder Pech sein.':e.ch.length>1?'Mehrere Änderungen auf einmal: Welche davon gewirkt hat, lässt sich nicht trennen.':'Gleiche Einstellungen: Der Unterschied kommt von Zufall und Evolution.'}</div>`}
+ const P=e.parts;h+=row('Belohnt wurde für',`<div class="fbar"><i style="width:${P.surv*100}%;background:#3fe0cf" title="Überleben"></i><i style="width:${P.ore*100}%;background:#f2c14e" title="Erz"></i><i style="width:${P.kill*100}%;background:#ff6b7f" title="Abschüsse"></i></div><span class="mute" style="font-size:12px"><span class="cyan">Überleben ${pct(P.surv)}</span> · <span class="gold">Erz ${pct(P.ore)}</span> · <span class="coral">Abschüsse ${pct(P.kill)}</span></span>`);
+ if(e.roles)h+=row('Rollen',e.roles.map((q,r)=>`<b class="${r?'coral':'cyan'}">${ROLES[r]}</b>: ${q.surv}/${q.n} zurück, ${q.ore} Kristalle, ${q.kills} Abschüsse`).join('<br>'));
+ if(e.breed)h+=row('Zucht',`Deine Zucht hat <b>${e.breed.shift}</b> von 6 Eltern ausgetauscht.<br>`+e.breed.goals.map(g=>{const agree=g.c*g.v;return`${g.v>0?'▲':'▼'} ${esc(g.n)}: ${Math.abs(g.c)<.15?'<span class="mute">Die Natur ist neutral</span>':agree>0?'<span class="green">Die Natur stimmt zu</span>':'<span class="coral">Die Natur ist dagegen</span>'} <span class="mute">(Zusammenhang ${Math.round(g.c*100)} %)</span>`}).join('<br>'));
+ if(e.fav)h+=row('Liebling',`★ ${esc(e.fav.name)}: Platz <b>${e.fav.rank}</b> von ${e.fav.n}${e.fav.rank>e.fav.n/2?' <span class="coral">(nimmt einem besseren Schiff den Platz weg)</span>':''}`);
+ if(e.mut!=null)h+=row('Mutation',`Ø ${e.mut.toFixed(1).replace('.',',')} Änderungen pro Kind <span class="mute">(Gewichte und Gene)</span>${e.big?`, <b class="gold">${e.big} große Sprünge</b>`:''}`);
+ if(e.me)h+=row('Du selbst',`${e.me.alive?'<span class="green">zurück</span>':'<span class="coral">abgeschossen nach '+e.me.t+' s</span>'} · ${e.me.ore} Kristalle · ${e.me.kills} Abschüsse`);
+ return`<div class="pane" style="margin-top:10px"><h3>Auswertung deiner Einstellungen</h3>${h}</div>`}
 
 /* ---------- Wiederholung: Todesmoment und Champion ----------
    Während des Einsatzes merken wir uns die letzten 5 Sekunden (20 Bilder pro Sekunde).
@@ -384,7 +452,7 @@ function roomUI(k){
  LAY.innerHTML=`<div class="room"><div class="rhead"><button id="back">← Mutterschiff</button><h2>${ROOMS[k]}</h2>
  <span style="flex:1"></span>${Object.keys(ROOMS).filter(r=>r!==k).map(r=>`<button class="sm" data-room="${r}">${ROOMS[r].split(' ')[0]}</button>`).join('')}<button class="go sm" id="goBtn" style="font-size:14px;padding:7px 14px">▶ Einsatz</button></div>
  <div class="rbody" id="rbody">${body}</div></div>`;
- $('#back').onclick=()=>go('hub');$('#goBtn').onclick=()=>startRun();LAY.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>go('room:'+b.dataset.room));
+ $('#back').onclick=()=>go('hub');$('#goBtn').onclick=()=>brief();LAY.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>go('room:'+b.dataset.room));
  bindBuy(LAY);
  if(k==='hangar')hangarBind();if(k==='lab')labBind();if(k==='bridge')bridgeBind();
  if(k==='hangar')sayOnce('r_hangar',has('brut')?'Das Fließband zeigt den ganzen Schwarm. Klick ein Schiff an, dann siehst du seine Gene und sein Gehirn.':'Hier steht die Brutkammer. Noch ist sie leer. Mit ihr baut das Mutterschiff Schiffe nach, mischt und verändert ihre Baupläne.');
@@ -419,19 +487,38 @@ function podHTML(){const c=podCost();return`<div class="pane"><h3>Rettungskapsel
 function hangarHTML(){
  const shop=`<div class="pane"><h3>Brutkammer</h3><div class="items">${itemHTML('brut')}${tierHTML('pop')}${itemHTML('elite')}${itemHTML('cross')}</div>
  ${has('brut')?`<div class="sl" style="margin-top:10px"><label for="mutR">Mutationsrate</label><input type="range" id="mutR" min="0.02" max="0.4" step="0.01" value="${S.mut}"><output id="mutO">${pct(S.mut)}</output></div><div class="mute" style="font-size:12.5px">Wie viele Gene sich bei jedem Kind zufällig ändern. Wenig: langsam, aber stabil. Viel: Chaos mit Chancen.</div>`:''}</div>`;
- const L=S.lastLin;
+ const L=S.lastLin;const breed=has('brut')&&S.gen>=2?breedHTML():'';
  const lin=L?`<div class="pane"><h3>Letzte Auslese · Generation ${L.gen}</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
   <div><div class="mute">Eltern (nach Fitness)</div>${L.par.slice(0,8).map(p=>`<div class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:hsl(${p.hue},70%,55%)"></span><span style="flex:1">${esc(p.name)}</span><span class="${p.used?'cyan':'coral'}">${p.used?'vererbt':'recycelt'}</span></div>`).join('')}</div>
   <div><div class="mute">Kinder</div>${L.kids.slice(0,8).map(k=>`<div>${esc(k.name)} <span class="mute">${k.elite?'Elite-Kopie':'aus '+esc(k.a)+(k.b?' × '+esc(k.b):'')+', '+k.mut+' Mutationen'}</span></div>`).join('')}</div></div></div>`:'';
- return`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;padding-bottom:calc(min(110px,14vh) + 30px)">${fleetHTML()}${shop}${podHTML()}<div class="pane" id="insp"></div>${lin}</div>`}
-function hangarBind(){fleetBind();{const b=$('#buyPod');if(b)b.onclick=()=>{const c=podCost();if(S.ore<c||S.pods>=3)return;S.ore-=c;S.pods++;logb('Rettungskapsel gebaut');toast('Rettungskapsel gebaut');save();hud();rerender()}}const m=$('#mutR');if(m)m.oninput=()=>{S.mut=+m.value;$('#mutO').textContent=pct(S.mut);if(!S.know.mut){S.know.mut=1}save()};HSEL=Math.min(HSEL,S.pop.length-1);renderInspect()}
+ return`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;padding-bottom:calc(min(110px,14vh) + 30px)">${fleetHTML()}${shop}${breed}${podHTML()}<div class="pane" id="insp"></div>${lin}</div>`}
+function hangarBind(){fleetBind();breedBind();{const b=$('#buyPod');if(b)b.onclick=()=>{const c=podCost();if(S.ore<c||S.pods>=3)return;S.ore-=c;S.pods++;logb('Rettungskapsel gebaut');toast('Rettungskapsel gebaut');save();hud();rerender()}}const m=$('#mutR');if(m)m.oninput=()=>{S.mut=+m.value;$('#mutO').textContent=pct(S.mut);if(!S.know.mut){S.know.mut=1}save()};HSEL=Math.min(HSEL,S.pop.length-1);renderInspect()}
 function renderInspect(){const el=$('#insp');if(!el)return;const g=S.pop[HSEL];if(!g){el.innerHTML='';return}const b=body(g);
  const bars=[['Größe',g.m[0]],['Schub',g.m[1]],['Wendigkeit',g.m[2]],['Spannweite',g.m[3]],['Sichtweite',g.m[6]],['Sichtwinkel',g.m[7]]];if(b.wpn)bars.push(['Feuer: selten & stark',g.m[14]??.5],['Geschosstempo',g.m[15]??.5]);const zc=sizeCls(g.m);
- el.innerHTML=`<h3>Schiff ${esc(shipName(g))}</h3><div class="row" style="gap:14px;align-items:flex-start"><canvas id="ishp" width="120" height="120" style="width:90px;height:90px"></canvas>
- <div style="flex:1;font-size:13.5px">Rumpf: <b class="${b.hull>4||zc?'gold':''}">${HULLS[b.hull]}${zc?' · '+zc:''}</b>${b.hull>4||zc?' <span class="mute">(Makromutation)</span>':''}<br>Antrieb: <b>${DRIVES[b.drive].name}</b><br>Düsen: <b class="${b.lay?'gold':''}" title="${esc(LAYS[b.lay].d)}">${LAYS[b.lay].n}</b>${b.lay?' <span class="mute">(Makromutation)</span>':''}<br>Abwehr: <b>${DEFS[b.def].name}</b><br>Waffe: <b>${WPNS[b.wpn].name}</b><br>Treffer: <b>${b.hp}</b> · Sicht: <b>${Math.round(b.range)}</b> m, <b>${Math.round(b.spread*57.3)}°</b><br>${has('rollen')?`Rolle: <b class="${g.role?'coral':'cyan'}">${ROLES[g.role||0]}</b><br>`:''}<span class="mute">Familie ${esc(g.fam)}, geboren in Generation ${g.born}</span>${has('brut')?'<br><button class="sm" id="treeBtn" style="margin-top:6px">Stammbaum ansehen</button>':''}</div></div>
+ const fav=S.fav===g.id;
+ el.innerHTML=`<h3>${fav?'<span class="gold">★</span> ':''}Schiff ${esc(shipName(g))}</h3><div class="row" style="gap:14px;align-items:flex-start"><canvas id="ishp" width="120" height="120" style="width:90px;height:90px"></canvas>
+ <div style="flex:1;font-size:13.5px">Rumpf: <b class="${b.hull>4||zc?'gold':''}">${HULLS[b.hull]}${zc?' · '+zc:''}</b>${b.hull>4||zc?' <span class="mute">(Makromutation)</span>':''}<br>Antrieb: <b>${DRIVES[b.drive].name}</b><br>Düsen: <b class="${b.lay?'gold':''}" title="${esc(LAYS[b.lay].d)}">${LAYS[b.lay].n}</b>${b.lay?' <span class="mute">(Makromutation)</span>':''}<br>Abwehr: <b>${DEFS[b.def].name}</b><br>Waffe: <b>${WPNS[b.wpn].name}</b><br>Treffer: <b>${b.hp}</b> · Sicht: <b>${Math.round(b.range)}</b> m, <b>${Math.round(b.spread*57.3)}°</b><br>${has('rollen')?`Rolle: <b class="${g.role?'coral':'cyan'}">${ROLES[g.role||0]}</b><br>`:''}<span class="mute">Familie ${esc(g.fam)}, geboren in Generation ${g.born}</span>${has('brut')?`<br><button class="sm" id="treeBtn" style="margin-top:6px">Stammbaum ansehen</button> <button class="sm" id="favBtn" style="margin-top:6px;${fav?'border-color:var(--gold);color:var(--gold)':''}">${fav?'★ Liebling (geschützt)':'☆ Als Liebling schützen'}</button>`:''}</div></div>
  ${bars.map(([n,v])=>`<div class="sl" style="grid-template-columns:9.5em 1fr"><span>${n}</span><div class="bar"><i style="width:${v*100}%;background:hsl(${b.hue},70%,60%)"></i></div></div>`).join('')}
  ${(S.brain==='netz'&&has('brut'))||g.br==='netz'?'<div class="netbox"><div class="mute" style="font-size:12px;margin-top:6px">Gehirn: Sensoren (G = Gefahr, E = Erz) → Neuronen → Steuerung</div><canvas id="inet" width="420" height="200"></canvas></div>':''}`;
- drawShipOn($('#ishp').getContext('2d'),g,b,60,64,2.6);const n=$('#inet');if(n)drawNetTo(n,g);const tb=$('#treeBtn');if(tb)tb.onclick=()=>openTree(recOf(g))}
+ drawShipOn($('#ishp').getContext('2d'),g,b,60,64,2.6);const n=$('#inet');if(n)drawNetTo(n,g);const tb=$('#treeBtn');if(tb)tb.onclick=()=>openTree(recOf(g));
+ const fb=$('#favBtn');if(fb)fb.onclick=()=>{S.fav=S.fav===g.id?null:g.id;save();renderInspect();if(S.fav)sayOnce('fav','Dein Liebling '+shipName(g)+' kommt jetzt immer unverändert in die nächste Generation, auch wenn er schlecht fliegt. Züchter machen das auch: Sie bewahren ein Tier, das ihnen wichtig ist. Aber Vorsicht: Ein schwacher Liebling nimmt einem besseren Schiff den Platz weg.')}}
+/* ---------- Zuchtziele: künstliche Zuchtwahl ---------- */
+const LOCKX=[[13,'Düsenanordnung'],[16,'Sonderform'],[9,'Rumpfform'],['p0','Antrieb'],['p1','Abwehr'],['p2','Waffe']];
+function breedHTML(){const B=S.breed||(S.breed={dir:{},lock:{},k:.4}),mean=i=>S.pop.reduce((a,g)=>a+(g.m[i]??.5),0)/Math.max(1,S.pop.length);
+ const lk=k=>`<label class="lock ${B.lock[k]?'on':''}" title="Gen festsetzen: mutiert nicht mehr"><input type="checkbox" data-lock="${k}" ${B.lock[k]?'checked':''}>${B.lock[k]?'🔒':'🔓'}</label>`;
+ const rows=GENES.map(([i,n,hi,lo])=>{const d=B.dir[i]||0,btn=(v,t,ti)=>`<button class="sm dirb ${d===v?'on':''}" data-dir="${i}:${v}" title="${esc(ti)}">${t}</button>`;
+  return`<div class="brow"><span>${n}</span><div class="bar"><i style="width:${mean(i)*100}%"></i></div>${btn(-1,'▼',lo)}${btn(0,'·','egal')}${btn(1,'▲',hi)}${lk(i)}</div>`}).join('');
+ const nd=Object.values(B.dir).filter(Boolean).length,nl=Object.values(B.lock).filter(Boolean).length;
+ return`<div class="pane"><h3>Zuchtziele</h3><p class="mute" style="font-size:12.5px;margin:0 0 6px">Bisher wählt nur der Einsatz aus, wer Kinder bekommt. Hier greifst du selbst ein: <b>▲/▼</b> gibt Schiffen mit diesem Merkmal einen Fitness-Bonus. <b>🔒</b> setzt ein Gen fest, es mutiert dann nicht mehr. Der Balken zeigt den Schnitt im Schwarm.</p>
+ ${rows}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;font-size:13px"><span class="mute">Festsetzen:</span>${LOCKX.map(([k,n])=>`<span class="row" style="gap:2px">${lk(k)}${n}</span>`).join('')}</div>
+ <div class="sl" style="margin-top:8px"><label for="brK">Wie stark zählt deine Zucht?</label><input type="range" id="brK" min="0" max="1.5" step="0.05" value="${B.k}"><output id="brO">${pct(B.k)}</output></div>
+ <div class="mute" style="font-size:12.5px">${nd||nl?`Aktiv: ${nd} Zuchtrichtung${nd===1?'':'en'}, ${nl} gesperrt.${S.breedShift!=null&&nd?` Bei der letzten Auslese hat deine Zucht <b>${S.breedShift}</b> von 6 Eltern ausgetauscht.`:''}`:'Noch keine Zuchtziele. Der Schwarm entwickelt sich frei.'} Passen deine Wünsche nicht zum Sektor, wird der Schwarm schlechter. Das ist der Preis der Züchtung.</div></div>`}
+function breedBind(){const B=S.breed;if(!B||!$('#brK'))return;const upd=()=>{save();rerender()};
+ LAY.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.dir.split(':');B.dir[i]=+v;if(!+v)delete B.dir[i];upd();
+  sayOnce('breed1','Züchtung! Schiffe mit diesem Merkmal bekommen jetzt einen Bonus bei der Auslese. So haben Menschen aus Wölfen Dackel gemacht. Ob deine Wahl im Einsatz hilft, siehst du im Seitenpanel unter „Lohnt sich gerade“. Dort steht, was die Natur bevorzugt, nicht du.')});
+ LAY.querySelectorAll('[data-lock]').forEach(c=>c.onchange=()=>{const k=c.dataset.lock;if(c.checked)B.lock[k]=1;else delete B.lock[k];upd();
+  sayOnce('lock1','Festgesetzt. Dieses Gen mutiert nicht mehr. Gute Lösungen bleiben so erhalten, aber der Schwarm kann sich dort auch nicht mehr anpassen, wenn sich der Sektor ändert.')});
+ const k=$('#brK');k.oninput=()=>{B.k=+k.value;$('#brO').textContent=pct(B.k)};k.onchange=save}
 function drawShipOn(k,g,b,x,y,sc){const old=cx;swapCtx(k);try{drawShip(g,b,x,y,sc,{thrust:.5,shield:b.shield})}finally{swapCtx(old)}}
 
 function engHTML(){const cat=c=>Object.keys(SHOP).filter(k=>SHOP[k].cat===c);
@@ -527,6 +614,7 @@ function bridgeHTML(){const c=S.cls?CLS[S.cls]:null;
   return`<div class="it ${cur?'own':''}"><div class="t"><span>${s.name}</span><span class="gold">Erz ×${String(s.mult).replace('.',',')}</span></div><div class="d">${s.desc}</div>
   ${own?heatHTML(s.id)+`<div style="font-size:13px;margin-top:4px">${medalHTML(s.id)} <span class="mute">${esc(medalGoal(s.id))}</span></div>`:''}
   ${cur?'<span class="green" style="font-size:13px">✓ Ziel gewählt</span>':own?`<button class="sm" data-sec="${i}">Als Ziel wählen</button>`:`<button class="sm" data-unl="${i}" ${S.ore<cost?'disabled':''}>Freischalten · ${cost} ◆</button>`}</div>`}).join('')}</div>
+ <label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="briefChk" ${S.brief!==false?'checked':''}> Einsatzbesprechung vor jedem Einsatz zeigen</label>
  <label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="autoHeat" ${S.autoHeat!==false?'checked':''}> Gefahrenstufe nach jedem guten Einsatz automatisch steigern</label>
  <div class="mute" style="font-size:12.5px">Bringt der Schwarm mindestens die Hälfte zurück, wird die nächste Stufe frei. Höhere Stufen: mehr und schnellere Meteoriten, Kaperschiffe, Drohnen, bewachtes Erz. Dafür mehr Erz pro Kristall.</div></div>
  ${c?`<div class="pane"><h3>Kommando</h3><b>${c.name}</b> <span class="mute">· ${c.tag}</span><div class="mute" style="font-size:13px">${c.desc}</div></div>`:''}
@@ -534,7 +622,7 @@ function bridgeHTML(){const c=S.cls?CLS[S.cls]:null;
 function medalHTML(id,small){const m=medalOf(id);return MEDALS.map((M,i)=>`<span class="medal" title="${M.n}: Gefahrenstufe ${M.h}" style="${i<m?'background:'+M.c:'border-color:'+M.c+'55'}"></span>`).join('')}
 function heatHTML(id){const h=(S.heat&&S.heat[id])||0,hm=Math.max((S.heatMax&&S.heatMax[id])||0,h),b=Math.round((heatK(h).ore-1)*100);
  return`<div class="row" style="gap:6px;font-size:13px"><span>Gefahrenstufe</span><button class="sm" data-heat="${id}:-1" ${h<=0?'disabled':''} aria-label="Stufe senken">−</button><b class="gold" style="min-width:1.6em;text-align:center">${h}</b><button class="sm" data-heat="${id}:1" ${h>=hm?'disabled':''} aria-label="Stufe erhöhen">+</button><span class="mute">frei bis ${hm} · Erz +${b} %</span></div>`}
-function bridgeBind(){const ah=$('#autoHeat');if(ah)ah.onchange=()=>{S.autoHeat=ah.checked;save()};
+function bridgeBind(){const bc=$('#briefChk');if(bc)bc.onchange=()=>{S.brief=bc.checked;save()};const ah=$('#autoHeat');if(ah)ah.onchange=()=>{S.autoHeat=ah.checked;save()};
  LAY.querySelectorAll('[data-heat]').forEach(b=>b.onclick=()=>{const[id,d]=b.dataset.heat.split(':');if(!S.heatMax)S.heatMax={};const hm=Math.max(S.heatMax[id]||0,S.heat[id]||0);S.heat[id]=clamp((S.heat[id]||0)+ +d,0,hm);save();rerender()});LAY.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{S.sector=+b.dataset.sec;save();rerender()});
  LAY.querySelectorAll('[data-unl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.unl,c=SECTORS[i].cost;if(S.ore<c)return;S.ore-=c;S.own['sec'+i]=1;S.sector=i;logb('Sektor freigeschaltet: '+SECTORS[i].name);
   say(['','Kurs auf das Drohnennest. Hier haben die Kaperer ihre Drohnen gebaut. Vorsicht: Die lernen mit.','Kurs auf den Seitensturm. Die Ionenspur der Kaperer führt mitten hinein. Gefahr von der Seite!','Kurs auf die Wächter-Zone. Irgendwo dahinter sind die anderen. Und davor: er.'][i],1);save();hud();rerender()})}
