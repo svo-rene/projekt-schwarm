@@ -16,15 +16,18 @@ function drawShip(g,b,x,y,sc,o={}){
  const m=g.m,G=i=>m[i]??.5,r=b.r*sc,nose=G(5),span=G(3),sweep=G(4),h=b.hue,hull=b.hull??0,ah=(h+140+G(12)*80)%360,pat=G(12),nEng=1+Math.min(2,Math.floor(G(10)*3)),fins=G(11);
  const tt=(typeof tNow!=='undefined'?tNow:0);
  cx.save();cx.translate(x,y);if(o.rot)cx.rotate(o.rot);cx.globalAlpha=o.alpha??1;if(o.cloak)cx.globalAlpha*=.28+.12*Math.sin(tt*20);
- const fl=(o.thrust??.6)*(.8+.4*Math.random());
+ let fl=(o.thrust??.6)*(.8+.4*Math.random());
  // Triebwerke
  const ey=r*.72,ex=nEng===1?[0]:nEng===2?[-r*.32,r*.32]:[-r*.42,0,r*.42],ew=r*(nEng===1?.24:.17);
  if(b.drive===2){cx.strokeStyle=hsl(270,100,75,.9);cx.lineWidth=Math.max(1,r*.12);cx.beginPath();cx.arc(0,r*.85,r*.4,0,7);cx.stroke();
   const rg=cx.createRadialGradient(0,r*.85,0,0,r*.85,r*.5);rg.addColorStop(0,hsl(280,100,90,.9*fl));rg.addColorStop(1,hsl(270,100,60,0));cx.fillStyle=rg;cx.beginPath();cx.arc(0,r*.85,r*.5,0,7);cx.fill()}
  else{const col=b.drive===3?[330,100,70]:b.drive===1?[30,100,62]:[190,100,70],len=b.drive===3?1.9:1.1;
   cx.globalCompositeOperation='lighter';
+  const fl0=fl;if(b.lay===1)fl*=.15;else if(b.lay===3)fl*=1.6;
   for(const sx of ex){const gr=cx.createLinearGradient(0,ey,0,ey+r*len*(.4+fl));gr.addColorStop(0,hsl(col[0],col[1],92,.95));gr.addColorStop(.35,hsl(col[0],col[1],col[2],.8));gr.addColorStop(1,hsl(col[0],col[1],col[2],0));
    cx.fillStyle=gr;cx.beginPath();cx.moveTo(sx-ew,ey);cx.quadraticCurveTo(sx,ey+r*len*(.5+1.1*fl),sx+ew,ey);cx.fill()}
+  if(b.lay===1)for(const sx of[-1,1]){cx.fillStyle=hsl(50,100,70,.85*fl0);cx.beginPath();cx.moveTo(sx*r*.9,-r*.2);cx.lineTo(sx*r*(1.3+.9*fl0),0);cx.lineTo(sx*r*.9,r*.25);cx.fill()}
+  if(b.lay===2){cx.fillStyle=hsl(190,100,75,.8*fl0);cx.beginPath();cx.moveTo(-r*.18,-r*.9);cx.lineTo(0,-r*(1.4+.7*fl0));cx.lineTo(r*.18,-r*.9);cx.fill()}
   if(b.drive===1)for(const sx of[-1,1]){cx.fillStyle=hsl(30,100,65,.7*fl);cx.beginPath();cx.moveTo(sx*r*1.05,-r*.05);cx.lineTo(sx*r*(1.05+.6*fl),r*.05);cx.lineTo(sx*r*1.05,r*.15);cx.fill()}
   cx.globalCompositeOperation='source-over'}
  for(const sx of ex){cx.fillStyle='#2a2238';cx.fillRect(sx-ew*1.1,ey-r*.12,ew*2.2,r*.2)}

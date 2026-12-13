@@ -84,7 +84,7 @@ const PERKS=[
  {id:'wild',n:'Wildes Erbgut',d:'Die 4 Schwächsten werden durch völlig neue Baupläne ersetzt. Frische Vielfalt.',r:0,req:()=>has('brut')&&S.lastFit,ap:()=>{const f=S.lastFit,idx=[...S.pop.keys()].sort((a,b)=>(f[b]||0)-(f[a]||0));for(let k=1;k<=4;k++)S.pop[idx[idx.length-k]]=newGenome()}},
  {id:'part',n:'Bauplan-Fund',d:'Ein zufälliges Bauteil aus dem Maschinenraum, gratis.',r:2,req:()=>lockedParts().length>0,ap:p=>{S.own[p.part]=1;unlockPartMsg(p.part);seedPart(p.part)}}];
 const lockedParts=()=>PARTS.filter(k=>!has(k)&&(!SHOP[k].req||has(SHOP[k].req)));
-function unlockPartMsg(k){toast('Neues Bauteil: '+SHOP[k].name);say('Neues Bauteil: '+SHOP[k].name+'. Die Evolution entscheidet jetzt selbst, welche Schiffe es einbauen. Schau im Maschinenraum, wie viele es nutzen.')}
+function unlockPartMsg(k){toast('Neues Bauteil: '+SHOP[k].name);say('Neues Bauteil: '+SHOP[k].name+'. '+(has('brut')?'Die Evolution entscheidet jetzt selbst, welche Schiffe es einbauen. ':'')+(S.seen.modtip?'':'Im Maschinenraum kannst du jedes Bauteil später in 3 Stufen verbessern.'));S.seen.modtip=1}
 function rollPerks(){const pool=PERKS.filter(p=>!p.req||p.req());const out=[];while(out.length<3&&pool.length){const w=pool.map(p=>[6,3,1][p.r]);let s=Math.random()*w.reduce((a,b)=>a+b),i=0;while(s>w[i]){s-=w[i];i++}
  const p={...pool[i]};if(p.val)p.v=p.val();if(p.id==='part')p.part=pick(lockedParts());out.push(p);pool.splice(i,1)}return out}
 
@@ -235,11 +235,14 @@ function endRun(){KQ.length=0;const w=RUN,ns=w.ships.length,sw=w.ships.filter(s=
   traits=T.map(([lo,hi,k])=>{const a=surv.reduce((q,s)=>q+s.g.m[k],0)/surv.length,b=deadS.reduce((q,s)=>q+s.g.m[k],0)/deadS.length;return{t:a>b?hi:lo,d:a-b}}).filter(x=>Math.abs(x.d)>.06).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,2)}
  let evolved=false;const champName=shipName(champ.g);
  if(evo){if(!S.champs)S.champs=[];S.champs.push({id:champ.g.id,par:(champ.g.par||[]).slice(),fam:champ.g.fam,n:champ.g.n,born:champ.g.born,gen:S.gen,name:champName,m:Array.from(champ.g.m,v=>Math.round(v*100)/100),d:champ.g.d.slice(),f:Math.round(fits[bi]*100)/100,alive:champ.alive,ore:champ.ore,sec:w.sec.name});if(S.champs.length>24)S.champs.shift()}
- if(has('brut')&&w.brain!=='regel'){evolve(fits);S.gen++;evolved=true}
+ if(evo&&champ.b.lay)notes.push(`Der Champion ${champName} ist ein Mutant: Düsen ${LAYS[champ.b.lay].n}. ${LAYS[champ.b.lay].d}. Hier war das offenbar ein Vorteil.`);
+ if(has('brut')&&w.brain!=='regel'){evolve(fits);S.gen++;evolved=true;makroTip()}
  if(surv.length/ns>S.stats.best)S.stats.best=surv.length/ns;
  logb(`${w.sec.name}: ${surv.length}/${ns} zurück, +${ore} Erz`);
  save();hud();checkMis();showResult({w,ns,surv:surv.length,ore,kills,champName,champ,evolved,notes,edge,causes,traits})}
 
+function makroTip(){const mu=S.pop.filter(g=>layOf(g.m));if(!mu.length||S.seen.makro)return;S.seen.makro=1;const g=mu[0];
+ say('Eine Makromutation! '+shipName(g)+' hat plötzlich Düsen „'+LAYS[layOf(g.m)].n+'“. Meist ist so ein Sprung ein Nachteil. Aber manchmal passt er zufällig genau zur Umgebung. Die Auslese wird es zeigen. Im Hangar siehst du die Mutanten.')}
 function showResult(r){const perks=rollPerks();const L=S.lastLin;
  let aus='';if(r.evolved&&L){const top=L.par.slice(0,6),dead=L.par.filter(p=>!p.used).length;
   aus=`<div class="pane" style="margin-top:10px"><h3>Auslese in der Brutkammer</h3><p style="margin:0 0 6px">Die Besseren bekamen Kinder, <b class="coral">${dead} Baupläne</b> wurden recycelt.</p>
@@ -323,6 +326,8 @@ function roomUI(k){
  if(k==='hangar')hangarBind();if(k==='lab')labBind();if(k==='bridge')bridgeBind();
  if(k==='hangar')sayOnce('r_hangar',has('brut')?'Das Fließband zeigt den ganzen Schwarm. Klick ein Schiff an, dann siehst du seine Gene und sein Gehirn.':'Hier steht die Brutkammer. Noch ist sie leer. Mit ihr baut das Mutterschiff Schiffe nach, mischt und verändert ihre Baupläne.');
  if(k==='eng')sayOnce('r_eng','Willkommen im Maschinenraum. Was du hier freischaltest, steht der Evolution zur Wahl. Welche Schiffe es einbauen, entscheidet die Auslese.');
+ if(k==='lab'&&S.seen.r_lab&&LABTAB==='exp'&&(has('kern')||has('brut')))sayOnce('ws_tip','Neu bei den Experimenten: die Netz-Werkstatt. Dort stellst du die Gewichte eines Netzes selbst ein und siehst sofort, was jedes Neuron tut.');
+ if(k==='lab'&&S.seen.r_lab&&has('brut')&&S.gen>=6&&!has('rollen'))sayOnce('roles_tip','Unser Schwarm muss alles gleichzeitig können: ausweichen, sammeln, schießen. Im Labor gibt es die Rollenteilung: Sammler und Jäger, jede Rolle mit eigener Belohnung.');
  if(k==='lab')sayOnce('r_lab',has('brut')?'Das Labor! Hier stellst du ein, wie die Schiffe denken. Das Hologramm links zeigt das Gehirn des besten Schiffs.':'Das Labor! Hier stellst du ein, wie deine Schiffe denken. Wähle oben ein Schiff und stell seine Regeln ein.');
  if(k==='bridge')sayOnce('r_bridge','Die Brücke. Hier wählst du den Sektor. Neue Sektoren bringen mehr Erz und neue Gefahren.')}
 function roomFrame(k,t){roomBg(k,t);
@@ -356,7 +361,7 @@ function hangarBind(){fleetBind();const m=$('#mutR');if(m)m.oninput=()=>{S.mut=+
 function renderInspect(){const el=$('#insp');if(!el)return;const g=S.pop[HSEL];if(!g){el.innerHTML='';return}const b=body(g);
  const bars=[['Größe',g.m[0]],['Schub',g.m[1]],['Wendigkeit',g.m[2]],['Spannweite',g.m[3]],['Sichtweite',g.m[6]],['Sichtwinkel',g.m[7]]];
  el.innerHTML=`<h3>Schiff ${esc(shipName(g))}</h3><div class="row" style="gap:14px;align-items:flex-start"><canvas id="ishp" width="120" height="120" style="width:90px;height:90px"></canvas>
- <div style="flex:1;font-size:13.5px">Antrieb: <b>${DRIVES[b.drive].name}</b><br>Abwehr: <b>${DEFS[b.def].name}</b><br>Waffe: <b>${WPNS[b.wpn].name}</b><br>Treffer: <b>${b.hp}</b> · Sicht: <b>${Math.round(b.range)}</b> m, <b>${Math.round(b.spread*57.3)}°</b><br>${has('rollen')?`Rolle: <b class="${g.role?'coral':'cyan'}">${ROLES[g.role||0]}</b><br>`:''}<span class="mute">Familie ${esc(g.fam)}, geboren in Generation ${g.born}</span>${has('brut')?'<br><button class="sm" id="treeBtn" style="margin-top:6px">Stammbaum ansehen</button>':''}</div></div>
+ <div style="flex:1;font-size:13.5px">Antrieb: <b>${DRIVES[b.drive].name}</b><br>Düsen: <b class="${b.lay?'gold':''}" title="${esc(LAYS[b.lay].d)}">${LAYS[b.lay].n}</b>${b.lay?' <span class="mute">(Makromutation)</span>':''}<br>Abwehr: <b>${DEFS[b.def].name}</b><br>Waffe: <b>${WPNS[b.wpn].name}</b><br>Treffer: <b>${b.hp}</b> · Sicht: <b>${Math.round(b.range)}</b> m, <b>${Math.round(b.spread*57.3)}°</b><br>${has('rollen')?`Rolle: <b class="${g.role?'coral':'cyan'}">${ROLES[g.role||0]}</b><br>`:''}<span class="mute">Familie ${esc(g.fam)}, geboren in Generation ${g.born}</span>${has('brut')?'<br><button class="sm" id="treeBtn" style="margin-top:6px">Stammbaum ansehen</button>':''}</div></div>
  ${bars.map(([n,v])=>`<div class="sl" style="grid-template-columns:7em 1fr"><span>${n}</span><div class="bar"><i style="width:${v*100}%;background:hsl(${b.hue},70%,60%)"></i></div></div>`).join('')}
  ${(S.brain==='netz'&&has('brut'))||g.br==='netz'?'<div class="netbox"><div class="mute" style="font-size:12px;margin-top:6px">Gehirn: Sensoren (G = Gefahr, E = Erz) → Neuronen → Steuerung</div><canvas id="inet" width="420" height="200"></canvas></div>':''}`;
  drawShipOn($('#ishp').getContext('2d'),g,b,60,64,2.6);const n=$('#inet');if(n)drawNetTo(n,g);const tb=$('#treeBtn');if(tb)tb.onclick=()=>openTree(recOf(g))}
@@ -442,7 +447,7 @@ async function holoTrain(n){if(TRAINING||S.brain==='regel')return;TRAINING=true;
   S.hist.push({gen:S.gen,kind:'holo',tr:e.surv[bi],val,brain:S.brain,waves:nWaves()});
   if(S.brain==='plan')S.flag.planTrain=Math.max(S.flag.planTrain||0,e.surv[bi]);
   if(has('reward')&&S.rw.ore===0&&S.rw.kill===0&&S.brain==='netz'){S.flag.hackN=(S.flag.hackN||0)+1;const avgOre=e.ore.reduce((a,b)=>a+b,0)/e.ore.length;if(S.flag.hackN>=3&&avgOre<2.5&&!S.flag.hack){S.flag.hack=1;say('Schau: Sie überleben super, sammeln aber kaum Erz. Wir haben nur Überleben belohnt, also lernen sie nur das. Reward Hacking!',1)}}
-  S.lastFit=Array.from(e.f);evolve(e.f);S.gen++;hud();const p=$('#trp');if(p)p.textContent=`Generation ${S.gen}: Champion ${pct(e.surv[bi])} in den Trainingswellen${val!=null?', '+pct(val)+' in den Testwellen':''}.`;
+  S.lastFit=Array.from(e.f);evolve(e.f);S.gen++;hud();makroTip();const p=$('#trp');if(p)p.textContent=`Generation ${S.gen}: Champion ${pct(e.surv[bi])} in den Trainingswellen${val!=null?', '+pct(val)+' in den Testwellen':''}.`;
   const hc=$('#hchart');if(hc)drawHoloChart(hc);await new Promise(r=>setTimeout(r,16))}
  TRAINING=false;const hh=S.hist.filter(h=>h.kind==='holo'),L=hh[hh.length-1];
  if(L){if(S.brain==='plan'&&L.tr>=.85)sayOnce('plan85','Der Flugplan schafft '+pct(L.tr)+' im Holodeck! Jetzt der echte Einsatz. Ich habe ein mulmiges Gefühl.');

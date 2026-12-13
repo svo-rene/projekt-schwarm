@@ -3,12 +3,15 @@
 const W=900,H=600,DT=0.05;
 const MAXR=12,NIN=MAXR*2+8,NIN0=MAXR*2+4,MAXH=10,NOUT=4;
 const OFF_B1=NIN*MAXH,OFF_W2=OFF_B1+MAXH,OFF_B2=OFF_W2+MAXH*NOUT,WLEN=OFF_B2+NOUT;
-const PSLOT=60,PLEN=PSLOT*3,NM=13; // Morphologie: Größe, Schub, Wendigkeit, Spannweite, Pfeilung, Nase, Reichweite, Sichtwinkel, Farbe, Rumpfform, Düsenzahl, Finnen, Muster
+const PSLOT=60,PLEN=PSLOT*3,NM=14; // Morphologie: Größe, Schub, Wendigkeit, Spannweite, Pfeilung, Nase, Reichweite, Sichtwinkel, Farbe, Rumpfform, Düsenzahl, Finnen, Muster, Düsenanordnung
 const KEY='schwarm-v1';
 let MM=1.4;
 const POPS=[6,8,12,16,24,32,40],SENS=[5,7,9,12],NEUR=[4,6,8,10],WAVES=[1,2,3,5];
 const HULLS=['Pfeil','Delta','Scheibe','Zange','Doppelrumpf'];
 const hullOf=m=>Math.min(4,Math.floor((m[9]??.1)*5));
+/* Düsenanordnung: meist normal. Eine Makromutation kann sie radikal ändern. Die Auslese entscheidet, ob das ein Fehler oder ein Glücksfall ist. */
+const LAYS=[{n:'normal',d:'Schub in alle Richtungen'},{n:'nur seitlich',d:'Kann kaum hoch und runter, weicht aber blitzschnell zur Seite aus'},{n:'nur vor und zurück',d:'Kann kaum zur Seite, aber schnell vor und zurück'},{n:'Turbo ohne Bremse',d:'Viel Schub, bremst aber fast gar nicht'}];
+const layOf=m=>{const v=m[13];return v==null||v<.8?0:v<.87?1:v<.94?2:3};
 const DRIVES=[{id:null,name:'Ionendüse'},{id:'schwenk',name:'Schwenkdüsen'},{id:'sprung',name:'Sprungantrieb'},{id:'plasma',name:'Plasmatriebwerk'}];
 const DEFS=[{id:null,name:'ohne'},{id:'panzer',name:'Panzerplatten'},{id:'schild',name:'Schildgenerator'},{id:'tarn',name:'Tarnfeld'}];
 const WPNS=[{id:null,name:'ohne'},{id:'laser',name:'Bordlaser'},{id:'streu',name:'Streukanone'},{id:'rakete',name:'Zielsuchrakete'},{id:'puls',name:'Pulsring'}];
@@ -107,7 +110,7 @@ function randOpt(list,r=Math.random){const ok=list.map((o,i)=>i).filter(i=>optOK
 let UID=1;
 function newGenome(r=Math.random,standard=false){
  const g={id:UID++,par:[],fam:famName(),n:1,born:S?S.gen:0,m:new Float32Array(NM),d:[0,0,0],w:new Float32Array(WLEN),p:new Float32Array(PLEN)};
- for(let i=0;i<NM;i++)g.m[i]=standard?.5:.2+.6*r();
+ for(let i=0;i<NM;i++)g.m[i]=standard?.5:.2+.6*r();g.m[13]=standard?.3:r()*.8;
  g.m[8]=r();if(standard){g.m[9]=.1;g.m[10]=.2;g.m[11]=.5;g.m[12]=.2}else{g.m[9]=r();g.m[10]=r();g.m[11]=r();g.m[12]=r()}
  for(let i=0;i<WLEN;i++)g.w[i]=gauss(r)*.3;
  for(let i=0;i<PLEN;i++)g.p[i]=(r()*2-1)*.6;
@@ -117,7 +120,7 @@ function newGenome(r=Math.random,standard=false){
 function cloneG(g){return{id:UID++,par:[g.id],fam:g.fam,n:g.n+1,born:S.gen,m:Float32Array.from(g.m),d:g.d.slice(),w:Float32Array.from(g.w),p:Float32Array.from(g.p),role:g.role||0}}
 const cloneRl=rl=>({...(rl||S.rules)});
 function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;if(g.role)o.role=g.role;return o}
-function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:Math.random());return m}
+function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:i===13?Math.random()*.8:Math.random());return m}
 function migW(a){if(a.length===WLEN)return Float32Array.from(a);const w=new Float32Array(WLEN),o1=NIN0*MAXH; // altes Layout ohne Kompass-Eingänge
  for(let j=0;j<MAXH;j++)for(let i=0;i<NIN0;i++)w[j*NIN+i]=a[j*NIN0+i]||0;for(let k=0;k<WLEN-OFF_B1;k++)w[OFF_B1+k]=a[o1+k]||0;w.mig=1;return w}
 function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;if(j.role)g.role=j.role;return g}
@@ -138,7 +141,9 @@ function mutateG(g,rate){
   if(!n){const i=Math.floor(Math.random()*PLEN);g.p[i]=clamp(g.p[i]+gauss()*sig,-1,1);n++}}
  else{const act=activeIdx();for(const i of act)if(Math.random()<rate){g.w[i]=clamp(g.w[i]+gauss()*sig,-4,4);n++}
   if(!n){const i=pick(act);g.w[i]=clamp(g.w[i]+gauss()*sig,-4,4);n++}}
- let mm=0;for(let i=0;i<NM;i++)if(Math.random()<rate*1.2){g.m[i]=i===8?(g.m[i]+gauss()*.12+1)%1:clamp(g.m[i]+gauss()*(i>=9?.3:.14),0,1);mm++}
+ // Makromutation: selten, aber heftig. Die Düsenanordnung springt auf einen ganz anderen Bauplan.
+ let mm=0;if(Math.random()<rate*2){g.m[13]=Math.random()<.5?Math.random()*.8:.8+Math.random()*.2;mm+=3}
+ for(let i=0;i<NM;i++)if(i!==13&&Math.random()<rate*1.2){g.m[i]=i===8?(g.m[i]+gauss()*.12+1)%1:clamp(g.m[i]+gauss()*(i>=9?.3:.14),0,1);mm++}
  for(const i of[10,11,12])if(Math.random()<.15){g.m[i]=Math.random();mm++} // Düsen, Finnen, Muster springen öfter
  const lists=[DRIVES,DEFS,WPNS];for(let k=0;k<3;k++)if(Math.random()<rate*.6){const o=randOpt(lists[k]);if(o!==g.d[k]){g.d[k]=o;mm++}}
  return n+mm}
@@ -153,13 +158,14 @@ function body(g){
  let ax=A*(.85+.3*span),ay=A*(1.1-.2*span),drag=2.2+3*m[2];
  if(drive===1){const L=ML('schwenk');ax*=1.45*(1+.18*L);ay*=.62*(1+.12*Math.max(0,L-1))}else if(drive===2){ax*=.85;ay*=.85}else if(drive===3){const L=ML('plasma');ax*=1.35*(1+.06*Math.max(0,L-1));ay*=1.35*(1+.06*Math.max(0,L-1));drag*=.6+.12*L}
  // Rumpfform: kleine Vor- und Nachteile
+ const lay=layOf(m);if(lay===1){ay*=.12;ax*=1.4}else if(lay===2){ax*=.12;ay*=1.4}else if(lay===3){ax*=1.3;ay*=1.3;drag*=.35}
  let hitK=1,rangeK=1,pickK=0;
  if(hull===0){ay*=1.1;ax*=.92;hitK=.92}else if(hull===2){ax*=1.1;ay*=.94;hitK=1.06}else if(hull===3){pickK=5}else if(hull===4){rangeK=1.12;hitK=1.08}
  const range=(90+190*m[6])*(1+.1*S.perk.range+S.calib)*rangeK;
  const maxS=has('rund')?Math.PI*2:Math.PI,spread=.7+(maxS-.7)*m[7];
  const nr=nRays(),full=spread>=Math.PI*2-.02,step=nr>1?(full?spread/nr:spread/(nr-1)):0,a0=-Math.PI/2-(nr>1&&!full?spread/2:0);
  const cx=new Float32Array(nr),cy=new Float32Array(nr),ang=new Float32Array(nr);for(let i=0;i<nr;i++){const a=a0+step*i;ang[i]=a;cx[i]=Math.cos(a);cy[i]=Math.sin(a)}const half=nr>1?step/2:Math.min(.6,spread/2);
- return{r,hit:r*(.72+.35*span)*.7*hitK,mass,ax,ay,drag,range,spread,nr,cx,cy,ang,half,drive,def,wpn,hull,
+ return{lay,r,hit:r*(.72+.35*span)*.7*hitK,mass,ax,ay,drag,range,spread,nr,cx,cy,ang,half,drive,def,wpn,hull,
   hp:1+(def===1?2+(ML('panzer')>=3?1:0):0)+(size>.75?1:0),shield:def===2,shT:6*(1-.12*S.perk.regen)*(1-.18*ML('schild')),
   bcdT:2.2*(1-.2*ML('sprung')),blink:85*(1+.15*Math.max(0,ML('sprung')-1)),ckOn:2.2+.6*ML('tarn'),
   wL:wpn?ML(WPNS[wpn].id):0,
