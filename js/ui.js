@@ -184,7 +184,7 @@ function pilotCtl(s){const k=KEYS;let ox=(k.arrowright||k.d?1:0)-(k.arrowleft||k
  if(!ox&&!oy&&PDOWN){ox=clamp((PDOWN.x-s.x)/45,-1,1);oy=clamp((PDOWN.y-s.y)/45,-1,1)}PIL.ox=ox;PIL.oy=oy}
 const panelW=()=>CW>=900?Math.min(270,Math.max(220,CW*.2)):0;
 const KOBIBAND=88; // unten frei für KOBI und die Knöpfe, damit nichts das Spielfeld verdeckt
-function runFrame(dt){const w=RUN,pw=panelW();fitView(54,KOBIBAND,pw);
+function runFrame(dt){const w=RUN,pw=panelW(),top=Math.max(54,Math.ceil($('#hud').getBoundingClientRect().bottom)+6);fitView(top,KOBIBAND,pw); // Spielfeld beginnt unter der Kopfleiste
  if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);RACC-=DT;n++}}
  if(!w.holo&&!S.seen.kaper&&w.haz.some(h=>h.k==='sh')&&w.sec.id==='guertel'){S.seen.kaper=1;say('Kaperschiffe! Sie schießen auf unsere Schiffe. Ausweichen oder abschießen: Sie tragen 3 Kristalle.',1)}
  if(!w.holo&&!S.seen.esc&&w.haz.some(h=>h.esc&&h.y>40)){S.seen.esc=1;say('Siehst du den Ring aus kleinen Meteoriten? Da steckt Erz drin. Nur wer genau fliegt, kommt heran.')}
@@ -194,7 +194,7 @@ function runFrame(dt){const w=RUN,pw=panelW();fitView(54,KOBIBAND,pw);
    else{S.over=1;save();w.done=true;w.ended=true;setTimeout(showGameOver,900)}}
   if(!w.holo){if(ev.k==='boss')say(ev.n==='Wächter'?'Da ist er: der Wächter! Alle Waffen auf ihn!':'Endboss: '+ev.n+'! Haltet durch!',1);if(ev.k==='mini')say('Achtung, Miniboss: '+ev.n+'!');if(ev.k==='bossdown')say(ev.n.toUpperCase()+' IST BESIEGT!',1);if(ev.k==='minidown')say(ev.n+' zerstört! Sammelt die Trümmer ein.')}}w.ev.length=0;
  if(RSEL&&!RSEL.alive){let b=null;for(const s of w.ships)if(s.alive&&(!b||s.ore+s.kills>b.ore+b.kills))b=s;RSEL=b}
- drawWorld(w,tNow,RSEL,w.holo);if(pw&&RSEL)drawRunPanel(w,RSEL,CW-pw-6,58,pw,CH-58-KOBIBAND);
+ drawWorld(w,tNow,RSEL,w.holo);if(pw&&RSEL)drawRunPanel(w,RSEL,CW-pw-6,top,pw,CH-top-KOBIBAND);
  // Kopfzeile im Feld
  const v=VIEW,alive=w.ships.filter(s=>s.alive).length,cr=w.ships.reduce((a,s)=>a+(s.alive?s.ore:0),0);
  cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(v.ox,v.oy,W*v.sc,4);cx.fillStyle=w.holo?'#3fe0cf':'#e8743f';cx.fillRect(v.ox,v.oy,W*v.sc*Math.min(1,w.t/w.T),4);
