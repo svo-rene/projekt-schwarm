@@ -157,6 +157,7 @@ function drawWorld(w,t,sel,holo){
   if(tr.length>=4){const n=tr.length/2;for(let i=1;i<n;i++){const a=i/n;cx.strokeStyle=hsl(sh.b.hue,90,68,a*.6);cx.lineWidth=Math.max(1,sh.b.r*.6*s*a);cx.beginPath();cx.moveTo(X(tr[i*2-2]),Y(tr[i*2-1]));cx.lineTo(X(tr[i*2]),Y(tr[i*2+1]));cx.stroke()}}}
  for(const sh of w.ships){if(!sh.alive)continue;const sp=Math.hypot(sh.out[0],sh.out[1]);
   drawShip(sh.g,sh.b,X(sh.x),Y(sh.y),s,{thrust:.3+.7*Math.min(1,sp),shield:sh.sh||w.shieldAll>0,inv:sh.inv>0?sh.inv:0,rot:sh.vx*.0012,cloak:sh.cloak});
+  if(w.roles&&!sh.extra){const yy=Y(sh.y)+(sh.b.r+7)*s;cx.fillStyle=sh.g.role?'#ff6b7f':'#3fe0cf';cx.beginPath();if(sh.g.role){cx.moveTo(X(sh.x),yy-3*s);cx.lineTo(X(sh.x)+3*s,yy+2*s);cx.lineTo(X(sh.x)-3*s,yy+2*s)}else cx.arc(X(sh.x),yy,2.4*s,0,7);cx.fill()}
   if(sh.mine){cx.strokeStyle='#f2c14e';cx.lineWidth=2;cx.setLineDash([4,4]);cx.beginPath();cx.arc(X(sh.x),Y(sh.y),(sh.b.r+14)*s,0,7);cx.stroke();cx.setLineDash([]);cx.fillStyle='#f2c14e';cx.font='700 11px "IBM Plex Sans",sans-serif';cx.textAlign='center';cx.fillText('DU',X(sh.x),Y(sh.y)+(sh.b.r+26)*s);cx.textAlign='left'}}
  if(w.shieldAll>0){cx.fillStyle=`rgba(63,224,207,${.08*w.shieldAll})`;cx.fillRect(v.ox,v.oy,W*s,H*s)}
  // Effekte
@@ -361,6 +362,7 @@ function drawRunPanel(w,s,x,y,pw,ph){if(!s)return;const b=s.b,br=s.br||w.brain,i
  cx.fillStyle='#f3ecf7';cx.font=`600 14px ${F}`;cx.fillText((s.mine?'Du: ':'')+shipName(s.g),L,yy);yy+=17;
  const BRC={pilot:'#f2c14e',regel:'#e8743f',netz:'#3fe0cf',plan:'#c07aff'};const brl=br==='netz'&&(has('brut')&&!s.br)?'Neuronetz (gezüchtet)':br==='netz'?'Lernnetz (ahmt dich nach)':brName(br);
  cx.fillStyle=BRC[br]||'#b9a8c9';cx.font=`600 12px ${F}`;cx.fillText('Gehirn: '+brl+(s.alive?'':' · zerstört'),L,yy);yy+=18;
+ if(w.roles&&!s.extra){cx.fillStyle=s.g.role?'#ff6b7f':'#3fe0cf';cx.fillText('Rolle: '+ROLES[s.g.role||0],L,yy-2);yy+=16}
  // Sensoren
  head('Sensoren (G = Gefahr, E = Erz)');
  const nr=b.nr,rowH=Math.min(15,Math.max(10,(ph*.34)/nr));

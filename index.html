@@ -41,6 +41,11 @@ button.sm{padding:5px 9px;font-size:12.5px}
 #kobi .bub{background:var(--glass);border:1px solid rgba(63,224,207,.5);border-radius:12px 12px 12px 3px;padding:9px 13px;font-size:14.5px;pointer-events:auto;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .25s,transform .25s}
 #kobi .bub.hide{opacity:0;transform:translateY(8px);pointer-events:none}
 #kobi .bub b.n{font:700 11px 'IBM Plex Sans';letter-spacing:.12em;color:var(--cyan);display:block}
+#game.inroom #kobi{max-width:max(240px,calc(28vw - 14px))}
+#game.inroom #kobi .bub{font-size:13.5px}
+#game.running #kobi{max-width:max(280px,min(580px,calc(100vw - 450px)))}
+#game.running #kobi .face{width:44px;height:44px}
+#game.running #kobi .bub{font-size:13px;line-height:1.3;padding:6px 10px;max-height:76px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 /* toast */
 #toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 .tst{background:var(--glass2);border:1px solid var(--gold);border-radius:8px;padding:6px 14px;font:600 13.5px 'IBM Plex Sans';animation:tin .3s ease-out}
@@ -59,6 +64,9 @@ button.sm{padding:5px 9px;font-size:12.5px}
 .it .d{font-size:13px;color:var(--mute);flex:1}
 .it.own{border-color:rgba(123,224,123,.5)}
 .it .use{font-size:12px;color:var(--cyan)}
+.modup{display:flex;flex-direction:column;gap:4px;border-top:1px dashed var(--line);padding-top:5px}
+.pip{width:9px;height:9px;border-radius:50%;border:1px solid var(--gold);display:inline-block}
+.pip.on{background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .bar{height:6px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--cyan)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -74,8 +82,8 @@ input[type=range]{accent-color:var(--cyan);width:100%}
 .card .nm{font:700 17px 'IBM Plex Sans'}
 .r0{color:var(--cyan)}.r1{color:var(--violet)}.r2{color:var(--gold)}
 /* centered overlays */
-.center{position:absolute;inset:0;display:grid;place-items:center;padding:60px 12px 12px;background:rgba(6,3,12,.55);pointer-events:auto;z-index:6}
-.box{width:min(760px,100%);max-height:calc(100vh - 80px);overflow:auto}
+.center{position:absolute;inset:0;display:grid;place-items:center;padding:60px 12px 96px;background:rgba(6,3,12,.55);pointer-events:auto;z-index:6}
+.box{width:min(760px,100%);max-height:calc(100vh - 160px);overflow:auto}
 .big{font:700 30px 'IBM Plex Sans';line-height:1.1}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
 .stat div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
@@ -89,7 +97,7 @@ input[type=range]{accent-color:var(--cyan);width:100%}
 .hot small{display:block;font:500 11px 'IBM Plex Sans';color:var(--mute)}
 .mini{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:10px;align-items:start}
 .mini canvas{width:100%;border-radius:10px;background:#0a0614;border:1px solid var(--line);touch-action:none;display:block}
-.menu{width:min(860px,100%);height:min(640px,calc(100vh - 80px));display:flex;flex-direction:column;gap:10px}
+.menu{width:min(860px,100%);height:min(640px,calc(100vh - 160px));display:flex;flex-direction:column;gap:10px}
 .menu .mb{flex:1;overflow:auto}
 .kn{border-bottom:1px solid var(--line);padding:8px 0}
 .kn h4{margin:0 0 3px;font:700 15px 'IBM Plex Sans';color:var(--gold)}
@@ -118,9 +126,9 @@ input[type=range]{accent-color:var(--cyan);width:100%}
     <div class="bub hide" id="kbub"></div>
   </div>
 </div>
-<script src="js/core.js?v=49" charset="utf-8"></script>
-<script src="js/draw.js?v=49" charset="utf-8"></script>
-<script src="js/mini.js?v=49" charset="utf-8"></script>
-<script src="js/ui.js?v=49" charset="utf-8"></script>
+<script src="js/core.js?v=50" charset="utf-8"></script>
+<script src="js/draw.js?v=50" charset="utf-8"></script>
+<script src="js/mini.js?v=50" charset="utf-8"></script>
+<script src="js/ui.js?v=50" charset="utf-8"></script>
 </body>
 </html>

@@ -40,14 +40,39 @@ const SHOP={
  holo:{room:'lab',name:'Holodeck',c:100,req:'brut',desc:'Trainiert den Schwarm in Simulationen: schnell, ohne Verluste, aber ohne Erz.'},
  val:{room:'lab',name:'Testwellen',c:70,req:'holo',desc:'Prüft den Champion nach jedem Training an Wellen, die er nie gesehen hat.'},
  reward:{room:'lab',name:'Belohnungsregler',c:60,req:'brut',desc:'Lege fest, wofür die Evolution belohnt: Überleben, Erz oder Abschüsse.'},
- rund:{room:'lab',name:'Rundumsicht',c:200,req:'brut',desc:'Sensorstrahlen dürfen bis zu 360° abdecken statt nur nach vorn.'}};
+ rund:{room:'lab',name:'Rundumsicht',c:200,req:'brut',desc:'Sensorstrahlen dürfen bis zu 360° abdecken statt nur nach vorn.'},
+ rollen:{room:'lab',name:'Rollenteilung',c:170,req:'brut',desc:'Der Schwarm teilt sich in Sammler und Jäger. Jede Rolle wird anders belohnt und nur mit ihresgleichen gekreuzt.'}};
 const TIERS={
- pop:{room:'hangar',name:'Schwarmgröße',c:45,max:6,req:'brut',vals:POPS,unit:' Schiffe'},
+ pop:{room:'hangar',name:'Schwarmgröße',c:70,max:6,req:'brut',vals:POPS,unit:' Schiffe'},
  sens:{room:'lab',name:'Sensorstrahlen',c:55,max:3,req:'brut',vals:SENS,unit:' Strahlen'},
  neur:{room:'lab',name:'Neuronen',c:50,max:3,req:'brut',vals:NEUR,unit:' Neuronen'},
  waves:{room:'lab',name:'Trainingswellen',c:45,max:3,req:'holo',vals:WAVES,unit:' Wellen'},
  reaktor:{room:'eng',name:'Reaktor',c:45,max:5,vals:[0,8,16,24,32,40],unit:' % Schub'},
  magnet:{room:'eng',name:'Erzmagnet',c:40,max:4,vals:[0,1,2,3,4],unit:' Stufe'}};
+
+/* ---------- Bauteil-Ausbau: jedes gekaufte Bauteil hat 3 Ausbaustufen ---------- */
+const MODMAX=3;
+const MODUP={
+ schwenk:['Seitenschub +18 %','Seitenschub +18 %, Vorwärtsschub +12 %','Seitenschub +18 %, Vorwärtsschub +12 %'],
+ sprung:['Abklingzeit −20 %','Abklingzeit −20 %, Sprungweite +15 %','Abklingzeit −20 %, Sprungweite +15 %'],
+ plasma:['Bremst 20 % besser','Bremst 20 % besser, Schub +6 %','Bremst 20 % besser, Schub +6 %'],
+ panzer:['Leichter: −25 % Zusatzgewicht','Leichter: −25 % Zusatzgewicht','Noch ein Treffer mehr'],
+ schild:['Lädt 18 % schneller','Lädt 18 % schneller','Lädt 18 % schneller'],
+ tarn:['Länger unsichtbar: +0,6 s','Länger unsichtbar: +0,6 s','Länger unsichtbar: +0,6 s'],
+ laser:['Feuert 12 % schneller','Feuert 12 % schneller, Reichweite +15 %','Doppelter Schaden'],
+ streu:['Feuert 12 % schneller','Fünf statt drei Schüsse','Reichweite +30 %'],
+ rakete:['Lädt 15 % schneller','Dreifacher Schaden','Lädt 15 % schneller, fliegt weiter'],
+ puls:['Ring 25 % größer','Lädt 15 % schneller','Ring 25 % größer']};
+const ML=k=>(S&&S.mod&&S.mod[k])||0;
+function fcdK(wpn){const L=wpn?ML(WPNS[wpn].id):0;return wpn===1?1-.12*Math.min(2,L):wpn===2?(L>=1?.88:1):wpn===3?(L>=1?.85:1)*(L>=3?.85:1):wpn===4?(L>=2?.85:1):1}
+const modCost=k=>Math.round(SHOP[k].c*(.7+.5*ML(k))*(S.cls?(CLS[S.cls].eng||1):1));
+/* ---------- Gefahrenstufe: alles wird mit jeder Stufe dichter, schneller und feindlicher ---------- */
+const HEATMAX=15,HEATPRE=3;
+const heatK=h=>({met:1+h*.14,spd:1+h*.045,side:Math.max(0,h-1)*.05,shoot:Math.max(0,h-1)*.022,drone:Math.max(0,h-3)*.03,esc:Math.min(.85,h*.09),escN:1+Math.floor(h/5),ore:1+h*.06});
+const ROLES=['Sammler','Jäger'];
+/* Rollen verändern die Belohnung: Sammler zählen Erz mehr, Jäger Abschüsse */
+function rwRole(rw,role){return role===1?{surv:rw.surv*.8,ore:rw.ore*.3,kill:rw.kill*1.8+(rw.kill>0?.3:0)}:{surv:rw.surv,ore:rw.ore*1.6,kill:rw.kill*.3}}
+const nJaeger=()=>clamp(Math.round(popSize()*(S.roleJ??1/3)),0,popSize());
 
 /* ---------- Hilfen ---------- */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -64,11 +89,11 @@ const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n);
 let S=null;
 function fresh(){return{v:1,ore:0,cls:null,gen:0,sector:0,lv:{pop:0,sens:0,neur:0,waves:0,reaktor:0,magnet:0},own:{},brain:'regel',
  rules:{dodge:.25,str:.5,ore:1,home:0,fire:1},rw:{surv:1,ore:1,kill:.7},mut:.05,pop:[],hist:[],mis:0,know:{},log:[],
- ruleShips:1,pilotOn:true,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
+ ruleShips:1,pilotOn:true,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
 const has=k=>!!(S.own&&S.own[k]);
 const K=room=>S.cls?(CLS[S.cls][room]||1):1;
 const popSize=()=>has('brut')?POPS[S.lv.pop]:(S.ruleShips||1);
-const MAXFLEET=4,shipCost=n=>Math.round([0,15,30,50][n]*K('hangar')); // Schiffe vor der Brutkammer einzeln kaufen
+const MAXFLEET=4,shipCost=n=>Math.round([0,18,36,60][n]*K('hangar')); // Schiffe vor der Brutkammer einzeln kaufen
 const brName=br=>({pilot:'Du steuerst',regel:'Regeln',netz:'Lernnetz',plan:'Flugplan'})[br]||br;
 const nRays=()=>SENS[S.lv.sens];
 const nHid=()=>NEUR[S.lv.neur];
@@ -89,13 +114,13 @@ function newGenome(r=Math.random,standard=false){
  if(!standard)g.d=[randOpt(DRIVES,r),randOpt(DEFS,r),randOpt(WPNS,r)];
  else g.d=[0,0,has('laser')?1:0];
  return g}
-function cloneG(g){return{id:UID++,par:[g.id],fam:g.fam,n:g.n+1,born:S.gen,m:Float32Array.from(g.m),d:g.d.slice(),w:Float32Array.from(g.w),p:Float32Array.from(g.p)}}
+function cloneG(g){return{id:UID++,par:[g.id],fam:g.fam,n:g.n+1,born:S.gen,m:Float32Array.from(g.m),d:g.d.slice(),w:Float32Array.from(g.w),p:Float32Array.from(g.p),role:g.role||0}}
 const cloneRl=rl=>({...(rl||S.rules)});
-function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;return o}
+function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;if(g.role)o.role=g.role;return o}
 function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:Math.random());return m}
 function migW(a){if(a.length===WLEN)return Float32Array.from(a);const w=new Float32Array(WLEN),o1=NIN0*MAXH; // altes Layout ohne Kompass-Eingänge
  for(let j=0;j<MAXH;j++)for(let i=0;i<NIN0;i++)w[j*NIN+i]=a[j*NIN0+i]||0;for(let k=0;k<WLEN-OFF_B1;k++)w[OFF_B1+k]=a[o1+k]||0;w.mig=1;return w}
-function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;return g}
+function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;if(j.role)g.role=j.role;return g}
 function ensurePop(){const N=popSize();while(S.pop.length<N){const src=S.pop.length&&has('brut')?S.pop[Math.floor(Math.random()*Math.min(4,S.pop.length))]:null;
   if(src){const c=cloneG(src);mutateG(c,.25);S.pop.push(c)}else{const g=newGenome(Math.random,!has('brut'));if(!has('brut')){const prev=S.pop[S.pop.length-1];g.br='regel';g.rl=cloneRl(prev&&prev.rl)}S.pop.push(g)}}
  if(S.pop.length>N)S.pop.length=N}
@@ -123,10 +148,10 @@ function body(g){
  const m=g.m,drive=optOK(DRIVES,g.d[0])?g.d[0]:0,def=optOK(DEFS,g.d[1])?g.d[1]:0,wpn=optOK(WPNS,g.d[2])?g.d[2]:0;
  const size=m[0],span=m[3],r=7+7*size;
  const hull=hullOf(m);
- const mass=.7+.6*size+(def===1?.4:def===2?.15:def===3?.1:0)+(wpn===1?.08:wpn===2?.16:wpn===3?.18:wpn===4?.12:0);
+ const mass=.7+.6*size+(def===1?.4*(1-.25*Math.min(2,ML('panzer'))):def===2?.15:def===3?.1:0)+(wpn===1?.08:wpn===2?.16:wpn===3?.18:wpn===4?.12:0);
  const A=(500+560*m[1])*(1+.08*(S.lv.reaktor+S.perk.thrust))/mass;
  let ax=A*(.85+.3*span),ay=A*(1.1-.2*span),drag=2.2+3*m[2];
- if(drive===1){ax*=1.45;ay*=.62}else if(drive===2){ax*=.85;ay*=.85}else if(drive===3){ax*=1.35;ay*=1.35;drag*=.6}
+ if(drive===1){const L=ML('schwenk');ax*=1.45*(1+.18*L);ay*=.62*(1+.12*Math.max(0,L-1))}else if(drive===2){ax*=.85;ay*=.85}else if(drive===3){const L=ML('plasma');ax*=1.35*(1+.06*Math.max(0,L-1));ay*=1.35*(1+.06*Math.max(0,L-1));drag*=.6+.12*L}
  // Rumpfform: kleine Vor- und Nachteile
  let hitK=1,rangeK=1,pickK=0;
  if(hull===0){ay*=1.1;ax*=.92;hitK=.92}else if(hull===2){ax*=1.1;ay*=.94;hitK=1.06}else if(hull===3){pickK=5}else if(hull===4){rangeK=1.12;hitK=1.08}
@@ -135,15 +160,17 @@ function body(g){
  const nr=nRays(),full=spread>=Math.PI*2-.02,step=nr>1?(full?spread/nr:spread/(nr-1)):0,a0=-Math.PI/2-(nr>1&&!full?spread/2:0);
  const cx=new Float32Array(nr),cy=new Float32Array(nr),ang=new Float32Array(nr);for(let i=0;i<nr;i++){const a=a0+step*i;ang[i]=a;cx[i]=Math.cos(a);cy[i]=Math.sin(a)}const half=nr>1?step/2:Math.min(.6,spread/2);
  return{r,hit:r*(.72+.35*span)*.7*hitK,mass,ax,ay,drag,range,spread,nr,cx,cy,ang,half,drive,def,wpn,hull,
-  hp:1+(def===1?2:0)+(size>.75?1:0),shield:def===2,shT:6*(1-.12*S.perk.regen),
-  fcd:[.45,.45,.8,1.4,2.2][wpn]*(1-.1*S.perk.fire),pick:r+9+pickK+7*(S.lv.magnet+S.perk.magnet),hue:Math.round(m[8]*360)}}
+  hp:1+(def===1?2+(ML('panzer')>=3?1:0):0)+(size>.75?1:0),shield:def===2,shT:6*(1-.12*S.perk.regen)*(1-.18*ML('schild')),
+  bcdT:2.2*(1-.2*ML('sprung')),blink:85*(1+.15*Math.max(0,ML('sprung')-1)),ckOn:2.2+.6*ML('tarn'),
+  wL:wpn?ML(WPNS[wpn].id):0,
+  fcd:[.45,.45,.8,1.4,2.2][wpn]*(1-.1*S.perk.fire)*fcdK(wpn),pick:r+9+pickK+7*(S.lv.magnet+S.perk.magnet),hue:Math.round(m[8]*360)}}
 
 /* ---------- Welt ---------- */
 function makeWorld(seed,secIdx,genomes,opt={}){
  const sec=SECTORS[secIdx],rng=mulberry(seed*7919+secIdx*131+17);
  const w={seed,sec,secIdx,rng,t:0,T:opt.T||sec.T,brain:opt.brain||S.brain,mode:opt.mode||'real',haz:[],ore:[],shots:[],fx:[],ships:[],
   acc:{met:.6,ore:0,dr:0,sh:0},boss:null,bossDone:false,shieldAll:0,done:false,kills:0,ev:[],rw:opt.rw||(has('reward')?{...S.rw}:{surv:1,ore:1,kill:.7}),
-  edmg:{dr:[0,0,0,0,0,0],drn:[0,0,0,0,0,0],sh:[0,0,0,0,0,0],shn:[0,0,0,0,0,0]},render:!!opt.render,noBoss:!!opt.noBoss,scan:has('scan')&&(sec.id!=='sturm'||!!S.flag.drift),heat:Math.min(8,opt.heat??((S.heat&&S.heat[sec.id])||0))};
+  edmg:{dr:[0,0,0,0,0,0],drn:[0,0,0,0,0,0],sh:[0,0,0,0,0,0],shn:[0,0,0,0,0,0]},render:!!opt.render,noBoss:!!opt.noBoss,roles:has('rollen')&&!opt.rw,scan:has('scan')&&(sec.id!=='sturm'||!!S.flag.drift),heat:Math.min(HEATMAX,opt.heat??((S.heat&&S.heat[sec.id])||0))};w.hk=heatK(w.heat);
  const n=genomes.length,gap=Math.min(30,(W-160)/Math.max(1,n));
  genomes.forEach((g,i)=>{const b=body(g);
   w.ships.push({g,b,i,x:(opt.brain||S.brain)==='plan'?W/2+(g.m[8]-.5)*200:(n<4?W/2+(i-(n-1)/2)*120:80+(W-160)*(i+.5)/n),y:H-24-g.m[0]*20,vx:0,vy:-80,alive:true,hp:b.hp,sh:b.shield?1:0,shc:0,inv:0,cd:0,bcd:0,ore:0,kills:0,tAlive:0,
@@ -155,17 +182,21 @@ function makeWorld(seed,secIdx,genomes,opt={}){
  w.rec=opt.pilot?[]:null;
  for(let k=0;k<3;k++){spawnMet(w);w.haz[w.haz.length-1].y=-40-rng()*200}
  return w}
-function spawnMet(w){const r=w.rng,s=w.sec,rad=9+r()*r()*28;let x,y,vx,vy;
- const side=Math.min(.6,s.side+Math.max(0,w.heat-1)*.07);if(side&&r()<side){const L=r()<.5;x=L?-rad:W+rad;y=90+r()*(H-110);vx=(L?1:-1)*(80+r()*90);vy=(r()-.3)*40}
+function spawnMet(w){const r=w.rng,s=w.sec,rad=9+r()*r()*28,sp=w.hk.spd;let x,y,vx,vy;
+ const side=Math.min(.6,s.side+w.hk.side);if(side&&r()<side){const L=r()<.5;x=L?-rad:W+rad;y=90+r()*(H-110);vx=(L?1:-1)*(80+r()*90);vy=(r()-.3)*40}
  else{x=r()*W;y=-rad;vx=(r()-.5)*40;vy=85+r()*110;if(r()<Math.min(.55,w.heat*.07)){const L=x<W/2;vx=(L?1:-1)*(70+r()*80);vy*=.8}}
+ vx*=sp;vy*=sp;
  const pts=[];const nP=7+Math.floor(r()*4);for(let i=0;i<nP;i++)pts.push(.75+r()*.35);
  w.haz.push({k:'met',x,y,vx,vy,r:rad,hp:Math.ceil(rad/11),rot:r()*6,vr:(r()-.5)*2,pts})}
-function spawnOre(w){const r=w.rng;const gold=r()<.14;w.ore.push({x:clamp(W/2+gauss(r)*W/6,30,W-30),y:-10,vx:(r()-.5)*16,vy:50+r()*30,gold,v:gold?(has('raff')?5:1):1,ph:r()*6})}
+function spawnOre(w){const r=w.rng;const gold=r()<.14,x=clamp(W/2+gauss(r)*W/5,30,W-30),vx=(r()-.5)*16,vy=(60+r()*45)*(1+w.heat*.03);w.ore.push({x,y:-10,vx,vy,gold,v:gold?(has('raff')?5:1):1,ph:r()*6});
+ // Bewachtes Erz: ab höheren Stufen fliegt das Erz in einem Ring aus kleinen Meteoriten. Wer es holen will, muss genau fliegen.
+ if(r()<w.hk.esc){const n=w.hk.escN+(gold?1:0),a0=r()*6.28;for(let i=0;i<n;i++){const a=a0+i/n*6.28,d=34+r()*12,rad=7+r()*5;
+  w.haz.push({k:'met',x:x+Math.cos(a)*d,y:-10+Math.sin(a)*d,vx:vx+Math.cos(a+1.57)*25,vy,r:rad,hp:1,rot:r()*6,vr:(r()-.5)*3,pts:[1,.85,.95,.8,1,.9,.88],esc:1})}}}
 function egen(type){const e=S.enemy&&S.enemy[type];return e||null}
 function spawnDrone(w,x,y){const r=w.rng,gi=Math.floor(r()*6),ge=egen('dr')?S.enemy.dr[gi]:[.3,.3,.3];
  w.haz.push({k:'dr',x:x??60+r()*(W-120),y:y??-12,vx:0,vy:60,r:9,hp:2,gi,gen:ge,life:16});w.edmg.drn[gi]++}
 function spawnShooter(w){const r=w.rng,gi=Math.floor(r()*6),ge=egen('sh')?S.enemy.sh[gi]:[.3,.3,.3];
- w.haz.push({k:'sh',x:80+r()*(W-160),y:-20,vx:(r()<.5?-1:1)*(40+40*ge[0]),vy:70,ty:50+r()*120,r:14,hp:4,gi,gen:ge,cd:1.2+r()});w.edmg.shn[gi]++}
+ w.haz.push({k:'sh',x:80+r()*(W-160),y:-20,vx:(r()<.5?-1:1)*(40+40*ge[0]),vy:70,ty:50+r()*120,r:14,hp:4+Math.floor(w.heat/6),gi,gen:ge,cd:1.2+r()});w.edmg.shn[gi]++}
 /* Bosse: jeder Sektor hat einen Miniboss, die gefährlichen Sektoren zusätzlich einen Endboss */
 const BOSSES={guertel:{mini:['brocken',16]},nest:{mini:['brut',13],boss:['koenigin',22]},sturm:{mini:['komet',13],boss:['auge',22]},zone:{mini:['kreuzer',14],boss:['waechter',25]}};
 const BNAME={brocken:'Riesenbrocken',brut:'Brutdrohne',komet:'Eiskomet',kreuzer:'Kanonenkreuzer',koenigin:'Schwarmkönigin',auge:'Sturmauge',waechter:'Wächter'};
@@ -241,10 +272,12 @@ function ruleBrain(w,s,o){ // Regeln sehen nur, was die Sensorstrahlen melden
 const PIL={ox:0,oy:0,fire:0,auto:0}; // Steuerbefehle des Spielers
 function stepWorld(w,pilot=PIL){
  const sec=w.sec,r=w.rng,t=w.t,ns=w.ships.length;
- w.acc.met+=sec.met*(1+t/25)*(1+Math.min(.35,w.heat*.045))*MM*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
- w.acc.ore+=(.55+.06*ns)*DT;while(w.acc.ore>=1){w.acc.ore--;spawnOre(w)}
- if(sec.drone){w.acc.dr+=sec.drone*(1+t/25)*DT;while(w.acc.dr>=1){w.acc.dr--;spawnDrone(w)}}
- if(sec.shoot){w.acc.sh+=sec.shoot*(1+t/30)*DT;while(w.acc.sh>=1){w.acc.sh--;spawnShooter(w)}}
+ const hk=w.hk;
+ w.acc.met+=sec.met*(1+t/22)*hk.met*MM*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
+ w.acc.ore+=(.36+.035*ns)*DT;while(w.acc.ore>=1){w.acc.ore--;spawnOre(w)}
+ const drR=sec.drone+hk.drone,shR=sec.shoot+hk.shoot;
+ if(drR){w.acc.dr+=drR*(1+t/25)*DT;while(w.acc.dr>=1){w.acc.dr--;spawnDrone(w)}}
+ if(shR&&t>4){w.acc.sh+=shR*(1+t/30)*DT;while(w.acc.sh>=1){w.acc.sh--;spawnShooter(w)}}
  {const BS=BOSSES[sec.id];if(BS&&!w.noBoss){if(BS.mini&&!w.miniSp&&t>=BS.mini[1]){w.miniSp=1;spawnMini(w,BS.mini[0])}if(BS.boss&&!w.bossSp&&t>=Math.min(BS.boss[1],w.T-15)){w.bossSp=1;spawnBoss(w,BS.boss[0])}}}
  if(w.shieldAll>0)w.shieldAll-=DT;
  // Gegner und Hindernisse
@@ -254,7 +287,7 @@ function stepWorld(w,pilot=PIL){
     const dx=tg.x+tg.vx*tl-h.x,dy=tg.y+tg.vy*tl-h.y,d=Math.hypot(dx,dy)||1,acc=110+170*g[0];h.vx+=dx/d*acc*DT;h.vy+=dy/d*acc*DT}
    const sp=Math.hypot(h.vx,h.vy),mx=55+75*g[0];if(sp>mx){h.vx*=mx/sp;h.vy*=mx/sp}h.x+=h.vx*DT;h.y+=h.vy*DT;h.life-=DT;if(h.life<0){h.dead=1;w.fx.push({k:'pop',x:h.x,y:h.y,t:0})}}
   else if(h.k==='sh'){if(h.y<h.ty)h.y+=h.vy*DT;h.x+=h.vx*DT;if(h.x<40||h.x>W-40)h.vx*=-1;h.cd-=DT;
-   if(h.cd<=0&&h.y>0){const tg=nearestShip(w,h.x,h.y);if(tg){eshot(w,h.x,h.y+10,tg,h.gen[1],170+70*h.gen[2],h)}h.cd=2.6-1.3*h.gen[2]}}
+   if(h.cd<=0&&h.y>0){const tg=nearestShip(w,h.x,h.y);if(tg){eshot(w,h.x,h.y+10,tg,h.gen[1],170+70*h.gen[2],h)}h.cd=(2.6-1.3*h.gen[2])*(1-Math.min(.35,w.heat*.025))}}
   else if(h.big)bossStep(w,h,r)}
  for(const o of w.ore){o.x+=o.vx*DT;o.y+=o.vy*DT}
  // Schiffe denken und fliegen
@@ -269,17 +302,18 @@ function stepWorld(w,pilot=PIL){
    if(w.rec&&(Math.round(w.t/DT)&1)===0&&w.rec.length<1200)w.rec.push({x:Float32Array.from(s.inp),t:[o[0],o[1],o[2]]})}
   else{sense(w,s);ruleBrain(w,s,o)}
   s.vx+=o[0]*b.ax*DT;s.vy+=o[1]*b.ay*DT;const f=Math.max(0,1-b.drag*DT);s.vx*=f;s.vy*=f;s.x+=s.vx*DT;s.y+=s.vy*DT;
-  if(b.drive===2&&o[3]>.3&&s.bcd<=0){const d=Math.hypot(o[0],o[1])||1;w.fx.push({k:'blink',x:s.x,y:s.y,t:0,h:b.hue});s.x+=o[0]/d*85;s.y+=o[1]/d*85;s.bcd=2.2;s.inv=Math.max(s.inv,.25)}
+  if(b.drive===2&&o[3]>.3&&s.bcd<=0){const d=Math.hypot(o[0],o[1])||1;w.fx.push({k:'blink',x:s.x,y:s.y,t:0,h:b.hue});s.x+=o[0]/d*b.blink;s.y+=o[1]/d*b.blink;s.bcd=b.bcdT;s.inv=Math.max(s.inv,.25)}
   if(s.x<b.r){s.x=b.r;s.vx=Math.abs(s.vx)*.4}else if(s.x>W-b.r){s.x=W-b.r;s.vx=-Math.abs(s.vx)*.4}if(s.y<110){s.y=110;s.vy=0}else if(s.y>H-b.r){s.y=H-b.r;s.vy=0}
   if(s.x<70||s.x>W-70)s.edge+=DT;
   s.cd-=DT;s.bcd-=DT;s.inv-=DT;s.tAlive+=DT;
   if(b.shield&&!s.sh){s.shc-=DT;if(s.shc<=0)s.sh=1}
-  if(b.def===3){s.ck=(s.ck||0)+DT;s.cloak=(s.ck%5)<2.2}
+  if(b.def===3){s.ck=(s.ck||0)+DT;s.cloak=(s.ck%5)<b.ckOn}
   if(b.wpn&&o[2]>0&&s.cd<=0){s.cd=b.fcd;let aa=0;const tg=s.tg||target(w,s);if(tg&&!tg.dead)aa=clamp(Math.atan2(tg.x-s.x,s.y-tg.y),-.6,.6); // Zielhilfe bis 35° schräg
-   if(b.wpn===1)w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(aa)*540,vy:-Math.cos(aa)*540,life:.85,own:s,dmg:1});
-   else if(b.wpn===2)for(const a of[-.3,0,.3])w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(a+aa)*430,vy:-Math.cos(a+aa)*430,life:.5,own:s,dmg:1});
-   else if(b.wpn===3)w.shots.push({x:s.x,y:s.y-b.r,vx:0,vy:-200,life:2.2,own:s,dmg:2,hm:1});
-   else{for(let k=0;k<14;k++){const a=k/14*Math.PI*2;w.shots.push({x:s.x,y:s.y,vx:Math.cos(a)*380,vy:Math.sin(a)*380,life:.19,own:s,dmg:1,ring:1})}if(w.render)w.fx.push({k:'ring',x:s.x,y:s.y,t:0,r:70})}}}
+   const L=b.wL;
+   if(b.wpn===1)w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(aa)*540,vy:-Math.cos(aa)*540,life:.85*(L>=2?1.15:1),own:s,dmg:L>=3?2:1});
+   else if(b.wpn===2)for(const a of(L>=2?[-.36,-.18,0,.18,.36]:[-.3,0,.3]))w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(a+aa)*430,vy:-Math.cos(a+aa)*430,life:.5*(L>=3?1.3:1),own:s,dmg:1});
+   else if(b.wpn===3)w.shots.push({x:s.x,y:s.y-b.r,vx:0,vy:-200,life:2.2*(L>=3?1.25:1),own:s,dmg:L>=2?3:2,hm:1});
+   else{const lf=.19*(1+.25*(L>=1?1:0)+.25*(L>=3?1:0));for(let k=0;k<14;k++){const a=k/14*Math.PI*2;w.shots.push({x:s.x,y:s.y,vx:Math.cos(a)*380,vy:Math.sin(a)*380,life:lf,own:s,dmg:1,ring:1})}if(w.render)w.fx.push({k:'ring',x:s.x,y:s.y,t:0,r:70*lf/.19})}}}
  // Schwarm hält Abstand (verhindert Stapeln)
  for(let a=0;a<ns;a++){const A=w.ships[a];if(!A.alive)continue;for(let c=a+1;c<ns;c++){const B=w.ships[c];if(!B.alive)continue;const dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy;if(d2<1156&&d2>.01){const d=Math.sqrt(d2),p=(34-d)/34*1200*DT;A.vx-=dx/d*p;A.vy-=dy/d*p;B.vx+=dx/d*p;B.vy+=dy/d*p}}}
  // Schüsse
@@ -289,7 +323,7 @@ function stepWorld(w,pilot=PIL){
   p.x+=p.vx*DT;p.y+=p.vy*DT;p.life-=DT;if(p.life<=0){p.dead=1;continue}
   for(const h of w.haz){if(h.dead||h.k==='eb')continue;const dx=h.x-p.x,dy=h.y-p.y;if(dx*dx+dy*dy<(h.r+3)**2){p.dead=1;h.hp-=p.dmg;if(h.big)p.own.bd=(p.own.bd||0)+1;
    if(h.hp<=0){h.dead=1;p.own.kills++;w.kills++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r});
-    const drops=h.k==='met'?(h.r>20?2:1)+(w.scan&&h.r>14?1:0):h.k==='dr'?1:h.k==='sh'?3:h.k==='mini'?12:30;
+    const drops=h.k==='met'?(h.esc?0:(h.r>22?1:0)+(w.scan&&h.r>14?1:0)):h.k==='dr'?(r()<.5?1:0):h.k==='sh'?3:h.k==='mini'?12:30;
     for(let i=0;i<drops;i++)w.ore.push({x:h.x+(r()-.5)*h.r,y:h.y+(r()-.5)*h.r,vx:(r()-.5)*60,vy:20+r()*40,gold:h.k==='boss'||r()<.15,v:1,ph:r()*6});
     if(h.k==='boss'){w.bossDone=true;w.boss=null;w.ev.push({k:'bossdown',n:h.name})}
     if(h.k==='mini'){w.miniDone=true;w.ev.push({k:'minidown',n:h.name});if(h.mt==='brocken')for(let i=0;i<5;i++){const a=i/5*Math.PI*2;w.haz.push({k:'met',x:h.x+Math.cos(a)*18,y:h.y+Math.sin(a)*18,vx:Math.cos(a)*90,vy:Math.sin(a)*90+40,r:11,hp:1,rot:0,vr:2,pts:[1,.8,.95,.85,1,.9,.8]})}}}
@@ -311,7 +345,7 @@ function stepWorld(w,pilot=PIL){
 
 /* ---------- Bewertung ---------- */
 /* Überleben zählt nur als aktive Flugzeit: Zeit in der Randzone bringt nichts (sonst lernt der Schwarm, sich zu verstecken) */
-function fitOf(s,w){const rw=w.rw,del=s.alive?s.ore:s.ore*.5,act=Math.max(0,s.tAlive-1.2*s.edge)/w.T;
+function fitOf(s,w){const rw=w.roles&&!s.extra?rwRole(w.rw,s.g.role||0):w.rw,del=s.alive?s.ore:s.ore*.5,act=Math.max(0,s.tAlive-1.2*s.edge)/w.T;
  // Draufgänger-Bewertung: Beute zählt viel mehr als Überleben. Wer viel sammelt und trifft, darf auch früher sterben.
  return rw.surv*(act*.45+(s.alive?.15:0))+rw.ore*Math.min(3.5,del/3.5)+rw.kill*Math.min(3,s.kills/3)+(s.bd?(rw.kill+.6)*Math.min(2.5,s.bd/3):0)}
 function simulate(seed,secIdx,genomes,opt){const w=makeWorld(seed,secIdx,genomes,opt);while(!w.done)stepWorld(w);return w}
@@ -326,16 +360,24 @@ const valSeeds=[901,902,903];
 function evolve(fits){
  const pop=S.pop,N=popSize(),idx=[...pop.keys()].sort((a,b)=>fits[b]-fits[a]),out=[],kids=[];
  const rate=S.mut*(S.next.mutstorm?2:1);S.next.mutstorm=false;
- for(const e of idx.slice(0,has('elite')?2:1)){const c=cloneG(pop[e]);c.id=pop[e].id;c.par=(pop[e].par||[]).slice();c.born=pop[e].born;c.n=pop[e].n;c.fam=pop[e].fam;out.push(c);kids.push({a:e,b:null,mut:0,elite:true})}
- const tour=()=>{let b=-1;for(let k=0;k<3;k++){const i=Math.floor(Math.random()*pop.length);if(b<0||fits[i]>fits[b])b=i}return b};
- while(out.length<N){const a=tour();const c=cloneG(pop[a]);let b=null;
-  if(has('cross')){b=tour();if(b!==a){const B=pop[b];c.par.push(B.id);for(let i=0;i<WLEN;i++)if(Math.random()<.5)c.w[i]=B.w[i];for(let i=0;i<PLEN;i++)if(Math.random()<.5)c.p[i]=B.p[i];
-   for(let i=0;i<NM;i++)if(Math.random()<.5)c.m[i]=B.m[i];for(let k=0;k<3;k++)if(Math.random()<.5)c.d[k]=B.d[k]}else b=null}
-  const mut=mutateG(c,rate);out.push(c);kids.push({a,b,mut,elite:false})}
+ // Mit Rollenteilung: Sammler und Jäger werden getrennt ausgelesen. Jede Rolle hat ihre eigene Rangliste.
+ const nj=nJaeger(),groups=has('rollen')?[{r:0,n:N-nj},{r:1,n:nj}]:[{r:null,n:N}];
+ for(const G of groups){if(G.n<=0)continue;let ix=G.r==null?[...pop.keys()]:[...pop.keys()].filter(i=>(pop[i].role||0)===G.r);if(!ix.length)ix=[...pop.keys()];
+  const gi=ix.slice().sort((a,b)=>fits[b]-fits[a]),start=out.length;
+  for(const e of gi.slice(0,Math.min(G.n,has('elite')?2:1))){const c=cloneG(pop[e]);c.id=pop[e].id;c.par=(pop[e].par||[]).slice();c.born=pop[e].born;c.n=pop[e].n;c.fam=pop[e].fam;out.push(c);kids.push({a:e,b:null,mut:0,elite:true})}
+  const tour=()=>{let b=-1;for(let k=0;k<3;k++){const i=ix[Math.floor(Math.random()*ix.length)];if(b<0||fits[i]>fits[b])b=i}return b};
+  while(out.length-start<G.n){const a=tour();const c=cloneG(pop[a]);let b=null;
+   if(has('cross')){b=tour();if(b!==a){const B=pop[b];c.par.push(B.id);for(let i=0;i<WLEN;i++)if(Math.random()<.5)c.w[i]=B.w[i];for(let i=0;i<PLEN;i++)if(Math.random()<.5)c.p[i]=B.p[i];
+    for(let i=0;i<NM;i++)if(Math.random()<.5)c.m[i]=B.m[i];for(let k=0;k<3;k++)if(Math.random()<.5)c.d[k]=B.d[k]}else b=null}
+   const mut=mutateG(c,rate);out.push(c);kids.push({a,b,mut,elite:false})}
+  if(G.r!=null)for(let i=start;i<out.length;i++)out[i].role=G.r}
  const used=new Set(kids.map(k=>k.a).concat(kids.filter(k=>k.b!=null).map(k=>k.b)));
- S.lastLin={gen:S.gen,par:idx.map(i=>({name:shipName(pop[i]),f:fits[i],used:used.has(i),hue:Math.round(pop[i].m[8]*360)})),
+ S.lastLin={gen:S.gen,par:idx.map(i=>({name:shipName(pop[i]),f:fits[i],used:used.has(i),hue:Math.round(pop[i].m[8]*360),role:has('rollen')?pop[i].role||0:null})),
   kids:kids.map((k,i)=>({name:shipName(out[i]),a:shipName(pop[k.a]),b:k.b!=null?shipName(pop[k.b]):null,mut:k.mut,elite:k.elite}))};
  recordAnc(pop,fits,out);S.pop=out}
+/* Rollen neu verteilen (nach Kauf oder wenn der Spieler den Regler bewegt): Schiffe mit Waffen werden bevorzugt Jäger */
+function assignRoles(){const nj=nJaeger(),cur=S.pop.filter(g=>g.role===1).length;if(cur===nj)return;
+ const order=[...S.pop.keys()].sort((a,b)=>(S.pop[b].role===1)-(S.pop[a].role===1)||(S.pop[b].d[2]>0)-(S.pop[a].d[2]>0));order.forEach((i,k)=>S.pop[i].role=k<nj?1:0)}
 /* Ahnenarchiv: merkt sich Eltern, solange sie Vorfahren des aktuellen Schwarms sind */
 function ancRec(g,f){const o=S.anc[g.id]||{fl:0};Object.assign(o,{id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:Array.from(g.m,v=>Math.round(v*100)/100),d:g.d.slice(),f:Math.round(f*100)/100,fl:o.fl+1});S.anc[g.id]=o}
 function recordAnc(pop,fits,out){if(!S.anc)S.anc={};pop.forEach((g,i)=>ancRec(g,fits[i]));

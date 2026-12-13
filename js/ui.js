@@ -26,6 +26,7 @@ const KNOW={
  label:{t:'Daten labeln und Klassifikation',p:'Ein Klassifikator ordnet Dinge Klassen zu: Meteor, Erz oder Gegner. Er lernt aus Beispielen, die Menschen vorher beschriftet (gelabelt) haben. Falsche Etiketten lernt er mit: Garbage in, garbage out. Und er sieht nur die Merkmale, die er messen kann.',ex:'Echt: Tausende Menschen beschriften Fotos, damit Bilderkennung und selbstfahrende Autos lernen können. Auch Captchas sammeln solche Etiketten.'},
  confuse:{t:'Trefferquote und Verwechslungstabelle',p:'Die Trefferquote sagt, wie viel Prozent richtig erkannt wurden. Die Verwechslungstabelle zeigt genauer, was womit verwechselt wird. Manchmal ist ein Fehler harmlos (Kiesel für Erz gehalten), manchmal teuer (Gegner für Erz gehalten).',ex:'Echt: Bei medizinischen Tests ist es viel schlimmer, eine Krankheit zu übersehen, als einmal zu viel Alarm zu geben.'},
  drift:{t:'Datendrift',p:'Ein Modell lernt die Welt, wie sie in den Trainingsdaten aussah. Ändert sich die Welt (Eis statt Staub, neue Gegner, andere Kameras), passen die gelernten Grenzen nicht mehr, und die Trefferquote stürzt ab, ohne dass jemand etwas kaputt gemacht hat. Abhilfe: neue Daten sammeln, beschriften und nachtrainieren. Alte Daten können dabei helfen oder stören.',ex:'Echt: Seit der Corona-Pandemie kaufen Menschen anders ein. Viele Vorhersagemodelle im Handel lagen plötzlich daneben und mussten neu trainiert werden.'},
+ rollen:{t:'Arbeitsteilung und Multi-Agenten-Systeme',p:'Ein Netz, das alles gleichzeitig können soll, wird oft in allem mittelmäßig. Teilt man die Aufgabe auf, kann jede Gruppe ihr eigenes Ziel verfolgen: Sammler werden fürs Erz belohnt, Jäger für Abschüsse. Zusammen erreichen sie mehr, wenn das Verhältnis stimmt.',ex:'Echt: Lagerroboter, Drohnenschwärme und KI-Agenten in Teams, bei denen jeder eine eigene Rolle hat.'},
  finale:{t:'Der Wächter ist gefallen',p:'Du hast Regeln geschrieben, Evolution gestartet, Netze trainiert, Overfitting entlarvt, Daten sortiert und Bias erlebt. Genau das sind die Werkzeuge echter KI-Entwicklung.',ex:'Freies Spiel: Züchte den stärksten Schwarm.'}};
 function unlock(k){if(S.know[k])return;S.know[k]=1;toast('Datenbank: '+KNOW[k].t);logb('Neuer Datenbank-Eintrag: '+KNOW[k].t)}
 
@@ -72,7 +73,7 @@ const PERKS=[
  {id:'thrust',n:'Turbo-Düsen',d:'+8 % Schub für alle Schiffe, dauerhaft.',r:0,ap:()=>S.perk.thrust++},
  {id:'range',n:'Linsen-Upgrade',d:'+10 % Sensorreichweite, dauerhaft.',r:0,ap:()=>S.perk.range++},
  {id:'magnet',n:'Magnetspule',d:'Größerer Sammelradius für Erz, dauerhaft.',r:0,ap:()=>S.perk.magnet++},
- {id:'ore',n:'Treibender Erzbrocken',d:'Sofort Erz.',r:0,val:()=>20+S.stats.runs*4,ap:p=>{S.ore+=p.v}},
+ {id:'ore',n:'Treibender Erzbrocken',d:'Sofort Erz.',r:0,val:()=>10+S.stats.runs*2,ap:p=>{S.ore+=p.v}},
  {id:'regen',n:'Schildkondensator',d:'Schilde laden 12 % schneller.',r:1,req:()=>has('schild'),ap:()=>S.perk.regen++},
  {id:'fire',n:'Kühlsystem',d:'Waffen feuern 10 % schneller.',r:1,req:()=>has('laser'),ap:()=>S.perk.fire++},
  {id:'double',n:'Erz-Sonar',d:'Nächster Einsatz bringt doppelt so viel Erz.',r:1,ap:()=>{S.next.double=true}},
@@ -108,25 +109,31 @@ function buy(k){const c=costOf(k);if(S.ore<c||has(k)||!canReq(k))return;S.ore-=c
  if(k==='holo')say('Holodeck online! Hier trainieren wir in Simulationen. Kostet nur ein wenig Energie-Erz und niemand geht kaputt.');
  if(k==='reward'){unlock('reward');say('Mit dem Belohnungsregler bestimmst du, was „gut“ bedeutet. Wähle weise. Die Evolution nimmt dich beim Wort.')}
  if(k==='val'){say('Testwellen aktiv. Nach jedem Training prüfe ich den Champion an Wellen, die er nie gesehen hat.')}
+ if(k==='rollen'){if(S.roleJ==null)S.roleJ=1/3;assignRoles();unlock('rollen');say('Rollenteilung! Ein Drittel des Schwarms sind jetzt Jäger: Sie werden für Abschüsse belohnt. Der Rest sammelt Erz. Jede Rolle hat ihre eigene Auslese. Das Verhältnis stellst du hier im Labor ein.',1)}
  if(k==='rund')say('Rundumsicht! Jetzt kann die Evolution den Sichtwinkel bis 360° aufziehen. Ob sie es tut, hängt davon ab, ob es sich lohnt.');
  if(PARTS.includes(k)){unlockPartMsg(k);seedPart(k);if(k==='laser')S.rules.fire=1;if(!has('brut'))S.pop.forEach(g=>{if(k==='laser')g.d[2]=1})}
  save();hud();checkMis();rerender()}
 function buyTier(k){const T=TIERS[k],c=costOf(k);if(S.lv[k]>=T.max||S.ore<c||!canReq(k))return;S.ore-=c;S.lv[k]++;logb(T.name+' Stufe '+S.lv[k]);
- if(k==='pop'){ensurePop();say('Die Brutkammer baut '+(POPS[S.lv.pop]-POPS[S.lv.pop-1])+' neue Schiffe nach dem Vorbild der Besten. Mehr Schiffe, mehr Vielfalt.')}
+ if(k==='pop'){ensurePop();if(has('rollen'))assignRoles();say('Die Brutkammer baut '+(POPS[S.lv.pop]-POPS[S.lv.pop-1])+' neue Schiffe nach dem Vorbild der Besten. Mehr Schiffe, mehr Vielfalt.')}
  if(k==='sens'||k==='neur')say(k==='sens'?'Mehr Sensorstrahlen: mehr Merkmale, mit denen das Netz arbeiten kann. Die alten Gewichte bleiben, die neuen beginnen bei null.':'Mehr Neuronen: mehr Kapazität. Das Netz kann jetzt kompliziertere Zusammenhänge lernen.');
  save();hud();checkMis();rerender()}
 function itemHTML(k){const it=SHOP[k],own=has(k),c=costOf(k),ok=canReq(k);
- return`<div class="it ${own?'own':''}"><div class="t"><span>${esc(it.name)}</span><span class="${own?'green':'gold'}">${own?'✓':c+' ◆'}</span></div><div class="d">${esc(it.desc)}</div>${partUse(k)}
+ return`<div class="it ${own?'own':''}"><div class="t"><span>${esc(it.name)}</span><span class="${own?'green':'gold'}">${own?'✓':c+' ◆'}</span></div><div class="d">${esc(it.desc)}</div>${partUse(k)}${own&&MODUP[k]?modHTML(k):''}
  ${own?'':`<button class="sm" data-buy="${k}" ${S.ore<c||!ok?'disabled':''}>${ok?'Kaufen':'Benötigt '+esc((SHOP[it.req]||{}).name)}</button>`}</div>`}
 function tierHTML(k){const T=TIERS[k],lv=S.lv[k],mx=lv>=T.max,c=costOf(k),ok=canReq(k);
  return`<div class="it ${mx?'own':''}"><div class="t"><span>${esc(T.name)}</span><span class="${mx?'green':'gold'}">${mx?'max':c+' ◆'}</span></div><div class="d">Jetzt: <b>${T.vals[lv]}${T.unit}</b>${mx?'':' → '+T.vals[lv+1]+T.unit}</div>
  <div class="bar"><i style="width:${lv/T.max*100}%"></i></div>${mx?'':`<button class="sm" data-tier="${k}" ${S.ore<c||!ok?'disabled':''}>${ok?'Ausbauen':'Benötigt '+esc((SHOP[T.req]||{}).name)}</button>`}</div>`}
+function modHTML(k){const L=ML(k),mx=L>=MODMAX,c=mx?0:modCost(k);
+ return`<div class="modup"><div class="row" style="gap:4px;font-size:12px"><span class="mute">Ausbau</span>${[0,1,2].map(i=>`<span class="pip ${i<L?'on':''}" title="${esc(MODUP[k][i])}"></span>`).join('')}${L?`<span class="mute" style="font-size:11.5px">${esc(MODUP[k].slice(0,L).join(' · '))}</span>`:''}</div>
+ ${mx?'<div class="green" style="font-size:12px">voll ausgebaut</div>':`<button class="sm" data-up="${k}" ${S.ore<c?'disabled':''}>Stufe ${L+1}: ${esc(MODUP[k][L])} · ${c} ◆</button>`}</div>`}
+function buyMod(k){const L=ML(k),c=modCost(k);if(!has(k)||L>=MODMAX||S.ore<c)return;S.ore-=c;if(!S.mod)S.mod={};S.mod[k]=L+1;logb(SHOP[k].name+' ausgebaut: Stufe '+(L+1));
+ sayOnce('mod1','Ausgebaut! Das gilt für jedes Schiff, das dieses Bauteil trägt. Je besser ein Bauteil ist, desto eher lohnt es sich für die Evolution, es einzubauen.');save();hud();rerender()}
 function partUse(k){const L=[DRIVES,DEFS,WPNS],idx=L.findIndex(l=>l.some(o=>o.id===k));if(idx<0||!has(k)||!S.pop.length)return'';const oi=L[idx].findIndex(o=>o.id===k);
  const n=S.pop.filter(g=>g.d[idx]===oi).length;return`<div class="use">Im Schwarm: ${n} von ${S.pop.length} Schiffen</div>`}
-function bindBuy(root){root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy));root.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>buyTier(b.dataset.tier))}
+function bindBuy(root){root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy));root.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>buyMod(b.dataset.up));root.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>buyTier(b.dataset.tier))}
 
 /* ---------- Szenenwechsel ---------- */
-function go(s){SCN=s;HIT=[];HOVER=null;cv.style.cursor='';LAY.innerHTML='';$('#hud').style.display='';
+function go(s){$('#game').classList.remove('running','inroom');if(s.startsWith('room:'))$('#game').classList.add('inroom');SCN=s;HIT=[];HOVER=null;cv.style.cursor='';LAY.innerHTML='';$('#hud').style.display='';
  if(s==='hub')hubUI();else if(s.startsWith('room:'))roomUI(s.slice(5));else if(s.startsWith('mini:'))MINI[s.slice(5)].open();}
 function rerender(){if(SCN.startsWith('room:'))roomUI(SCN.slice(5));else if(SCN==='hub')hubUI()}
 window.onResized=()=>{};
@@ -150,7 +157,7 @@ function ensureMine(){if(!S.mine){S.mine=newGenome(Math.random,true);S.mine.fam=
 function startRun(opt={}){ensurePop();const holo=!!opt.holo,pil=!holo&&S.pilotOn;
  const seed=holo?101:Math.floor(Math.random()*1e9);
  RUN=makeWorld(seed,S.sector,S.pop,{render:true,mode:holo?'holo':'real',pilot:pil,mine:pil&&has('brut')?ensureMine():null});RUN.me=RUN.ships.find(s=>s.mine)||null;PIL.auto=1;PIL.fire=0;RUN.holo=holo;RUN.shields=holo?0:(S.next.shields||1);if(!holo)S.next.shields=0;
- RSEL=RUN.me||RUN.ships[0];SPEED=1;RACC=0;SCN='run';HIT=[];
+ RSEL=RUN.me||RUN.ships[0];SPEED=1;RACC=0;SCN='run';HIT=[];$('#game').classList.add('running');
  LAY.innerHTML=`<div class="runhud"><button class="sm" data-sp="1">1×</button><button class="sm" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">⏭ Ende</button>
  ${holo?'<button id="back">Zurück ins Labor</button>':`<button class="cy" id="nsBtn">🛡 Notschild (<span id="nsN">${RUN.shields}</span>)</button>`}</div>`;
  LAY.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{SPEED=+b.dataset.sp;markSp()});markSp();
@@ -174,17 +181,20 @@ window.addEventListener('pointerup',()=>{PDOWN=null});cv.addEventListener('point
 function pilotCtl(s){const k=KEYS;let ox=(k.arrowright||k.d?1:0)-(k.arrowleft||k.a?1:0),oy=(k.arrowdown||k.s?1:0)-(k.arrowup||k.w?1:0);
  if(!ox&&!oy&&PDOWN){ox=clamp((PDOWN.x-s.x)/45,-1,1);oy=clamp((PDOWN.y-s.y)/45,-1,1)}PIL.ox=ox;PIL.oy=oy}
 const panelW=()=>CW>=900?Math.min(270,Math.max(220,CW*.2)):0;
-function runFrame(dt){const w=RUN,pw=panelW();fitView(54,10,pw);
+const KOBIBAND=88; // unten frei für KOBI und die Knöpfe, damit nichts das Spielfeld verdeckt
+function runFrame(dt){const w=RUN,pw=panelW();fitView(54,KOBIBAND,pw);
  if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);RACC-=DT;n++}}
+ if(!w.holo&&!S.seen.kaper&&w.haz.some(h=>h.k==='sh')&&w.sec.id==='guertel'){S.seen.kaper=1;say('Kaperschiffe! Sie schießen auf unsere Schiffe. Ausweichen oder abschießen: Sie tragen 3 Kristalle.',1)}
+ if(!w.holo&&!S.seen.esc&&w.haz.some(h=>h.esc&&h.y>40)){S.seen.esc=1;say('Siehst du den Ring aus kleinen Meteoriten? Da steckt Erz drin. Nur wer genau fliegt, kommt heran.')}
  for(const ev of w.ev){if(ev.k==='die'&&!w.holo){if(!S.seen.die1){S.seen.die1=1;say(S.brain==='regel'?'Autsch. Unsere Regeln kannten diese Situation nicht.':'Ein Schiff verloren. Seine Baupläne gehen nicht weiter. So funktioniert Auslese.')}}
   if(ev.k==='die'&&ev.s.mine&&!w.holo)say(w.ships.some(s=>s.alive)?'Dein Schiff ist getroffen! Die anderen fliegen weiter. Klick eins an und schau zu.':'Dein Schiff ist getroffen!',1);
   if(!w.holo){if(ev.k==='boss')say(ev.n==='Wächter'?'Da ist er: der Wächter! Alle Waffen auf ihn!':'Endboss: '+ev.n+'! Haltet durch!',1);if(ev.k==='mini')say('Achtung, Miniboss: '+ev.n+'!');if(ev.k==='bossdown')say(ev.n.toUpperCase()+' IST BESIEGT!',1);if(ev.k==='minidown')say(ev.n+' zerstört! Sammelt die Trümmer ein.')}}w.ev.length=0;
  if(RSEL&&!RSEL.alive){let b=null;for(const s of w.ships)if(s.alive&&(!b||s.ore+s.kills>b.ore+b.kills))b=s;RSEL=b}
- drawWorld(w,tNow,RSEL,w.holo);if(pw&&RSEL)drawRunPanel(w,RSEL,CW-pw-6,58,pw,CH-58-70);
+ drawWorld(w,tNow,RSEL,w.holo);if(pw&&RSEL)drawRunPanel(w,RSEL,CW-pw-6,58,pw,CH-58-KOBIBAND);
  // Kopfzeile im Feld
  const v=VIEW,alive=w.ships.filter(s=>s.alive).length,cr=w.ships.reduce((a,s)=>a+(s.alive?s.ore:0),0);
  cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(v.ox,v.oy,W*v.sc,4);cx.fillStyle=w.holo?'#3fe0cf':'#e8743f';cx.fillRect(v.ox,v.oy,W*v.sc*Math.min(1,w.t/w.T),4);
- cx.font='600 14px "IBM Plex Sans",sans-serif';cx.fillStyle='#f3ecf7';cx.fillText(`${w.holo?'HOLODECK · Trainingswelle 1':w.sec.name+' · Stufe '+w.heat}   ·   Schiffe ${alive}/${w.ships.length}   ·   Kristalle an Bord ${cr}   ·   ${Math.max(0,Math.ceil(w.T-w.t))} s`,v.ox+10,v.oy+22);
+ cx.font='600 14px "IBM Plex Sans",sans-serif';cx.fillStyle='#f3ecf7';cx.fillText(`${w.holo?'HOLODECK · Trainingswelle 1':w.sec.name+' · Gefahrenstufe '+w.heat}   ·   Schiffe ${alive}/${w.ships.length}   ·   Kristalle an Bord ${cr}   ·   ${Math.max(0,Math.ceil(w.T-w.t))} s`,v.ox+10,v.oy+22);
  if(RSEL&&RSEL.alive){cx.fillStyle='#f2c14e';cx.font='600 13px "IBM Plex Sans",sans-serif';cx.fillText((RSEL.mine?'Du: ':'Kamera: ')+shipName(RSEL.g)+' · '+RSEL.ore+' Kristalle',v.ox+10,v.oy+42)}
  if(w.done&&!w.ended){w.ended=true;setTimeout(()=>w.holo?holoWatchEnd():endRun(),500)}}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
@@ -194,8 +204,11 @@ function holoWatchEnd(){RUN=null;go('room:lab')}
 
 function endRun(){KQ.length=0;const w=RUN,ns=w.ships.length,sw=w.ships.filter(s=>!s.extra),fits=sw.map(s=>fitOf(s,w)),surv=w.ships.filter(s=>s.alive),me=w.me;
  const cr=surv.reduce((a,s)=>a+s.ore,0)+Math.floor(w.ships.filter(s=>!s.alive).reduce((a,s)=>a+s.ore,0)*.5),kills=w.kills;
- let ore=Math.round((cr*2+surv.length*2)*w.sec.mult*(w.brain==='regel'&&S.cls?CLS[S.cls].rule:1)*(has('raff')?1.5:1)*(S.next.double?2:1))+(w.bossDone?(w.sec.id==='zone'?200:120):0)+(w.miniDone?40:0);
- S.next.double=false;S.ore+=ore;S.stats.runs++;if(!S.heat)S.heat={};const hid=w.sec.id,h0=S.heat[hid]||0;S.heatN=S.heatN||{};S.heatN[hid]=(S.heatN[hid]||0)+1;S.heat[hid]=Math.min(has('brut')?8:2,h0+(S.heatN[hid]%2===0||!has('brut')?1:0)) /* mit Schwarm nur jeden 2. Einsatz schwerer */;S.stats.oreTotal+=ore;S.lastFit=fits;
+ let ore=Math.round((cr*1.6+surv.length)*w.sec.mult*w.hk.ore*(w.brain==='regel'&&S.cls?CLS[S.cls].rule:1)*(has('raff')?1.5:1)*(S.next.double?2:1))+(w.bossDone?(w.sec.id==='zone'?200:120):0)+(w.miniDone?40:0);
+ S.next.double=false;S.ore+=ore;S.stats.runs++;S.stats.oreTotal+=ore;S.lastFit=fits;
+ // Gefahrenstufe: Wer die Hälfte zurückbringt, schaltet die nächste Stufe frei. Mit „automatisch steigern“ geht es gleich dort weiter.
+ if(!S.heat)S.heat={};if(!S.heatMax)S.heatMax={};const hid=w.sec.id,h0=w.heat,hm0=Math.max(S.heatMax[hid]||0,S.heat[hid]||0),cap=has('brut')?HEATMAX:HEATPRE,okRun=surv.length/ns>=.5;
+ const hm=okRun&&h0>=hm0?Math.min(cap,hm0+1):hm0;S.heatMax[hid]=hm;if(S.autoHeat!==false)S.heat[hid]=okRun?Math.min(hm,h0+1):surv.length===0?Math.max(0,h0-1):h0;
  const bi=fits.indexOf(Math.max(...fits)),champ=sw[bi],edge=w.ships.reduce((a,s)=>a+s.edge/w.T,0)/ns;
  S.last={surv:surv.length,n:ns,ore,sec:S.sector,brain:w.brain,boss:w.bossDone,cr,rb:Math.max(0,...w.ships.filter(s=>s.alive&&!s.mine).map(s=>s.ore))};
  if(w.rec&&w.rec.length){REC=REC.concat(w.rec).slice(-2000);saveRec()}
@@ -204,8 +217,9 @@ function endRun(){KQ.length=0;const w=RUN,ns=w.ships.length,sw=w.ships.filter(s=
  const notes=[];
  if(!has('brut')&&S.mis<=3){const lost=w.ships.filter(s=>!s.alive&&s.br==='regel');if(lost.length)notes.push(lost.map(s=>shipName(s.g)).join(' und ')+(lost.length>1?' wurden':' wurde')+' zerstört. Regelschiffe tun nur, was ihre Regeln sagen. Tipp: Klick im Einsatz ein Regelschiff an und schau rechts, welche Regel gerade greift. Im Labor kannst du einstellen, dass es früher und kräftiger ausweicht.')}
  if(me)notes.push((me.alive?`Du hast ${me.ore} Kristalle sicher zurückgebracht.`:`Dein Schiff wurde getroffen, mit ${me.ore} Kristallen an Bord. ${me.ore?'Die Hälfte davon ist verloren.':''}`)+(has('kern')&&w.rec?` Der Lernkern hat ${w.rec.length} neue Flugbeispiele aufgezeichnet (insgesamt ${REC.length}).`:''));
- if(h0<8&&S.heat[hid]>h0&&[2,4,6,8].includes(S.heat[hid]))notes.push(`Der Sektor verändert sich: Gefahrenstufe ${S.heat[hid]}. Mehr Meteoriten, und immer mehr kommen schräg oder von der Seite.`);
- if(!has('brut')&&w.ships.some(s=>s.br==='regel')&&(S.heat[hid]||0)>=3&&surv.length/ns<.67)notes.push('Deine Regelschiffe kommen nicht mehr hinterher. Das liegt nicht nur an den Reglern: Die Schiffe schauen nur nach vorn und sehen Meteoriten von der Seite zu spät. Für jede neue Gefahr bräuchte es eine neue Regel.');
+ if(hm>hm0)notes.push(`Gefahrenstufe ${hm} freigeschaltet. `+(hm===2?'Ab jetzt tauchen Kaperschiffe auf, die auf deine Schiffe schießen.':hm===3?'Das Erz fliegt jetzt oft in einem Ring aus kleinen Meteoriten. Wer es holen will, muss genau fliegen.':hm===4?'Jetzt kommen auch Jagddrohnen.':hm>=cap&&!has('brut')?'Höher geht es erst mit einem Schwarm, der selbst lernt.':`Mehr und schnellere Meteoriten, mehr Gegner. Dafür gibt es +${Math.round((heatK(hm).ore-1)*100)} % Erz.`));
+ else if(!okRun&&S.autoHeat!==false&&surv.length===0&&h0>0)notes.push(`Totalverlust: Die Gefahrenstufe sinkt auf ${S.heat[hid]}.`);
+ if(!has('brut')&&w.ships.some(s=>s.br==='regel')&&h0>=2&&surv.length/ns<.67)notes.push('Deine Regelschiffe kommen nicht mehr hinterher. Das liegt nicht nur an den Reglern: Die Schiffe schauen nur nach vorn und sehen Meteoriten von der Seite zu spät. Für jede neue Gefahr bräuchte es eine neue Regel. Auf der Brücke kannst du die Gefahrenstufe wieder senken.');
  if(w.brain!=='plan'&&edge>.25)notes.push(`Die Schiffe haben ${pct(edge)} der Zeit am Rand verbracht. Dort gibt es kein Erz und keine Punkte. Wer sich versteckt, wird von der Evolution aussortiert.`);
  if(has('brut')&&w.brain!=='regel'&&S.pop.length>=8&&!S.flag.famNote){const fams=new Set(S.pop.map(g=>g.fam)).size;if(fams<=2&&(S.flag.famNote=1))notes.push('Fast der ganze Schwarm stammt von '+(fams===1?'einer einzigen Familie':'zwei Familien')+' ab. Wenig Vielfalt heißt: Neue Ideen entstehen nur noch durch Mutation. Mehr Mutation im Labor bringt frischen Wind.')}
  if(w.sec.id==='sturm'&&has('scan')&&!S.flag.drift&&!S.flag.driftNote){S.flag.driftNote=1;notes.push('Der Scanner hat im Seitensturm versagt: Kein einziger Erzbrocken wurde erkannt. Im Eis sieht alles anders aus als im Trümmergürtel, wo er trainiert wurde. Im Labor beim Scanner-Training kannst du ihn nachtrainieren.')}
@@ -213,7 +227,7 @@ function endRun(){KQ.length=0;const w=RUN,ns=w.ships.length,sw=w.ships.filter(s=
  if(w.brain==='plan'&&S.flag.planTrain>=.85){S.flag.planReal=surv.length/ns;notes.push(`Im Holodeck schaffte der Flugplan ${pct(S.flag.planTrain)}. Hier draußen kamen nur ${pct(surv.length/ns)} zurück. Er hatte eine einzige Welle auswendig gelernt. Das ist Overfitting.`)}
  if(has('reward')&&S.rw.ore===0&&S.rw.kill===0&&w.brain==='netz'){S.flag.hackN=(S.flag.hackN||0)+1;if(S.flag.hackN>=3&&cr/Math.max(1,surv.length)<2){S.flag.hack=1;notes.push('Der Schwarm überlebt prima, sammelt aber kaum Erz. Wir haben nur Überleben belohnt, also wurde nur Überleben gelernt. Reward Hacking!')}}
  if(S.sector===2&&w.brain==='netz'&&!S.know.bias){const avgS=S.pop.reduce((a,g)=>a+body(g).spread,0)/S.pop.length;if(avgS<Math.PI*1.1){unlock('bias');notes.push('Die meisten Treffer kamen von der Seite. Unsere Sensoren schauen nur nach vorn, weil das Training nur Meteoriten von oben kannte. Das ist Bias in den Trainingsdaten. Rundumsicht im Labor könnte helfen.')}}
- let co=null;if(w.sec.drone||w.sec.shoot){co=coevolve(w);if(co.dr>0||co.sh>0){unlock('coevo');notes.push('Die Gegner haben dazugelernt: '+(co.dr!=null?'Drohnen '+(co.dr>=0?'+':'')+co.dr+' % ':'')+(co.sh!=null?'Schützen '+(co.sh>=0?'+':'')+co.sh+' %':'')+'. Wer viel trifft, vermehrt sich. Co-Evolution!')}}
+ let co=null;if(w.sec.drone||w.sec.shoot||w.heat>=2){co=coevolve(w);if(co.dr>0||co.sh>0){unlock('coevo');notes.push('Die Gegner haben dazugelernt: '+(co.dr!=null?'Drohnen '+(co.dr>=0?'+':'')+co.dr+' % ':'')+(co.sh!=null?'Schützen '+(co.sh>=0?'+':'')+co.sh+' %':'')+'. Wer viel trifft, vermehrt sich. Co-Evolution!')}}
  const deadS=w.ships.filter(s=>!s.alive),causes={};deadS.forEach(s=>{const c=s.cause||'met';causes[c]=(causes[c]||0)+1});
  const evo=has('brut')&&w.brain!=='regel';let traits=[];
  if(evo&&surv.length&&deadS.length&&!me){const T=[['kleiner','größer',0],['schwächer motorisiert','schubstärker',1],['träger','wendiger',2],['kurzsichtiger','weitsichtiger',6],['mit engerem Blick','mit breiterem Blick',7]];
@@ -341,7 +355,7 @@ function hangarBind(){fleetBind();const m=$('#mutR');if(m)m.oninput=()=>{S.mut=+
 function renderInspect(){const el=$('#insp');if(!el)return;const g=S.pop[HSEL];if(!g){el.innerHTML='';return}const b=body(g);
  const bars=[['Größe',g.m[0]],['Schub',g.m[1]],['Wendigkeit',g.m[2]],['Spannweite',g.m[3]],['Sichtweite',g.m[6]],['Sichtwinkel',g.m[7]]];
  el.innerHTML=`<h3>Schiff ${esc(shipName(g))}</h3><div class="row" style="gap:14px;align-items:flex-start"><canvas id="ishp" width="120" height="120" style="width:90px;height:90px"></canvas>
- <div style="flex:1;font-size:13.5px">Antrieb: <b>${DRIVES[b.drive].name}</b><br>Abwehr: <b>${DEFS[b.def].name}</b><br>Waffe: <b>${WPNS[b.wpn].name}</b><br>Treffer: <b>${b.hp}</b> · Sicht: <b>${Math.round(b.range)}</b> m, <b>${Math.round(b.spread*57.3)}°</b><br><span class="mute">Familie ${esc(g.fam)}, geboren in Generation ${g.born}</span>${has('brut')?'<br><button class="sm" id="treeBtn" style="margin-top:6px">Stammbaum ansehen</button>':''}</div></div>
+ <div style="flex:1;font-size:13.5px">Antrieb: <b>${DRIVES[b.drive].name}</b><br>Abwehr: <b>${DEFS[b.def].name}</b><br>Waffe: <b>${WPNS[b.wpn].name}</b><br>Treffer: <b>${b.hp}</b> · Sicht: <b>${Math.round(b.range)}</b> m, <b>${Math.round(b.spread*57.3)}°</b><br>${has('rollen')?`Rolle: <b class="${g.role?'coral':'cyan'}">${ROLES[g.role||0]}</b><br>`:''}<span class="mute">Familie ${esc(g.fam)}, geboren in Generation ${g.born}</span>${has('brut')?'<br><button class="sm" id="treeBtn" style="margin-top:6px">Stammbaum ansehen</button>':''}</div></div>
  ${bars.map(([n,v])=>`<div class="sl" style="grid-template-columns:7em 1fr"><span>${n}</span><div class="bar"><i style="width:${v*100}%;background:hsl(${b.hue},70%,60%)"></i></div></div>`).join('')}
  ${(S.brain==='netz'&&has('brut'))||g.br==='netz'?'<div class="netbox"><div class="mute" style="font-size:12px;margin-top:6px">Gehirn: Sensoren (G = Gefahr, E = Erz) → Neuronen → Steuerung</div><canvas id="inet" width="420" height="200"></canvas></div>':''}`;
  drawShipOn($('#ishp').getContext('2d'),g,b,60,64,2.6);const n=$('#inet');if(n)drawNetTo(n,g);const tb=$('#treeBtn');if(tb)tb.onclick=()=>openTree(recOf(g))}
@@ -376,6 +390,9 @@ function labHTML(){
    ${has('laser')?`<label class="row" style="font-size:13.5px"><input type="checkbox" id="r_f" ${rl.fire?'checked':''}> Feuern, wenn ein Ziel direkt über mir ist</label>`:''}
    <div class="mute" style="font-size:12.5px;margin-top:6px">Prozent der Sensorreichweite. ${pre?'Jedes Schiff hat sein eigenes Regelwerk.':'Die Regeln gelten für alle Schiffe gleich.'} Teste sie mit einem Einsatz.</div></div>`+(pre?`<div class="pane"><h3>Lernkern</h3><div class="items">${itemHTML('kern')}</div>${has('kern')?`<p style="margin:8px 0">Flugdaten: <b>${REC.length}</b> Beispiele aus deinen Einsätzen.${REC.length<150?' <span class="mute">Flieg noch etwas selbst, damit das Netz genug Beispiele hat.</span>':''}</p><button class="go" id="kernTrain" ${REC.length<150?'disabled':''}>Netz mit deinen Flugdaten trainieren</button>`:''}</div>`:bp)
   else c=bp+`<div class="pane"><h3>Gehirngröße</h3><div class="items">${tierHTML('sens')}${tierHTML('neur')}${itemHTML('rund')}</div></div>`;
+  if(!pre&&S.brain!=='regel'){const N=popSize(),nj=nJaeger();c+=`<div class="pane"><h3>Rollen</h3><div class="items">${itemHTML('rollen')}</div>${has('rollen')?`
+   <div class="sl"><label for="w_j">Jäger im Schwarm</label><input type="range" id="w_j" min="0" max="1" step="${(1/N).toFixed(3)}" value="${nj/N}"><output>${nj} / ${N}</output></div>
+   <div class="mute" style="font-size:12.5px">Sammler: Erz zählt 1,6-fach, Abschüsse wenig. Jäger: Abschüsse zählen fast doppelt, Erz kaum. Jede Rolle wird nur mit ihresgleichen verglichen und gekreuzt. Jäger ohne Waffe werden schnell aussortiert.</div>`:''}</div>`}
   if(!pre)c+=`<div class="pane"><h3>Belohnung (Fitness)</h3><div class="items">${itemHTML('reward')}</div>${has('reward')?`
    <div class="sl"><label for="w_s">Überleben</label><input type="range" id="w_s" min="0" max="2" step=".1" value="${S.rw.surv}"><output>${S.rw.surv.toFixed(1)}</output></div>
    <div class="sl"><label for="w_o">Erz sammeln</label><input type="range" id="w_o" min="0" max="2" step=".1" value="${S.rw.ore}"><output>${S.rw.ore.toFixed(1)}</output></div>
@@ -402,6 +419,7 @@ function labBind(){LAY.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{L
  const sl=(id,set)=>{const e=$('#'+id);if(e)e.oninput=()=>{set(+e.value);e.nextElementSibling.textContent=id.startsWith('w_')?(+e.value).toFixed(1):pct(+e.value);save()}};
  sl('r_d',v=>{RL().dodge=v;S.flag.ruleEdit=1});sl('r_s',v=>{RL().str=v;S.flag.ruleEdit=1});sl('r_o',v=>{RL().ore=v;S.flag.ruleEdit=1});sl('r_h',v=>{RL().home=v;S.flag.ruleEdit=1});
  LAY.querySelectorAll('[data-lrs]').forEach(b=>b.onclick=()=>{LRS=+b.dataset.lrs;rerender()});const kt=$('#kernTrain');if(kt)kt.onclick=()=>go('mini:pilot');
+ {const j=$('#w_j');if(j)j.oninput=()=>{S.roleJ=+j.value;assignRoles();j.nextElementSibling.textContent=nJaeger()+' / '+popSize();save()}}
  sl('w_s',v=>S.rw.surv=v);sl('w_o',v=>{S.rw.ore=v;S.flag.hackN=0});sl('w_k',v=>{S.rw.kill=v;S.flag.hackN=0});
  const f=$('#r_f');if(f)f.onchange=()=>{RL().fire=f.checked?1:0;save()};
  LAY.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>holoTrain(+b.dataset.tr));
@@ -433,10 +451,16 @@ function bridgeHTML(){const c=S.cls?CLS[S.cls]:null;
  return`<div style="display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:10px" class="split"><div></div><div style="display:grid;gap:10px;align-content:start">
  <div class="pane"><h3>Sternkarte</h3><div class="items">${SECTORS.map((s,i)=>{const own=i===0||has('sec'+i),cur=S.sector===i,cost=Math.round(s.cost);
   return`<div class="it ${cur?'own':''}"><div class="t"><span>${s.name}</span><span class="gold">Erz ×${String(s.mult).replace('.',',')}</span></div><div class="d">${s.desc}</div>
-  ${cur?'<span class="green" style="font-size:13px">✓ Ziel gewählt</span>':own?`<button class="sm" data-sec="${i}">Als Ziel wählen</button>`:`<button class="sm" data-unl="${i}" ${S.ore<cost?'disabled':''}>Freischalten · ${cost} ◆</button>`}</div>`}).join('')}</div></div>
+  ${own?heatHTML(s.id):''}
+  ${cur?'<span class="green" style="font-size:13px">✓ Ziel gewählt</span>':own?`<button class="sm" data-sec="${i}">Als Ziel wählen</button>`:`<button class="sm" data-unl="${i}" ${S.ore<cost?'disabled':''}>Freischalten · ${cost} ◆</button>`}</div>`}).join('')}</div>
+ <label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="autoHeat" ${S.autoHeat!==false?'checked':''}> Gefahrenstufe nach jedem guten Einsatz automatisch steigern</label>
+ <div class="mute" style="font-size:12.5px">Bringt der Schwarm mindestens die Hälfte zurück, wird die nächste Stufe frei. Höhere Stufen: mehr und schnellere Meteoriten, Kaperschiffe, Drohnen, bewachtes Erz. Dafür mehr Erz pro Kristall.</div></div>
  ${c?`<div class="pane"><h3>Kommando</h3><b>${c.name}</b> <span class="mute">· ${c.tag}</span><div class="mute" style="font-size:13px">${c.desc}</div></div>`:''}
  <div class="pane"><h3>Bisher</h3><div class="stat"><div><b>${S.stats.runs}</b><span>Einsätze</span></div><div><b>${S.gen}</b><span>Generationen</span></div><div><b>${pct(S.stats.best)}</b><span>Beste Überlebensrate</span></div><div><b>${S.stats.oreTotal}</b><span>Erz gesamt</span></div></div></div></div></div>`}
-function bridgeBind(){LAY.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{S.sector=+b.dataset.sec;save();rerender()});
+function heatHTML(id){const h=(S.heat&&S.heat[id])||0,hm=Math.max((S.heatMax&&S.heatMax[id])||0,h),b=Math.round((heatK(h).ore-1)*100);
+ return`<div class="row" style="gap:6px;font-size:13px"><span>Gefahrenstufe</span><button class="sm" data-heat="${id}:-1" ${h<=0?'disabled':''} aria-label="Stufe senken">−</button><b class="gold" style="min-width:1.6em;text-align:center">${h}</b><button class="sm" data-heat="${id}:1" ${h>=hm?'disabled':''} aria-label="Stufe erhöhen">+</button><span class="mute">frei bis ${hm} · Erz +${b} %</span></div>`}
+function bridgeBind(){const ah=$('#autoHeat');if(ah)ah.onchange=()=>{S.autoHeat=ah.checked;save()};
+ LAY.querySelectorAll('[data-heat]').forEach(b=>b.onclick=()=>{const[id,d]=b.dataset.heat.split(':');if(!S.heatMax)S.heatMax={};const hm=Math.max(S.heatMax[id]||0,S.heat[id]||0);S.heat[id]=clamp((S.heat[id]||0)+ +d,0,hm);save();rerender()});LAY.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{S.sector=+b.dataset.sec;save();rerender()});
  LAY.querySelectorAll('[data-unl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.unl,c=SECTORS[i].cost;if(S.ore<c)return;S.ore-=c;S.own['sec'+i]=1;S.sector=i;logb('Sektor freigeschaltet: '+SECTORS[i].name);
   say(['','Drohnennest freigeschaltet. Die Drohnen jagen das nächste Schiff. Und sie haben ihre eigene Evolution.','Seitensturm freigeschaltet. Gefahr von der Seite! Ob unsere Sensoren das sehen?','Wächter-Zone freigeschaltet. Schützenschiffe, und am Ende … er.'][i],1);save();hud();rerender()})}
 
