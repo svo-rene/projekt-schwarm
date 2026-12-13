@@ -360,7 +360,7 @@ var KMR={q:.9,f:1.15,min:7};
   p.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{N.heat=+b.dataset.h;N.test=null;restart();side()});
   on('nsp',()=>{N.speed=N.speed===1?3:1;side()});on('nnew',()=>{N.seed=Math.floor(Math.random()*1e6);N.best=null;restart();side()});
   p.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{N.mm=+b.dataset.mm;side()});
-  on('ntest',runTest);on('nadopt',adopt);bindDials();drawMap()}
+  on('ntest',runTest);on('nadopt',adopt);bindDials();drawMap();if(S.seen.nw0)sayOnce('nwmap','Ganz unten im Feld ist die Entscheidungskarte. Jeder Pfeil zeigt, wohin das ganze Netz das Schiff lenkt, wenn genau dort ein Meteor fällt. Grün ist gut, rot fliegt hinein. Zieh an einem Regler und schau, wie sich die Pfeile drehen.')}
  /* Entscheidungskarte: Für jede Stelle rechnen wir aus, was die Strahlen melden würden, und lassen das ganze Netz entscheiden.
     Gleiche Formel wie im Spiel: Ein Meteor zählt nur, wenn er auf Kollisionskurs ist. */
  const MI=new Float32Array(NIN),MO=new Float32Array(NOUT);

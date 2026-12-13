@@ -405,7 +405,7 @@ function drawRunPanel(w,s,x,y,pw,ph){if(!s)return;const b=s.b,br=s.br||w.brain,i
   if(sym)cx.fillRect(vv>0?bx+bw/2:bx+bw/2+bw/2*vv,yy-5,Math.abs(vv)*bw/2,10);else cx.fillRect(bx,yy-5,bw*(vv>0?1:0),10);
   if(sym){cx.fillStyle='rgba(255,255,255,.3)';cx.fillRect(bx+bw/2,yy-7,1,14)}yy+=17}
  // Schwarm: was lohnt sich, was hat sich verändert, was ist neu?
- if(has('brut')&&S.gstat&&S.gstat.length>1&&y+ph-yy>70){yy+=8;head('Schwarm · Generation '+S.gen);
+ if(has('brut')&&S.gstat&&S.gstat.length>1&&y+ph-yy>70){if(!w.holo&&typeof sayOnce==='function')sayOnce('gstat1','Rechts unter dem Netz steht jetzt, was im Schwarm passiert. „Lohnt sich gerade“ heißt: Schiffe mit diesem Merkmal schneiden besser ab. Darunter siehst du, wie sich die Gene über die Generationen verschieben, und welche Mutationen neu sind. Das ist Evolution live.');yy+=8;head('Schwarm · Generation '+S.gen);
   const fit=(t,max)=>{let u=t;while(u.length>4&&cx.measureText(u).width>max)u=u.slice(0,-2);return u===t?t:u+'…'};
   const st=S.gstat,cur=st[st.length-1],cor=(st.slice().reverse().find(g=>g.cor)||{}).cor;
   if(cor){const top=GENES.map((g,k)=>({g,c:cor[k]})).filter(o=>Math.abs(o.c)>=.15).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,2);

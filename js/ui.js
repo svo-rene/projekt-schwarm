@@ -281,7 +281,10 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  <h3 style="margin:14px 0 8px;color:var(--gold);font-size:13px;letter-spacing:.12em">BERGUNGSFUNDE · WÄHLE EINEN</h3>
  <div class="cards">${perks.map((p,i)=>`<button class="card" data-pk="${i}"><span class="rar r${p.r}">${['Häufig','Selten','Legendär'][p.r]}</span><span class="nm">${esc(p.n)}</span><span class="mute">${esc(p.id==='ore'?'Sofort '+p.v+' Erz.':p.id==='part'?'Gratis: '+SHOP[p.part].name+'.':p.d)}</span></button>`).join('')}</div>
  <div class="row" id="after" style="margin-top:12px;display:none"><button class="go" id="again">▶ Nächster Einsatz</button><button id="home">Zum Mutterschiff</button></div></div>`;
- LAY.innerHTML='';LAY.appendChild(div);replayBind(r);{const ac=$('#achart');if(ac)drawSurvChart(ac,S.hist.filter(h=>h.kind==='real'&&h.brain===r.w.brain).slice(-12))}
+ LAY.innerHTML='';LAY.appendChild(div);replayBind(r);
+ if($('#rpc'))sayOnce('replay1','Neu im Bericht: die Wiederholung. Der Todesmoment läuft in Zeitlupe. Gelbe Strahlen zeigen, was das Schiff gesehen hat. Sah es die Gefahr und flog trotzdem hinein? Dann muss das Gehirn besser werden. Sah es nichts? Dann fehlen Sensoren.');
+ if(r.ev&&r.ev.ch)sayOnce('eval1','Unter „Auswertung“ siehst du, was deine Änderungen gebracht haben. Wie bei einem Experiment: Ändere immer nur eine Sache, dann weißt du, woran es lag. Und mach lieber zwei, drei Einsätze, bevor du urteilst. Ein einzelner Flug kann Glück sein.');
+ if(r.medNew)sayOnce('medal2','Eine Medaille! Gold gibt es erst auf Gefahrenstufe 9 und nur, wenn drei Viertel zurückkommen. Dafür muss der Schwarm wirklich gut sein. Von Hand schafft das niemand.');{const ac=$('#achart');if(ac)drawSurvChart(ac,S.hist.filter(h=>h.kind==='real'&&h.brain===r.w.brain).slice(-12))}
  div.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const p=perks[+b.dataset.pk];p.ap(p);toast('Bergungsfund: '+p.n);logb('Bergungsfund: '+p.n);save();hud();
   div.querySelector('.cards').innerHTML=`<div class="it own"><div class="t">${esc(p.n)} ✓</div></div>`;$('#after').style.display='flex';$('#again').focus()});
  $('#again')&&($('#again').onclick=()=>brief());$('#home').onclick=()=>{RUN=null;go('hub')};
@@ -307,7 +310,7 @@ function briefRender(){const div=$('#brief');if(!div)return;const sec=SECTORS[S.
  const sl=(id,n,v,min,max,st,out,hint)=>`<div class="sl"><label for="${id}">${n}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><output>${out}</output></div>${hint?`<div class="mute" style="font-size:12px;margin:-2px 0 4px">${hint}</div>`:''}`;
  const dirs=Object.entries(B.dir).filter(([,v])=>v).map(([i,v])=>{const g=GENES.find(x=>x[0]==i);return g?(v>0?'▲ ':'▼ ')+g[1]:''}).filter(Boolean),locks=Object.keys(B.lock).filter(k=>B.lock[k]).map(k=>{const g=GENES.find(x=>x[0]==k)||LOCKX.find(x=>x[0]==k);return g?g[1]:k});
  const owned=SECTORS.map((s,i)=>i===0||has('sec'+i)?i:-1).filter(i=>i>=0);
- const ch=diffSet(S.lastSet&&S.lastSet.set,snapSet());
+ const ch=diffSet(S.lastSet&&S.lastSet.set,snapSet()),tips=kobiTips();
  div.innerHTML=`<div class="pane box" role="dialog" aria-label="Einsatzbesprechung"><div class="mute hd" style="letter-spacing:.14em;font-size:12px">EINSATZBESPRECHUNG</div><div class="big" style="font-size:24px">Was ist dein Plan?</div>
  <div class="bgrid">
  <div class="pane"><h3>Ziel</h3><div class="row" style="gap:4px;flex-wrap:wrap">${owned.map(i=>`<button class="sm ${i===S.sector?'on':''}" data-bsec="${i}" style="${i===S.sector?'border-color:var(--cyan);color:var(--cyan)':''}">${SECTORS[i].name}</button>`).join('')}</div>
@@ -320,6 +323,7 @@ function briefRender(){const div=$('#brief');if(!div)return;const sec=SECTORS[S.
   ${dirs.length?sl('b_bk','Stärke deiner Zucht',B.k,0,1.5,.05,pct(B.k)):''}
   <div style="font-size:13px">Zucht: ${dirs.length?dirs.map(esc).join(', '):'<span class="mute">keine Ziele</span>'}${locks.length?` · 🔒 ${locks.map(esc).join(', ')}`:''}${S.fav!=null&&S.pop.some(g=>g.id===S.fav)?` · ★ ${esc(shipName(S.pop.find(g=>g.id===S.fav)))}`:''} <span class="mute">(ändern im Hangar)</span></div></div>`:''}
  </div>
+ ${tips.length?`<div class="ktip"><b class="cyan">KOBIs Tipp</b>${tips.map((t,i)=>`<div class="row" style="gap:8px;margin-top:4px"><span style="flex:1">${esc(t.t)}</span>${t.ap?`<button class="sm" data-tip="${i}">${esc(t.b||'Übernehmen')}</button>`:''}</div>`).join('')}</div>`:''}
  <div style="font-size:13px;margin-top:8px">${S.lastSet?(ch.length?`<b class="gold">Geändert seit dem letzten Einsatz:</b> ${ch.map(esc).join(' · ')}`:'<span class="mute">Alles wie beim letzten Einsatz. Gut, um zu sehen, wie viel Zufall im Spiel ist.</span>'):''}</div>
  <div class="row" style="margin-top:12px;gap:10px;align-items:center"><button class="go" id="bGo">▶ Start</button><button id="bNo">Abbrechen</button><span style="flex:1"></span><label class="row mute" style="font-size:12.5px"><input type="checkbox" id="bAsk" checked> vor jedem Einsatz zeigen</label></div></div>`;
  const rr=()=>{save();briefRender()};
@@ -329,9 +333,25 @@ function briefRender(){const div=$('#brief');if(!div)return;const sec=SECTORS[S.
  on('bw_s',v=>S.rw.surv=v,()=>f1(S.rw.surv));on('bw_o',v=>{S.rw.ore=v;S.flag.hackN=0},()=>f1(S.rw.ore));on('bw_k',v=>{S.rw.kill=v;S.flag.hackN=0},()=>f1(S.rw.kill));
  on('b_mut',v=>S.mut=v,()=>pct(S.mut));on('b_j',v=>{S.roleJ=v;assignRoles()},()=>nJaeger()+' / '+N);on('b_bk',v=>S.breed.k=v,()=>pct(S.breed.k));
  const p=$('#bPil');if(p)p.onchange=()=>{S.pilotOn=p.checked;rr()};
+ div.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{const t=tips[+b.dataset.tip];t.ap();toast('Tipp übernommen');rr()});
+ if(has('reward')||has('brut'))sayOnce('medal1','Bei jedem Sektor stehen drei Medaillen: Bronze, Silber, Gold. Sie zeigen, wie gefährlich es werden darf, bevor dein Schwarm versagt. Ein gutes Ziel zum Optimieren.');
  $('#bNo').onclick=()=>{div.remove();if(SCN==='hub')hubUI()};
  $('#bGo').onclick=()=>{S.brief=$('#bAsk').checked;if(!S.brief)toast('Besprechung aus. Wieder einschalten: Brücke');save();div.remove();startRun()};
  sayOnce('brief1','Vor jedem Einsatz fragen wir jetzt kurz: Was ist der Plan? Ändere ruhig immer nur eine Sache. Dann siehst du im Bericht genau, was sie bewirkt hat. So arbeiten auch Forscher.')}
+
+/* KOBIs Tipps: höchstens zwei, passend zur Lage. Jeder Tipp ändert genau eine Sache. */
+function kobiTips(){const T=[],L=S.lastSet,sec=SECTORS[S.sector],h=(S.heat&&S.heat[sec.id])||0,hm=Math.max((S.heatMax&&S.heatMax[sec.id])||0,h),E=S.lastEv;
+ if(!L){T.push({t:'Erster Plan: Lass die Werte auf Standard und flieg einmal. Danach änderst du immer nur eine Sache und vergleichst.'});return T}
+ if(has('reward')&&S.rw.ore===0&&S.rw.kill===0)T.push({t:'Gerade wird nur Überleben belohnt. Dann lernen die Schiffe, sich zu verstecken, und bringen kein Erz.',b:'Erz auf 1,0',ap:()=>{S.rw.ore=1}});
+ if(L.surv<.3&&h>0)T.push({t:`Letztes Mal kamen nur ${pct(L.surv)} zurück. Eine Stufe leichter gibt dem Schwarm Zeit zu lernen.`,b:'Stufe '+(h-1),ap:()=>{S.heat[sec.id]=h-1}});
+ else if(L.surv>=.75&&h<hm)T.push({t:`${pct(L.surv)} zurück, das ist zu leicht. Eine Stufe höher bringt mehr Erz pro Kristall.`,b:'Stufe '+(h+1),ap:()=>{S.heat[sec.id]=h+1}});
+ if(has('brut')&&S.mut>.25)T.push({t:`Die Mutationsrate ist mit ${pct(S.mut)} sehr hoch. Gute Lösungen gehen dabei schnell wieder verloren.`,b:'10 %',ap:()=>{S.mut=.1}});
+ else if(has('brut')){const hh=S.hist.filter(x=>x.kind==='real').slice(-4);if(hh.length>=4&&Math.max(...hh.map(x=>x.surv))-Math.min(...hh.map(x=>x.surv))<.08&&S.mut<.08)T.push({t:'Der Schwarm tritt seit 4 Einsätzen auf der Stelle. Etwas mehr Mutation bringt neue Ideen.',b:'12 %',ap:()=>{S.mut=.12}})}
+ if(has('reward')&&E&&E.parts&&E.parts.kill>.6&&S.rw.ore<1.5)T.push({t:`Belohnt wurde zu ${pct(E.parts.kill)} fürs Schießen. Erz bringt aber das, was das Schiff braucht.`,b:'Erz +0,5',ap:()=>{S.rw.ore=Math.min(2,Math.round((S.rw.ore+.5)*10)/10)}});
+ if(has('brut')&&S.breed&&S.breed.k>1&&E&&E.fit!=null&&L.fit<E.fitPrev)T.push({t:'Deine Zucht zählt sehr stark und die Fitness sinkt. Vielleicht passt das Zuchtziel nicht zum Sektor.',b:'Zucht 40 %',ap:()=>{S.breed.k=.4}});
+ if(E&&E.fav&&E.fav.rank>E.fav.n*.75)T.push({t:`Dein Liebling ${E.fav.name} war nur auf Platz ${E.fav.rank}. Er blockiert einen Platz für bessere Schiffe.`,b:'Schutz aufheben',ap:()=>{S.fav=null}});
+ if(S.pilotOn&&S.pods<=1&&has('brut'))T.push({t:`Nur noch ${S.pods} Rettungskapsel. Lass den Schwarm lieber allein fliegen.`,b:'Nicht mitfliegen',ap:()=>{S.pilotOn=false}});
+ return T.slice(0,2)}
 
 /* ---------- Auswertung nach dem Einsatz ---------- */
 function evalRun(w,sw,fits,sr,ore,evolved){if(w.holo)return null;const set=w.set||snapSet(),prev=S.lastSet;const ev={ch:prev?diffSet(prev.set,set):null,prev:prev?{surv:prev.surv,ore:prev.ore,fit:prev.fit}:null,sr,ore};
@@ -343,7 +363,7 @@ function evalRun(w,sw,fits,sr,ore,evolved){if(w.holo)return null;const set=w.set
   ev.breed={shift:S.breedShift||0,goals:Object.entries(B.dir).filter(([,v])=>v).map(([i,v])=>{const gi=GENES.findIndex(x=>x[0]==i);return{n:GENES[gi]?GENES[gi][1]:i,v,c:cor&&gi>=0?cor[gi]:0}})}}
  if(S.fav!=null){const ord=[...fits.keys()].sort((a,b)=>fits[b]-fits[a]),i=sw.findIndex(s=>s.g.id===S.fav);if(i>=0)ev.fav={name:shipName(sw[i].g),rank:ord.indexOf(i)+1,n:sw.length}}
  if(w.me)ev.me={alive:w.me.alive,ore:w.me.ore,kills:w.me.kills,t:Math.round(w.me.alive?w.T:w.me.tAlive)};
- S.lastSet={set,surv:sr,ore,fit:fm};return ev}
+ S.lastEv={parts:ev.parts,fav:ev.fav,fit:fm,fitPrev:prev?prev.fit:null};S.lastSet={set,surv:sr,ore,fit:fm};return ev}
 function evalHTML(r){const e=r.ev;if(!e||!briefOn())return'';const row=(a,b)=>`<div class="row" style="gap:8px;font-size:13px;margin:3px 0"><span style="flex:0 0 9em" class="mute">${a}</span><span style="flex:1">${b}</span></div>`;
  const cmp=(a,b,f)=>{const d=b-a;return`${f(a)} → <b class="${d>1e-6?'green':d<-1e-6?'coral':''}">${f(b)}</b>`};let h='';
  if(e.ch&&e.prev){h+=row('Geändert',e.ch.length?e.ch.map(esc).join('<br>'):'nichts');h+=row('Ergebnis',`Überleben ${cmp(e.prev.surv,e.sr,pct)} · Erz ${cmp(e.prev.ore,e.ore,v=>v)} · Ø Fitness ${cmp(e.prev.fit,e.fit,v=>v.toFixed(2).replace('.',','))}`);
@@ -492,7 +512,7 @@ function hangarHTML(){
   <div><div class="mute">Eltern (nach Fitness)</div>${L.par.slice(0,8).map(p=>`<div class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:hsl(${p.hue},70%,55%)"></span><span style="flex:1">${esc(p.name)}</span><span class="${p.used?'cyan':'coral'}">${p.used?'vererbt':'recycelt'}</span></div>`).join('')}</div>
   <div><div class="mute">Kinder</div>${L.kids.slice(0,8).map(k=>`<div>${esc(k.name)} <span class="mute">${k.elite?'Elite-Kopie':'aus '+esc(k.a)+(k.b?' × '+esc(k.b):'')+', '+k.mut+' Mutationen'}</span></div>`).join('')}</div></div></div>`:'';
  return`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;padding-bottom:calc(min(110px,14vh) + 30px)">${fleetHTML()}${shop}${breed}${podHTML()}<div class="pane" id="insp"></div>${lin}</div>`}
-function hangarBind(){fleetBind();breedBind();{const b=$('#buyPod');if(b)b.onclick=()=>{const c=podCost();if(S.ore<c||S.pods>=3)return;S.ore-=c;S.pods++;logb('Rettungskapsel gebaut');toast('Rettungskapsel gebaut');save();hud();rerender()}}const m=$('#mutR');if(m)m.oninput=()=>{S.mut=+m.value;$('#mutO').textContent=pct(S.mut);if(!S.know.mut){S.know.mut=1}save()};HSEL=Math.min(HSEL,S.pop.length-1);renderInspect()}
+function hangarBind(){fleetBind();breedBind();if($('#brK'))sayOnce('breed0','Neu im Hangar: Zuchtziele. Bisher entscheidet nur der Einsatz, wer Kinder bekommt. Das ist natürliche Auslese. Hier kannst du selbst züchten: Pfeil hoch oder runter bevorzugt ein Merkmal, das Schloss hält ein Gen fest. Mein Tipp: Probier erst eine Sache aus. Und schau nach dem Einsatz, ob die Natur dir zustimmt.');{const b=$('#buyPod');if(b)b.onclick=()=>{const c=podCost();if(S.ore<c||S.pods>=3)return;S.ore-=c;S.pods++;logb('Rettungskapsel gebaut');toast('Rettungskapsel gebaut');save();hud();rerender()}}const m=$('#mutR');if(m)m.oninput=()=>{S.mut=+m.value;$('#mutO').textContent=pct(S.mut);if(!S.know.mut){S.know.mut=1}save()};HSEL=Math.min(HSEL,S.pop.length-1);renderInspect()}
 function renderInspect(){const el=$('#insp');if(!el)return;const g=S.pop[HSEL];if(!g){el.innerHTML='';return}const b=body(g);
  const bars=[['Größe',g.m[0]],['Schub',g.m[1]],['Wendigkeit',g.m[2]],['Spannweite',g.m[3]],['Sichtweite',g.m[6]],['Sichtwinkel',g.m[7]]];if(b.wpn)bars.push(['Feuer: selten & stark',g.m[14]??.5],['Geschosstempo',g.m[15]??.5]);const zc=sizeCls(g.m);
  const fav=S.fav===g.id;
