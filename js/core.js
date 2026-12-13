@@ -3,12 +3,13 @@
 const W=900,H=600,DT=0.05;
 const MAXR=12,NIN=MAXR*2+8,NIN0=MAXR*2+4,MAXH=10,NOUT=4;
 const OFF_B1=NIN*MAXH,OFF_W2=OFF_B1+MAXH,OFF_B2=OFF_W2+MAXH*NOUT,WLEN=OFF_B2+NOUT;
-const PSLOT=60,PLEN=PSLOT*3,NM=14; // Morphologie: Größe, Schub, Wendigkeit, Spannweite, Pfeilung, Nase, Reichweite, Sichtwinkel, Farbe, Rumpfform, Düsenzahl, Finnen, Muster, Düsenanordnung
+const PSLOT=60,PLEN=PSLOT*3,NM=17; // Morphologie: Größe, Schub, Wendigkeit, Spannweite, Pfeilung, Nase, Reichweite, Sichtwinkel, Farbe, Rumpfform, Düsenzahl, Finnen, Muster, Düsenanordnung, Feuerrhythmus, Geschosstempo, Sonderform
 const KEY='schwarm-v1';
 let MM=1.4;
 const POPS=[6,8,12,16,24,32,40],SENS=[5,7,9,12],NEUR=[4,6,8,10],WAVES=[1,2,3,5];
-const HULLS=['Pfeil','Delta','Scheibe','Zange','Doppelrumpf'];
-const hullOf=m=>Math.min(4,Math.floor((m[9]??.1)*5));
+const HULLS=['Pfeil','Delta','Scheibe','Zange','Doppelrumpf','Nadel','Ring'];
+const hullOf=m=>{const x=m[16]??0;return x>=.93?6:x>=.86?5:Math.min(4,Math.floor((m[9]??.1)*5))}; // Nadel und Ring nur durch Makromutation
+const sizeCls=m=>m[0]>=.9?'Riese':m[0]<.1?'Winzling':'';
 /* Düsenanordnung: meist normal. Eine Makromutation kann sie radikal ändern. Die Auslese entscheidet, ob das ein Fehler oder ein Glücksfall ist. */
 const LAYS=[{n:'normal',d:'Schub in alle Richtungen'},{n:'nur seitlich',d:'Kann kaum hoch und runter, weicht aber blitzschnell zur Seite aus'},{n:'nur vor und zurück',d:'Kann kaum zur Seite, aber schnell vor und zurück'},{n:'Turbo ohne Bremse',d:'Viel Schub, bremst aber fast gar nicht'}];
 const layOf=m=>{const v=m[13];return v==null||v<.8?0:v<.87?1:v<.94?2:3};
@@ -110,7 +111,7 @@ function randOpt(list,r=Math.random){const ok=list.map((o,i)=>i).filter(i=>optOK
 let UID=1;
 function newGenome(r=Math.random,standard=false){
  const g={id:UID++,par:[],fam:famName(),n:1,born:S?S.gen:0,m:new Float32Array(NM),d:[0,0,0],w:new Float32Array(WLEN),p:new Float32Array(PLEN)};
- for(let i=0;i<NM;i++)g.m[i]=standard?.5:.2+.6*r();g.m[13]=standard?.3:r()*.8;
+ for(let i=0;i<NM;i++)g.m[i]=standard?.5:.2+.6*r();g.m[13]=standard?.3:r()*.8;g.m[16]=standard?0:r()*.8;
  g.m[8]=r();if(standard){g.m[9]=.1;g.m[10]=.2;g.m[11]=.5;g.m[12]=.2}else{g.m[9]=r();g.m[10]=r();g.m[11]=r();g.m[12]=r()}
  for(let i=0;i<WLEN;i++)g.w[i]=gauss(r)*.3;
  for(let i=0;i<PLEN;i++)g.p[i]=(r()*2-1)*.6;
@@ -120,7 +121,7 @@ function newGenome(r=Math.random,standard=false){
 function cloneG(g){return{id:UID++,par:[g.id],fam:g.fam,n:g.n+1,born:S.gen,m:Float32Array.from(g.m),d:g.d.slice(),w:Float32Array.from(g.w),p:Float32Array.from(g.p),role:g.role||0}}
 const cloneRl=rl=>({...(rl||S.rules)});
 function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;if(g.role)o.role=g.role;return o}
-function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:i===13?Math.random()*.8:Math.random());return m}
+function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:i===13||i===16?Math.random()*.8:i===14||i===15?.5:Math.random());return m}
 function migW(a){if(a.length===WLEN)return Float32Array.from(a);const w=new Float32Array(WLEN),o1=NIN0*MAXH; // altes Layout ohne Kompass-Eingänge
  for(let j=0;j<MAXH;j++)for(let i=0;i<NIN0;i++)w[j*NIN+i]=a[j*NIN0+i]||0;for(let k=0;k<WLEN-OFF_B1;k++)w[OFF_B1+k]=a[o1+k]||0;w.mig=1;return w}
 function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;if(j.role)g.role=j.role;return g}
@@ -143,7 +144,10 @@ function mutateG(g,rate){
   if(!n){const i=pick(act);g.w[i]=clamp(g.w[i]+gauss()*sig,-4,4);n++}}
  // Makromutation: selten, aber heftig. Die Düsenanordnung springt auf einen ganz anderen Bauplan.
  let mm=0;if(Math.random()<rate*2){g.m[13]=Math.random()<.5?Math.random()*.8:.8+Math.random()*.2;mm+=3}
- for(let i=0;i<NM;i++)if(i!==13&&Math.random()<rate*1.2){g.m[i]=i===8?(g.m[i]+gauss()*.12+1)%1:clamp(g.m[i]+gauss()*(i>=9?.3:.14),0,1);mm++}
+ // Weitere Sprünge: Riese oder Winzling, extremer Schub, Dauerfeuer oder Einzelschuss, schnelle oder langsame Geschosse
+ if(Math.random()<rate*.8){const i=pick([0,1,14,15]),q=Math.random();g.m[i]=q<.5?q*.2:.88+(q-.5)*.24;mm+=3}
+ if(Math.random()<rate*.5){g.m[16]=Math.random()<.5?Math.random()*.8:.86+Math.random()*.14;mm+=3}
+ for(let i=0;i<NM;i++)if(i!==13&&i!==16&&Math.random()<rate*1.2){g.m[i]=i===8?(g.m[i]+gauss()*.12+1)%1:clamp(g.m[i]+gauss()*(i>=9?.3:.14),0,1);mm++}
  for(const i of[10,11,12])if(Math.random()<.15){g.m[i]=Math.random();mm++} // Düsen, Finnen, Muster springen öfter
  const lists=[DRIVES,DEFS,WPNS];for(let k=0;k<3;k++)if(Math.random()<rate*.6){const o=randOpt(lists[k]);if(o!==g.d[k]){g.d[k]=o;mm++}}
  return n+mm}
@@ -151,25 +155,28 @@ function mutateG(g,rate){
 /* ---------- Körper aus Genen ---------- */
 function body(g){
  const m=g.m,drive=optOK(DRIVES,g.d[0])?g.d[0]:0,def=optOK(DEFS,g.d[1])?g.d[1]:0,wpn=optOK(WPNS,g.d[2])?g.d[2]:0;
- const size=m[0],span=m[3],r=7+7*size;
+ const size=m[0],span=m[3],r=size<.1?4.5+25*size:7+7*size+(size>.9?(size-.9)*80:0); // Riesen und Winzlinge an den Rändern
  const hull=hullOf(m);
  const mass=.7+.6*size+(def===1?.4*(1-.25*Math.min(2,ML('panzer'))):def===2?.15:def===3?.1:0)+(wpn===1?.08:wpn===2?.16:wpn===3?.18:wpn===4?.12:0);
- const A=(500+560*m[1])*(1+.08*(S.lv.reaktor+S.perk.thrust))/mass;
+ const mass2=mass*(size>.9?1+(size-.9)*7:1); // Riesen sind schwer und träge
+ const A=(500+560*m[1])*(1+.08*(S.lv.reaktor+S.perk.thrust))/mass2;
  let ax=A*(.85+.3*span),ay=A*(1.1-.2*span),drag=2.2+3*m[2];
  if(drive===1){const L=ML('schwenk');ax*=1.45*(1+.18*L);ay*=.62*(1+.12*Math.max(0,L-1))}else if(drive===2){ax*=.85;ay*=.85}else if(drive===3){const L=ML('plasma');ax*=1.35*(1+.06*Math.max(0,L-1));ay*=1.35*(1+.06*Math.max(0,L-1));drag*=.6+.12*L}
  // Rumpfform: kleine Vor- und Nachteile
  const lay=layOf(m);if(lay===1){ay*=.12;ax*=1.4}else if(lay===2){ax*=.12;ay*=1.4}else if(lay===3){ax*=1.3;ay*=1.3;drag*=.35}
  let hitK=1,rangeK=1,pickK=0;
- if(hull===0){ay*=1.1;ax*=.92;hitK=.92}else if(hull===2){ax*=1.1;ay*=.94;hitK=1.06}else if(hull===3){pickK=5}else if(hull===4){rangeK=1.12;hitK=1.08}
+ if(hull===0){ay*=1.1;ax*=.92;hitK=.92}else if(hull===2){ax*=1.1;ay*=.94;hitK=1.06}else if(hull===3){pickK=5}else if(hull===4){rangeK=1.12;hitK=1.08}else if(hull===5){hitK=.72;ay*=1.15;ax*=.85;rangeK=1.08}else if(hull===6){hitK=1.12;ax*=.95;ay*=.95}
+ rangeK*=.85+.35*size; // große Schiffe tragen größere Sensoren
+ const fk=m[14]??.5,vk=m[15]??.5,spK=.6+.8*vk,lfK=(1.175-.35*vk)/spK;
  const range=(90+190*m[6])*(1+.1*S.perk.range+S.calib)*rangeK;
- const maxS=has('rund')?Math.PI*2:Math.PI,spread=.7+(maxS-.7)*m[7];
+ const maxS=has('rund')||hull===6?Math.PI*2:Math.PI,spread=Math.min(maxS,.7+(maxS-.7)*m[7]+(hull===6?.9:0));
  const nr=nRays(),full=spread>=Math.PI*2-.02,step=nr>1?(full?spread/nr:spread/(nr-1)):0,a0=-Math.PI/2-(nr>1&&!full?spread/2:0);
  const cx=new Float32Array(nr),cy=new Float32Array(nr),ang=new Float32Array(nr);for(let i=0;i<nr;i++){const a=a0+step*i;ang[i]=a;cx[i]=Math.cos(a);cy[i]=Math.sin(a)}const half=nr>1?step/2:Math.min(.6,spread/2);
  return{lay,r,hit:r*(.72+.35*span)*.7*hitK,mass,ax,ay,drag,range,spread,nr,cx,cy,ang,half,drive,def,wpn,hull,
-  hp:1+(def===1?2+(ML('panzer')>=3?1:0):0)+(size>.75?1:0),shield:def===2,shT:6*(1-.12*S.perk.regen)*(1-.18*ML('schild')),
+  hp:1+(def===1?2+(ML('panzer')>=3?1:0):0)+(size>.75?1:0),dK:.5+fk,spK,lfK,shield:def===2,shT:6*(1-.12*S.perk.regen)*(1-.18*ML('schild')),
   bcdT:2.2*(1-.2*ML('sprung')),blink:85*(1+.15*Math.max(0,ML('sprung')-1)),ckOn:2.2+.6*ML('tarn'),
   wL:wpn?ML(WPNS[wpn].id):0,
-  fcd:[.45,.45,.8,1.4,2.2][wpn]*(1-.1*S.perk.fire)*fcdK(wpn),pick:r+9+pickK+7*(S.lv.magnet+S.perk.magnet),hue:Math.round(m[8]*360)}}
+  fcd:[.45,.45,.8,1.4,2.2][wpn]*(1-.1*S.perk.fire)*fcdK(wpn)*(.5+fk),pick:Math.min(r,14)+9+pickK+7*(S.lv.magnet+S.perk.magnet),hue:Math.round(m[8]*360)}}
 
 /* ---------- Welt ---------- */
 function makeWorld(seed,secIdx,genomes,opt={}){
@@ -316,16 +323,16 @@ function stepWorld(w,pilot=PIL){
   if(b.def===3){s.ck=(s.ck||0)+DT;s.cloak=(s.ck%5)<b.ckOn}
   if(b.wpn&&o[2]>0&&s.cd<=0){s.cd=b.fcd;let aa=0;const tg=s.tg||target(w,s);if(tg&&!tg.dead)aa=clamp(Math.atan2(tg.x-s.x,s.y-tg.y),-.6,.6); // Zielhilfe bis 35° schräg
    const L=b.wL;
-   if(b.wpn===1)w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(aa)*540,vy:-Math.cos(aa)*540,life:.85*(L>=2?1.15:1),own:s,dmg:L>=3?2:1});
-   else if(b.wpn===2)for(const a of(L>=2?[-.36,-.18,0,.18,.36]:[-.3,0,.3]))w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(a+aa)*430,vy:-Math.cos(a+aa)*430,life:.5*(L>=3?1.3:1),own:s,dmg:1});
-   else if(b.wpn===3)w.shots.push({x:s.x,y:s.y-b.r,vx:0,vy:-200,life:2.2*(L>=3?1.25:1),own:s,dmg:L>=2?3:2,hm:1});
-   else{const lf=.19*(1+.25*(L>=1?1:0)+.25*(L>=3?1:0));for(let k=0;k<14;k++){const a=k/14*Math.PI*2;w.shots.push({x:s.x,y:s.y,vx:Math.cos(a)*380,vy:Math.sin(a)*380,life:lf,own:s,dmg:1,ring:1})}if(w.render)w.fx.push({k:'ring',x:s.x,y:s.y,t:0,r:70*lf/.19})}}}
+   if(b.wpn===1)w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(aa)*540*b.spK,vy:-Math.cos(aa)*540*b.spK,life:.85*(L>=2?1.15:1)*b.lfK,own:s,dmg:(L>=3?2:1)*b.dK});
+   else if(b.wpn===2)for(const a of(L>=2?[-.36,-.18,0,.18,.36]:[-.3,0,.3]))w.shots.push({x:s.x,y:s.y-b.r,vx:Math.sin(a+aa)*430*b.spK,vy:-Math.cos(a+aa)*430*b.spK,life:.5*(L>=3?1.3:1)*b.lfK,own:s,dmg:b.dK});
+   else if(b.wpn===3)w.shots.push({x:s.x,y:s.y-b.r,vx:0,vy:-200*b.spK,life:2.2*(L>=3?1.25:1)*b.lfK,own:s,dmg:(L>=2?3:2)*b.dK,hm:1,mx:330*b.spK});
+   else{const lf=.19*(1+.25*(L>=1?1:0)+.25*(L>=3?1:0));for(let k=0;k<14;k++){const a=k/14*Math.PI*2;w.shots.push({x:s.x,y:s.y,vx:Math.cos(a)*380,vy:Math.sin(a)*380,life:lf,own:s,dmg:b.dK,ring:1})}if(w.render)w.fx.push({k:'ring',x:s.x,y:s.y,t:0,r:70*lf/.19})}}}
  // Schwarm hält Abstand (verhindert Stapeln)
  for(let a=0;a<ns;a++){const A=w.ships[a];if(!A.alive)continue;for(let c=a+1;c<ns;c++){const B=w.ships[c];if(!B.alive)continue;const dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy;if(d2<1156&&d2>.01){const d=Math.sqrt(d2),p=(34-d)/34*1200*DT;A.vx-=dx/d*p;A.vy-=dy/d*p;B.vx+=dx/d*p;B.vy+=dy/d*p}}}
  // Schüsse
  for(const p of w.shots){
   if(p.hm){let tg=null,bd=260*260;for(const h of w.haz){if(h.dead||h.k==='eb')continue;const d=(h.x-p.x)**2+(h.y-p.y)**2;if(d<bd){bd=d;tg=h}}
-   if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*900*DT;p.vy+=dy/d*900*DT}const sp=Math.hypot(p.vx,p.vy)||1,mx=330;if(sp>mx){p.vx*=mx/sp;p.vy*=mx/sp}}
+   if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*900*DT;p.vy+=dy/d*900*DT}const sp=Math.hypot(p.vx,p.vy)||1,mx=p.mx||330;if(sp>mx){p.vx*=mx/sp;p.vy*=mx/sp}}
   p.x+=p.vx*DT;p.y+=p.vy*DT;p.life-=DT;if(p.life<=0){p.dead=1;continue}
   for(const h of w.haz){if(h.dead||h.k==='eb')continue;const dx=h.x-p.x,dy=h.y-p.y;if(dx*dx+dy*dy<(h.r+3)**2){p.dead=1;h.hp-=p.dmg;if(h.big)p.own.bd=(p.own.bd||0)+1;
    if(h.hp<=0){h.dead=1;p.own.kills++;w.kills++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r});
@@ -380,7 +387,24 @@ function evolve(fits){
  const used=new Set(kids.map(k=>k.a).concat(kids.filter(k=>k.b!=null).map(k=>k.b)));
  S.lastLin={gen:S.gen,par:idx.map(i=>({name:shipName(pop[i]),f:fits[i],used:used.has(i),hue:Math.round(pop[i].m[8]*360),role:has('rollen')?pop[i].role||0:null})),
   kids:kids.map((k,i)=>({name:shipName(out[i]),a:shipName(pop[k.a]),b:k.b!=null?shipName(pop[k.b]):null,mut:k.mut,elite:k.elite}))};
- recordAnc(pop,fits,out);S.pop=out}
+ recordAnc(pop,fits,out);recordGenes(pop,fits,out,kids);S.pop=out}
+/* ---------- Gen-Statistik: Wie verändert sich der Schwarm? ---------- */
+const GENES=[[0,'Größe','größer','kleiner'],[1,'Schub','mehr Schub','weniger Schub'],[2,'Wendigkeit','wendiger','träger'],[3,'Spannweite','breiter','schmaler'],[6,'Sichtweite','weitsichtiger','kurzsichtiger'],[7,'Sichtwinkel','breiterer Blick','engerer Blick'],[14,'Feuerrhythmus','seltene starke Schüsse','Dauerfeuer'],[15,'Geschosstempo','schnelle Geschosse','langsame Geschosse']];
+function partCount(pop){const c={};for(const g of pop){const b=body(g);for(const[L,k]of[[DRIVES,b.drive],[DEFS,b.def],[WPNS,b.wpn]])if(k)c[L[k].name]=(c[L[k].name]||0)+1;if(b.lay)c['Düsen '+LAYS[b.lay].n]=(c['Düsen '+LAYS[b.lay].n]||0)+1;if(b.hull>4)c[HULLS[b.hull]]=(c[HULLS[b.hull]]||0)+1;const z=sizeCls(g.m);if(z)c[z]=(c[z]||0)+1}return c}
+/* Selektionsdruck: Hängt ein Gen mit der Fitness zusammen? (Korrelation über den ganzen Schwarm) */
+function geneCor(pop,fits){const n=pop.length,fm=fits.reduce((a,b)=>a+b,0)/n;return GENES.map(([i])=>{const m=pop.reduce((a,g)=>a+g.m[i],0)/n;let sxy=0,sxx=0,syy=0;
+ pop.forEach((g,j)=>{const dx=g.m[i]-m,dy=fits[j]-fm;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy});return sxx>1e-6&&syy>1e-6?Math.round(sxy/Math.sqrt(sxx*syy)*100)/100:0})}
+const geneMean=pop=>GENES.map(([i])=>Math.round(pop.reduce((a,g)=>a+g.m[i],0)/pop.length*1000)/1000);
+function recordGenes(pop,fits,out,kids){if(!S.gstat)S.gstat=[];if(!S.gstat.length)S.gstat.push({gen:S.gen,mean:geneMean(pop)});
+ S.gstat.push({gen:S.gen+1,mean:geneMean(out),cor:geneCor(pop,fits),parts:partCount(out),n:out.length});if(S.gstat.length>80)S.gstat.splice(0,S.gstat.length-80);
+ // Was ist neu? Große Sprünge zwischen Elternteil und Kind
+ const news=[];kids.forEach((k,i)=>{if(k.elite)return;const c=out[i],p=pop[k.a],nm=shipName(c);
+  const lc=layOf(c.m),lp=layOf(p.m);if(lc!==lp)news.push({t:nm+': Düsen '+LAYS[lc].n,big:1});
+  const hc=hullOf(c.m),hp=hullOf(p.m);if(hc!==hp&&(hc>4||hp>4))news.push({t:nm+': Sonderform '+HULLS[hc],big:1});
+  const zc=sizeCls(c.m);if(zc&&zc!==sizeCls(p.m))news.push({t:nm+' wird ein '+zc,big:1});
+  [[DRIVES,0],[DEFS,1],[WPNS,2]].forEach(([L,s])=>{if(c.d[s]!==p.d[s]&&optOK(L,c.d[s])&&optOK(L,p.d[s]))news.push({t:nm+': '+(c.d[s]?L[c.d[s]].name+(p.d[s]?' statt '+L[p.d[s]].name:' eingebaut'):L[p.d[s]].name+' ausgebaut'),big:0})});
+  for(const[gi,n,hi,lo]of GENES){const d=c.m[gi]-p.m[gi];if(Math.abs(d)>.22){news.push({t:nm+': viel '+(d>0?hi:lo),big:0});break}}});
+ S.news=news.filter((n,i)=>news.findIndex(o=>o.t===n.t)===i).sort((a,b)=>b.big-a.big).slice(0,8)}
 /* Rollen neu verteilen (nach Kauf oder wenn der Spieler den Regler bewegt): Schiffe mit Waffen werden bevorzugt Jäger */
 function assignRoles(){const nj=nJaeger(),cur=S.pop.filter(g=>g.role===1).length;if(cur===nj)return;
  const order=[...S.pop.keys()].sort((a,b)=>(S.pop[b].role===1)-(S.pop[a].role===1)||(S.pop[b].d[2]>0)-(S.pop[a].d[2]>0));order.forEach((i,k)=>S.pop[i].role=k<nj?1:0)}
