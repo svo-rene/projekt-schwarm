@@ -162,7 +162,7 @@ function startRun(opt={}){ensurePop();const holo=!!opt.holo,pil=!holo&&S.pilotOn
  LAY.innerHTML=`<div class="runhud"><button class="sm" data-sp="1">1×</button><button class="sm" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">⏭ Ende</button>
  ${holo?'<button id="back">Zurück ins Labor</button>':`<button class="cy" id="nsBtn">🛡 Notschild (<span id="nsN">${RUN.shields}</span>)</button>`}</div>`;
  LAY.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{SPEED=+b.dataset.sp;markSp()});markSp();
- $('#skip').onclick=()=>{while(!RUN.done)stepWorld(RUN)};
+ $('#skip').onclick=()=>{while(!RUN.done){stepWorld(RUN);recFrame(RUN)}};
  if(holo)$('#back').onclick=()=>{RUN=null;go('room:lab')};
  else $('#nsBtn').onclick=notschild;
  if(!holo&&RUN.me&&S.pods===0)say('Achtung: keine Rettungskapsel mehr. Wenn dein Schiff getroffen wird, ist alles vorbei. Im Hangar kannst du eine bauen, oder du lässt den Schwarm allein fliegen.',1);
@@ -185,7 +185,7 @@ function pilotCtl(s){const k=KEYS;let ox=(k.arrowright||k.d?1:0)-(k.arrowleft||k
 const panelW=()=>CW>=900?Math.min(270,Math.max(220,CW*.2)):0;
 const KOBIBAND=88; // unten frei für KOBI und die Knöpfe, damit nichts das Spielfeld verdeckt
 function runFrame(dt){const w=RUN,pw=panelW(),top=Math.max(54,Math.ceil($('#hud').getBoundingClientRect().bottom)+6);fitView(top,KOBIBAND,pw); // Spielfeld beginnt unter der Kopfleiste
- if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);RACC-=DT;n++}}
+ if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);recFrame(w);RACC-=DT;n++}}
  if(!w.holo&&!S.seen.kaper&&w.haz.some(h=>h.k==='sh')&&w.sec.id==='guertel'){S.seen.kaper=1;say('Kaperschiffe! Sie schießen auf unsere Schiffe. Ausweichen oder abschießen: Sie tragen 3 Kristalle.',1)}
  if(!w.holo&&!S.seen.esc&&w.haz.some(h=>h.esc&&h.y>40)){S.seen.esc=1;say('Siehst du den Ring aus kleinen Meteoriten? Da steckt Erz drin. Nur wer genau fliegt, kommt heran.')}
  for(const ev of w.ev){if(ev.k==='die'&&!w.holo){if(!S.seen.die1){S.seen.die1=1;say(S.brain==='regel'?'Autsch. Unsere Regeln kannten diese Situation nicht.':'Ein Schiff verloren. Seine Baupläne gehen nicht weiter. So funktioniert Auslese.')}}
@@ -226,6 +226,9 @@ function endRun(){if(S.over)return showGameOver();KQ.length=0;const w=RUN,ns=w.s
  S.hist.push({gen:S.gen,kind:'real',surv:surv.length/ns,ore,sec:S.sector,brain:w.brain});if(S.hist.length>300)S.hist.splice(0,S.hist.length-300);
  if(w.bossDone&&w.sec.id==='zone')S.flag.boss=1;
  const notes=[];let hint=null;
+ if(!S.medal)S.medal={};let medNew=null;if(!w.holo){let md=S.medal[hid]||0;const sr=surv.length/ns;
+  while(md<MEDALS.length&&h0>=MEDALS[md].h&&sr>=MEDALS[md].s){const M=MEDALS[md],bon=Math.round(M.o*w.sec.mult);ore+=bon;S.ore+=bon;S.stats.oreTotal+=bon;medNew=M;md++;
+   notes.push(`${M.n}-Medaille im ${w.sec.name}! Gefahrenstufe ${M.h}, und ${pct(sr)} der Flotte sind zurück. Belohnung: +${bon} Erz.`)}S.medal[hid]=md}
  // Regelphase: deutliche Hinweise nach jedem Drohnenflug, ab dem 3. Versuch der Weg zum Lernkern
  if(!has('brut')&&(S.mis===1||S.mis===2)&&w.ships.some(s=>s.br==='regel')&&!MIS[S.mis].chk()){S.ruleRuns=(S.ruleRuns||0)+1;
   const RH=['Tipp für die Drohnen: Dreh im Labor den ersten Regler („Ausweichen ab“) hoch. Dann weicht sie früher aus.','Tipp: „Erz einsammeln im Umkreis“ nicht zu groß. Wer jedem Kristall hinterherjagt, fliegt in Meteoriten.','Tipp: Klick im Einsatz auf eine Drohne. Rechts steht, welche Regel gerade greift: ausweichen, Erz oder Mitte.','Zu gefährlich draußen? Auf der Brücke kannst du die Gefahrenstufe senken.'];
@@ -254,7 +257,7 @@ function endRun(){if(S.over)return showGameOver();KQ.length=0;const w=RUN,ns=w.s
  if(has('brut')&&w.brain!=='regel'){evolve(fits);S.gen++;evolved=true;makroTip()}
  if(surv.length/ns>S.stats.best)S.stats.best=surv.length/ns;
  logb(`${w.sec.name}: ${surv.length}/${ns} zurück, +${ore} Erz`);
- save();hud();checkMis();showResult({w,ns,surv:surv.length,ore,kills,champName,champ,evolved,notes,edge,causes,traits});if(hint)say(hint,1)}
+ save();hud();checkMis();showResult({w,ns,surv:surv.length,ore,kills,champName,champ,evolved,notes,edge,causes,traits,medNew});if(hint)say(hint,1)}
 
 function makroTip(){const sp=S.pop.find(g=>hullOf(g.m)>4||sizeCls(g.m));if(sp&&!S.seen.makro2&&S.seen.makro){S.seen.makro2=1;const z=sizeCls(sp.m),h=hullOf(sp.m);
   return say('Noch ein Mutant: '+shipName(sp)+(z==='Riese'?' ist ein Riese. Große Sensoren, mehr Panzerung, aber ein dickes Ziel.':z==='Winzling'?' ist ein Winzling. Schwer zu treffen, aber kurzsichtig und zerbrechlich.':h===5?' hat die Form einer Nadel. Schmal und schwer zu treffen.':' ist ein Ring. Er sieht in alle Richtungen.')+' Auch Feuerrhythmus und Geschosstempo können springen. Ob sich das lohnt, zeigt die Auslese.')}
@@ -268,19 +271,62 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  div.innerHTML=`<div class="pane box" role="dialog" aria-label="Einsatzbericht"><div class="mute hd" style="letter-spacing:.14em;font-size:12px">EINSATZBERICHT · ${esc(r.w.sec.name.toUpperCase())}</div>
  <div class="big">${r.w.bossDone?esc(r.w.bossName)+' besiegt!':r.surv===r.ns?'Alle zurück!':r.surv===0&&r.w.podUsed?'Notrettung!':r.surv===0?'Totalverlust':r.surv+' von '+r.ns+' zurück'}</div>
  <div class="stat"><div><b>+${r.ore}</b><span>Erz geliefert</span></div><div><b>${pct(r.surv/r.ns)}</b><span>Überlebensrate</span></div><div><b>${r.kills}</b><span>Abschüsse</span></div><div><b style="font-size:16px">${esc(r.champName)}</b><span>${has('brut')?'Champion':'Bestes Schiff'}</span></div></div>
+ ${r.medNew?`<div class="row" style="gap:10px;margin:8px 0"><span class="medal big" style="background:${r.medNew.c}"></span><b style="font-size:18px;color:${r.medNew.c}">${r.medNew.n}-Medaille!</b></div>`:''}
  ${r.notes.map(n=>`<p style="border-left:3px solid var(--gold);padding-left:10px">${esc(n)}</p>`).join('')}
+ <p class="mute" style="font-size:13px;margin:6px 0">${medalHTML(r.w.sec.id,true)} Nächstes Ziel im ${esc(r.w.sec.name)}: ${esc(medalGoal(r.w.sec.id))}</p>
+ ${replayHTML(r)}
  ${!has('brut')?'<p class="mute">Ohne Brutkammer lernen die Schiffe nicht von selbst. Sie fliegen jedes Mal genauso, wie du sie eingestellt hast.</p>':''}
  ${has('brut')?analysisHTML(r):''}${aus}
  <h3 style="margin:14px 0 8px;color:var(--gold);font-size:13px;letter-spacing:.12em">BERGUNGSFUNDE · WÄHLE EINEN</h3>
  <div class="cards">${perks.map((p,i)=>`<button class="card" data-pk="${i}"><span class="rar r${p.r}">${['Häufig','Selten','Legendär'][p.r]}</span><span class="nm">${esc(p.n)}</span><span class="mute">${esc(p.id==='ore'?'Sofort '+p.v+' Erz.':p.id==='part'?'Gratis: '+SHOP[p.part].name+'.':p.d)}</span></button>`).join('')}</div>
  <div class="row" id="after" style="margin-top:12px;display:none"><button class="go" id="again">▶ Nächster Einsatz</button><button id="home">Zum Mutterschiff</button></div></div>`;
- LAY.innerHTML='';LAY.appendChild(div);{const ac=$('#achart');if(ac)drawSurvChart(ac,S.hist.filter(h=>h.kind==='real'&&h.brain===r.w.brain).slice(-12))}
+ LAY.innerHTML='';LAY.appendChild(div);replayBind(r);{const ac=$('#achart');if(ac)drawSurvChart(ac,S.hist.filter(h=>h.kind==='real'&&h.brain===r.w.brain).slice(-12))}
  div.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const p=perks[+b.dataset.pk];p.ap(p);toast('Bergungsfund: '+p.n);logb('Bergungsfund: '+p.n);save();hud();
   div.querySelector('.cards').innerHTML=`<div class="it own"><div class="t">${esc(p.n)} ✓</div></div>`;$('#after').style.display='flex';$('#again').focus()});
  $('#again')&&($('#again').onclick=()=>startRun());$('#home').onclick=()=>{RUN=null;go('hub')};
  if(r.evolved&&S.gen===1)say('Das war Generation 1. Die Schiffe, die länger überlebt und mehr Erz gesammelt haben, durften Kinder haben. Die Kinder sind leicht mutiert. Wiederholen wir das oft genug, wird der Schwarm besser.',1);
  else if(r.surv===r.ns&&r.ns>5)say(pick(['Alle zurück! Ich bin gerührt. Gibt es bei Computern Tränen?','Perfekter Einsatz. Ich schreibe das ins Logbuch. In Großbuchstaben.']));
  else if(r.surv===0)say('Totalverlust. Aber jeder Fehlschlag ist auch ein Datenpunkt.')}
+
+/* ---------- Wiederholung: Todesmoment und Champion ----------
+   Während des Einsatzes merken wir uns die letzten 5 Sekunden (20 Bilder pro Sekunde).
+   Stirbt ein Schiff, wird der Ausschnitt davor kopiert. Im Bericht läuft er in Zeitlupe. */
+const HK={met:0,sh:1,dr:2,eb:3};
+function recFrame(w){if(w.holo)return;
+ const f={s:w.ships.map(s=>s.alive?[s.x,s.y,s.ray?Array.from(s.ray,v=>Math.round(v*9)):null]:0),h:[],p:[],o:w.ore.map(o=>[o.x,o.y])};
+ for(const h of w.haz)if(!h.dead)f.h.push([h.x,h.y,h.r,HK[h.k]??4]);for(const p of w.shots)if(!p.dead&&!p.ring)f.p.push([p.x,p.y,p.vx,p.vy]);
+ const rb=w.rb||(w.rb=[]);rb.push(f);if(rb.length>100)rb.shift();
+ if(w.dc&&w.dc.post>0){w.dc.fr.push(f);w.dc.post--}
+ if(!w.prevA)w.prevA=w.ships.map(s=>s.alive);
+ w.ships.forEach((s,i)=>{if(w.prevA[i]&&!s.alive){w.prevA[i]=false;if(!s.mine&&!s.extra&&rb.length>20&&(!w.dc||w.dc.post<=0))w.dc={i,fr:rb.slice(-70),at:Math.min(69,rb.length-1),post:22,cause:s.cause||'met',t:Math.round(s.tAlive||w.t)}}})}
+function replayHTML(r){const w=r.w;if(!w.rb||w.rb.length<20)return'';const dc=w.dc,ci0=r.champ?w.ships.indexOf(r.champ):-1,ci=ci0>=0&&w.rb.some(q=>q.s[ci0])?ci0:-1;if(!dc&&ci<0)return'';
+ return`<div class="pane" style="margin-top:10px"><h3>Wiederholung</h3><div class="row" style="gap:6px">${dc?'<button class="sm" data-rp="d">Todesmoment</button>':''}${ci>=0?'<button class="sm" data-rp="c">Champion</button>':''}</div>
+ <canvas id="rpc" style="width:100%;max-width:480px;margin-left:auto;margin-right:auto;aspect-ratio:3/2;display:block;margin-top:6px;border-radius:8px;background:#0b0617"></canvas><p id="rpt" style="font-size:13px;margin:6px 0 0"></p></div>`}
+let RPTOK=0;
+function replayBind(r){const c=$('#rpc');if(!c)return;const w=r.w,dc=w.dc,ci=r.champ?w.ships.indexOf(r.champ):-1;
+ const clips={};if(dc){const s=w.ships[dc.i],nr=s.b.nr;let saw=0;for(let k=Math.max(0,dc.at-30);k<=dc.at;k++){const e=dc.fr[k]&&dc.fr[k].s[dc.i];if(e&&e[2])for(let j=0;j<nr;j++)saw=Math.max(saw,e[2][j])}
+  clips.d={i:dc.i,fr:dc.fr,at:dc.at,slow:.35,txt:`<b>${esc(shipName(s.g))}</b> nach ${dc.t} s getroffen: ${esc(CAUSE[dc.cause]||dc.cause)}. `+(s.g.br==='pilot'||!s.ray?'':saw?'<span class="gold">Seine Gefahr-Strahlen haben es gesehen</span> (gelb). Es hat aber zu spät oder falsch reagiert. Daran arbeitet die Auslese.':'<span class="coral">Seine Gefahr-Strahlen haben nichts gesehen.</span> Die Gefahr kam aus einem toten Winkel. Mehr Strahlen oder ein breiterer Sichtwinkel helfen.')}}
+ if(ci>=0&&w.rb.some(q=>q.s[ci]))clips.c={i:ci,fr:w.rb,at:w.rb.length-1,slow:.6,txt:`<b>${esc(r.champName)}</b>, die letzten 5 Sekunden. Gelb: was seine Strahlen gerade sehen. Dieses Schiff vererbt jetzt am meisten.`};
+ const k=c.getContext('2d');let cur=null,f=0,hold=0;const tok=++RPTOK;
+ const pick=id=>{cur=clips[id];f=0;hold=0;$('#rpt').innerHTML=cur.txt;document.querySelectorAll('[data-rp]').forEach(b=>b.style.cssText=b.dataset.rp===id?'border-color:var(--cyan);color:var(--cyan)':'')};
+ document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>pick(b.dataset.rp));pick(clips.d?'d':'c');
+ const draw=()=>{if(tok!==RPTOK||!c.isConnected)return;const cw=c.clientWidth,ch=c.clientHeight;if(c.width!==Math.round(cw*DPR)){c.width=Math.round(cw*DPR);c.height=Math.round(ch*DPR)}
+  const fr=cur.fr,n=fr.length,fi=Math.min(n-1,Math.floor(f)),F=fr[fi],s=w.ships[cur.i];
+  // Ausschnitt um das Schiff (fester Mittelpunkt, damit nichts wackelt)
+  const at=fr[Math.min(cur.at,n-1)].s[cur.i]||fr.find(q=>q.s[cur.i]).s[cur.i],vw=450,vh=300,ox=clamp(at[0]-vw/2,0,W-vw),oy=clamp(at[1]-vh*.62,0,H-vh),sc=cw/vw;
+  k.setTransform(DPR,0,0,DPR,0,0);k.fillStyle='#0b0617';k.fillRect(0,0,cw,ch);const X=x=>(x-ox)*sc,Y=y=>(y-oy)*sc;
+  k.strokeStyle='rgba(255,255,255,.06)';k.strokeRect(X(0),Y(0),W*sc,H*sc);
+  for(const o of F.o){k.fillStyle='#3fe0cf';k.beginPath();const x=X(o[0]),y=Y(o[1]);k.moveTo(x,y-5);k.lineTo(x+4,y);k.lineTo(x,y+5);k.lineTo(x-4,y);k.fill()}
+  for(const h of F.h){const col=['#8a7a90','#ff5a6e','#ff9a5c','#ff6b7f','#e8743f'][h[3]];k.fillStyle=col;k.beginPath();k.arc(X(h[0]),Y(h[1]),Math.max(2,h[2]*sc),0,7);k.fill()}
+  k.strokeStyle='#ffd0dc';k.lineWidth=2;k.beginPath();for(const p of F.p){k.moveTo(X(p[0]),Y(p[1]));k.lineTo(X(p[0]-p[2]*.03),Y(p[1]-p[3]*.03))}k.stroke();
+  F.s.forEach((e,i)=>{if(!e||i===cur.i)return;const hu=w.ships[i].b.hue;k.fillStyle=`hsla(${hu},70%,60%,.55)`;k.beginPath();const x=X(e[0]),y=Y(e[1]);k.moveTo(x,y-6);k.lineTo(x+5,y+5);k.lineTo(x-5,y+5);k.fill()});
+  const e=F.s[cur.i];
+  if(e){const b=s.b;if(e[2])for(let j=0;j<b.nr;j++){const v=e[2][j]/9;k.strokeStyle=v>0?`rgba(255,210,90,${.35+.65*v})`:'rgba(185,168,201,.14)';k.lineWidth=v>0?2.5:1;k.beginPath();k.moveTo(X(e[0]),Y(e[1]));k.lineTo(X(e[0]+b.cx[j]*b.range),Y(e[1]+b.cy[j]*b.range));k.stroke()}
+   drawShipOn(k,s.g,b,X(e[0]),Y(e[1]),sc);k.strokeStyle='#f2c14e';k.lineWidth=1.5;k.beginPath();k.arc(X(e[0]),Y(e[1]),b.r*sc*1.9,0,7);k.stroke()}
+  else{const last=fr.slice(0,fi+1).reverse().find(q=>q.s[cur.i]);if(last){const p=last.s[cur.i],t=fi-fr.indexOf(last);k.strokeStyle=`rgba(255,150,80,${Math.max(0,1-t/20)})`;k.lineWidth=3;k.beginPath();k.arc(X(p[0]),Y(p[1]),(8+t*2.5)*sc,0,7);k.stroke()}}
+  k.setTransform(DPR,0,0,DPR,0,0);k.fillStyle='rgba(255,255,255,.55)';k.font='11px "IBM Plex Sans",sans-serif';k.fillText(cur.slow<.5?'Zeitlupe':'Wiederholung',8,14);
+  if(fi>=n-1){hold+=1/60;if(hold>1.2){f=0;hold=0}}else f+=cur.slow/3; // 20 Bilder/s Aufnahme, 60 Bilder/s Anzeige
+  requestAnimationFrame(draw)};requestAnimationFrame(draw)}
 
 /* ---------- Lern-Analyse ---------- */
 const CAUSE={met:'Meteor von oben',side:'Meteor von der Seite',dr:'Jagddrohne',eb:'Beschuss',sh:'Schützenschiff',boss:'Endboss',mini:'Miniboss'};
@@ -479,12 +525,13 @@ function bridgeHTML(){const c=S.cls?CLS[S.cls]:null;
  return`<div style="display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:10px" class="split"><div></div><div style="display:grid;gap:10px;align-content:start">
  <div class="pane"><h3>Sternkarte</h3><div class="items">${SECTORS.map((s,i)=>{const own=i===0||has('sec'+i),cur=S.sector===i,cost=Math.round(s.cost);
   return`<div class="it ${cur?'own':''}"><div class="t"><span>${s.name}</span><span class="gold">Erz ×${String(s.mult).replace('.',',')}</span></div><div class="d">${s.desc}</div>
-  ${own?heatHTML(s.id):''}
+  ${own?heatHTML(s.id)+`<div style="font-size:13px;margin-top:4px">${medalHTML(s.id)} <span class="mute">${esc(medalGoal(s.id))}</span></div>`:''}
   ${cur?'<span class="green" style="font-size:13px">✓ Ziel gewählt</span>':own?`<button class="sm" data-sec="${i}">Als Ziel wählen</button>`:`<button class="sm" data-unl="${i}" ${S.ore<cost?'disabled':''}>Freischalten · ${cost} ◆</button>`}</div>`}).join('')}</div>
  <label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="autoHeat" ${S.autoHeat!==false?'checked':''}> Gefahrenstufe nach jedem guten Einsatz automatisch steigern</label>
  <div class="mute" style="font-size:12.5px">Bringt der Schwarm mindestens die Hälfte zurück, wird die nächste Stufe frei. Höhere Stufen: mehr und schnellere Meteoriten, Kaperschiffe, Drohnen, bewachtes Erz. Dafür mehr Erz pro Kristall.</div></div>
  ${c?`<div class="pane"><h3>Kommando</h3><b>${c.name}</b> <span class="mute">· ${c.tag}</span><div class="mute" style="font-size:13px">${c.desc}</div></div>`:''}
  <div class="pane"><h3>Bisher</h3><div class="stat"><div><b>${S.stats.runs}</b><span>Einsätze</span></div><div><b>${S.gen}</b><span>Generationen</span></div><div><b>${pct(S.stats.best)}</b><span>Beste Überlebensrate</span></div><div><b>${S.stats.oreTotal}</b><span>Erz gesamt</span></div></div></div></div></div>`}
+function medalHTML(id,small){const m=medalOf(id);return MEDALS.map((M,i)=>`<span class="medal" title="${M.n}: Gefahrenstufe ${M.h}" style="${i<m?'background:'+M.c:'border-color:'+M.c+'55'}"></span>`).join('')}
 function heatHTML(id){const h=(S.heat&&S.heat[id])||0,hm=Math.max((S.heatMax&&S.heatMax[id])||0,h),b=Math.round((heatK(h).ore-1)*100);
  return`<div class="row" style="gap:6px;font-size:13px"><span>Gefahrenstufe</span><button class="sm" data-heat="${id}:-1" ${h<=0?'disabled':''} aria-label="Stufe senken">−</button><b class="gold" style="min-width:1.6em;text-align:center">${h}</b><button class="sm" data-heat="${id}:1" ${h>=hm?'disabled':''} aria-label="Stufe erhöhen">+</button><span class="mute">frei bis ${hm} · Erz +${b} %</span></div>`}
 function bridgeBind(){const ah=$('#autoHeat');if(ah)ah.onchange=()=>{S.autoHeat=ah.checked;save()};

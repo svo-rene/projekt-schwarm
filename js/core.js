@@ -17,6 +17,10 @@ const DRIVES=[{id:null,name:'Ionendüse'},{id:'schwenk',name:'Schwenkdüsen'},{i
 const DEFS=[{id:null,name:'ohne'},{id:'panzer',name:'Panzerplatten'},{id:'schild',name:'Schildgenerator'},{id:'tarn',name:'Tarnfeld'}];
 const WPNS=[{id:null,name:'ohne'},{id:'laser',name:'Bordlaser'},{id:'streu',name:'Streukanone'},{id:'rakete',name:'Zielsuchrakete'},{id:'puls',name:'Pulsring'}];
 const PARTS=[DRIVES,DEFS,WPNS].flatMap(l=>l.filter(o=>o.id).map(o=>o.id));
+/* Medaillen je Sektor: klare Ziele zum Optimieren */
+const MEDALS=[{n:'Bronze',h:3,s:.5,o:40,c:'#d08a4e'},{n:'Silber',h:6,s:.5,o:100,c:'#cfd6e6'},{n:'Gold',h:9,s:.75,o:250,c:'#f2c14e'}];
+const medalOf=id=>(S.medal&&S.medal[id])||0;
+const medalGoal=id=>{const m=MEDALS[medalOf(id)];return m?`${m.n}: Gefahrenstufe ${m.h}, ${m.s>=.75?'drei Viertel':'mindestens die Hälfte'} der Flotte zurück`:'Alle Medaillen geholt!'};
 const SECTORS=[
  {id:'guertel',name:'Trümmergürtel',met:1,side:0,drone:0,shoot:0,boss:0,mult:1,cost:0,T:40,c1:'#2b1745',c2:'#0b0617',neb:'#6b3fa0',desc:'Hier treibt die ARKADIA. Meteoriten, Erz und bald die ersten Kaperer.'},
  {id:'nest',name:'Drohnennest',met:.85,side:0,drone:.32,shoot:0,boss:0,mult:1.6,cost:160,T:40,c1:'#3c1426',c2:'#10050b',neb:'#a03a5a',desc:'Hier bauen die Kaperer ihre Jagddrohnen. Die Drohnen lernen dazu.'},
@@ -93,7 +97,7 @@ const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n);
 let S=null;
 function fresh(){return{v:1,ore:0,cls:null,gen:0,sector:0,lv:{pop:0,sens:0,neur:0,waves:0,reaktor:0,magnet:0},own:{},brain:'regel',
  rules:{dodge:.25,str:.5,ore:1,home:0,fire:1},rw:{surv:1,ore:1,kill:.7},mut:.05,pop:[],hist:[],mis:0,know:{},log:[],
- ruleShips:1,pilotOn:true,pods:3,over:false,ruleRuns:0,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
+ ruleShips:1,pilotOn:true,pods:3,over:false,ruleRuns:0,medal:{},mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
 const has=k=>!!(S.own&&S.own[k]);
 const K=room=>S.cls?(CLS[S.cls][room]||1):1;
 const popSize=()=>has('brut')?POPS[S.lv.pop]:(S.ruleShips||1);

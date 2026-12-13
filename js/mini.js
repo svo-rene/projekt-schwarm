@@ -342,13 +342,16 @@ var KMR={q:.9,f:1.15,min:7};
   ${sl('bias','Grundwert (Bias)',w[OFF_B1+j],'Wird immer dazugezählt')}
   <h3 style="margin-top:10px">Was bewirkt N${j+1}?</h3>${outs.map(k=>sl('o'+k,OUTN[k],w[wo(k,j)],'Positiv: rechts, runter, feuern, springen')).join('')}
   <p class="mute" style="font-size:12px;margin:2px 0 8px">links/rechts positiv heißt: Ist N${j+1} aktiv, fliegt das Schiff nach rechts. hoch/runter positiv heißt: nach unten.</p>
+  <h3 style="margin-top:10px">Entscheidungskarte · ganzes Netz</h3><div class="row" style="gap:6px"><button class="sm" data-mm="0" style="${!N.mm?'border-color:var(--cyan);color:var(--cyan)':''}">Meteor fällt</button><button class="sm" data-mm="1" style="${N.mm?'border-color:var(--cyan);color:var(--cyan)':''}">Erz liegt</button></div>
+  <canvas id="nmap" style="width:100%;height:190px;display:block;margin-top:6px;border-radius:8px;background:rgba(0,0,0,.25)"></canvas>
+  <p class="mute" style="font-size:12px;margin:4px 0 8px">Jeder Pfeil zeigt, wohin das Schiff (unten in der Mitte) fliegt, wenn genau an dieser Stelle ${N.mm?'ein Kristall liegt':'ein Meteor herabfällt'}. <span class="green">Grün</span>: sinnvoll. <span class="coral">Rot</span>: falsch herum. ${N.mm?'Punkte: Kein Strahl sieht den Kristall.':'Punkte: Kein Strahl meldet Gefahr, weil der Meteor vorbeifallen würde.'}</p>
   <div class="row" style="gap:6px"><button class="sm" id="n0">Alles auf 0</button><button class="sm" id="nrnd">Zufällig</button><button class="sm" id="nrule">Aus meinen Regeln</button>${has('brut')&&S.pop.length?'<button class="sm" id="nch">Champion laden</button>':''}</div>
   <h3 style="margin-top:10px">Testflug</h3><div class="row" style="gap:6px"><span style="font-size:13px">Gefahr</span>${[0,1,2,3].map(h=>`<button class="sm" data-h="${h}" style="${N.heat===h?'border-color:var(--cyan);color:var(--cyan)':''}">${h}</button>`).join('')}<button class="sm" id="nsp">${N.speed}×</button><button class="sm" id="nnew">Neue Welle</button></div>
   <p id="nres" style="font-size:13px;margin:6px 0"></p>
   <button class="go" id="ntest">Prüfen mit 5 Testwellen</button><div id="ntr" style="font-size:13px;margin-top:6px">${testHTML()}</div>
   <button class="cy" id="nadopt" style="margin-top:8px">${has('brut')?'In den Schwarm übernehmen':'Als Lernnetz speichern'}</button>`;
   p.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N.sel=+b.dataset.n;side()});
-  const bind=(id,idx)=>{const e=$('#'+id);if(!e)return;e.oninput=()=>{w[idx]=+e.value;e.nextElementSibling.textContent=(+e.value).toFixed(1)};e.onchange=changed};
+  const bind=(id,idx)=>{const e=$('#'+id);if(!e)return;e.oninput=()=>{w[idx]=+e.value;e.nextElementSibling.textContent=(+e.value).toFixed(1);drawMap()};e.onchange=changed};
   XIN.forEach((_,i)=>bind('x'+i,wi(j,2*MAXR+i)));bind('bias',OFF_B1+j);outs.forEach(k=>bind('o'+k,wo(k,j)));
   const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
   on('n0',()=>{N.g.w.fill(0);changed();side()});on('nrnd',()=>{for(const i of activeIdx())N.g.w[i]=gauss()*1.2;changed();side()});
@@ -356,7 +359,26 @@ var KMR={q:.9,f:1.15,min:7};
   on('nch',()=>{const c=S.pop[0];N.g=cloneG(c);N.g.fam='Werk';N.g.n=1;N.sel=0;changed();side()});
   p.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{N.heat=+b.dataset.h;N.test=null;restart();side()});
   on('nsp',()=>{N.speed=N.speed===1?3:1;side()});on('nnew',()=>{N.seed=Math.floor(Math.random()*1e6);N.best=null;restart();side()});
-  on('ntest',runTest);on('nadopt',adopt);bindDials()}
+  p.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{N.mm=+b.dataset.mm;side()});
+  on('ntest',runTest);on('nadopt',adopt);bindDials();drawMap()}
+ /* Entscheidungskarte: Für jede Stelle rechnen wir aus, was die Strahlen melden würden, und lassen das ganze Netz entscheiden.
+    Gleiche Formel wie im Spiel: Ein Meteor zählt nur, wenn er auf Kollisionskurs ist. */
+ const MI=new Float32Array(NIN),MO=new Float32Array(NOUT);
+ function drawMap(){const c=$('#nmap');if(!c||!N.g)return;const{k,w,h}=canvasFit(c);k.clearRect(0,0,w,h);const b=body(N.g),nh=nHid(),R=b.range,ore=!!N.mm;
+  const sx=w/2,sy=h-16,p=Math.min((w/2-8)/R,(h-24)/R),st=17;
+  k.strokeStyle='rgba(255,255,255,.1)';k.beginPath();k.arc(sx,sy,R*p,Math.PI,0);k.stroke();
+  for(let j=0;j<b.nr;j++){k.strokeStyle='rgba(185,168,201,.12)';k.beginPath();k.moveTo(sx,sy);k.lineTo(sx+b.cx[j]*R*p,sy+b.cy[j]*R*p);k.stroke()}
+  for(let py=sy-st;py>8;py-=st)for(let px=sx-Math.floor((w/2)/st)*st;px<w-4;px+=st){if(px<4)continue;const dx=(px-sx)/p,dy=(py-sy)/p,d=Math.hypot(dx,dy);if(d>R||d<12)continue;
+   MI.fill(0);MI[2*MAXR]=0;MI[2*MAXR+1]=.6;let seen=false;const a=Math.atan2(dy,dx);
+   if(!ore){const rr=14+b.hit,vy=150,tc=Math.max(0,-dy/vy);if(!(tc>1.6||Math.abs(dx)>rr+14)){const v=1-tc/1.6,hw=Math.asin(Math.min(1,rr/Math.max(d,1)));for(let i=0;i<b.nr;i++)if(Math.abs(angDiff(a,b.ang[i]))<b.half+hw&&v>MI[i]){MI[i]=v;seen=true}}}
+   else{const v=1-d/R,hw=Math.asin(Math.min(1,10/Math.max(d,1)));for(let i=0;i<b.nr;i++)if(Math.abs(angDiff(a,b.ang[i]))<b.half+hw&&v>MI[MAXR+i]){MI[MAXR+i]=v;seen=true}}
+   if(!seen){k.fillStyle='rgba(185,168,201,.25)';k.fillRect(px-1,py-1,2,2);continue}
+   netFwd(N.g.w,MI,nh,MO);const ox=MO[0],oy=MO[1],m=Math.hypot(ox,oy);
+   const good=ore?ox*dx+oy*dy>0:(Math.abs(dx)<6?Math.abs(ox)>.25:ox*dx<0);
+   if(m<.08){k.fillStyle=good?'#7be07b':'#ff6b7f';k.beginPath();k.arc(px,py,1.8,0,7);k.fill();continue}
+   const L=Math.min(1,m)*(st*.5),ux=ox/m,uy=oy/m,ex=px+ux*L,ey=py+uy*L;k.strokeStyle=good?'#7be07b':'#ff6b7f';k.globalAlpha=.35+.65*Math.min(1,m);k.lineWidth=1.6;
+   k.beginPath();k.moveTo(px-ux*L*.6,py-uy*L*.6);k.lineTo(ex,ey);k.moveTo(ex,ey);k.lineTo(ex-ux*4-uy*3,ey-uy*4+ux*3);k.moveTo(ex,ey);k.lineTo(ex-ux*4+uy*3,ey-uy*4-ux*3);k.stroke();k.globalAlpha=1}
+  k.fillStyle='#f3ecf7';k.beginPath();k.moveTo(sx,sy-8);k.lineTo(sx+6,sy+5);k.lineTo(sx-6,sy+5);k.closePath();k.fill()}
  function testHTML(){const t=N.test;if(!t)return'<span class="mute">Testwellen hat das Netz nie gesehen. Erst sie zeigen ehrlich, ob es taugt.</span>';
   return`Überlebt: <b class="${t.surv>=4?'green':'coral'}">${t.surv} von 5</b> · Ø ${t.ore.toFixed(1)} Kristalle · Gefahr ${t.heat}`}
  function runTest(){let surv=0,ore=0;for(const sd of TESTS){const w=simulate(sd,0,[N.g],{brain:'netz',T:30,mode:'holo',noBoss:true,heat:N.heat});if(w.ships[0].alive)surv++;ore+=w.ships[0].ore}
@@ -368,7 +390,7 @@ var KMR={q:.9,f:1.15,min:7};
    if(S.brain!=='netz')S.brain='netz';logb('Netz-Werkstatt: '+n+' Schiffe mit deinem Netz');say(n+' der schwächsten Schiffe fliegen jetzt mit deinem handgebauten Netz. Die Evolution kann es weiter verbessern, oder aussortieren.',1)}
   else{S.netW=Array.from(g.w);logb('Netz-Werkstatt: Lernnetz gespeichert');say('Gespeichert. Im Hangar kannst du jedem Schiff dieses Netz geben: Knopf „Lernnetz“.',1)}
   save();toast('Netz übernommen')}
- function changed(){N.test=null;N.best=null;restart();const e=$('#ntr');if(e)e.innerHTML=testHTML();save()}
+ function changed(){N.test=null;N.best=null;restart();drawMap();const e=$('#ntr');if(e)e.innerHTML=testHTML();save()}
  /* Strahlen-Rad: jeder Strahl hat einen Griff. Abstand von der Mitte = Gewicht. */
  function dialGeo(c){const b=body(N.g),R=SZ/2-14;return{b,R,cx:SZ/2,cy:SZ/2}}
  function bindDials(){[0,1].forEach(d=>{const c=$('#dial'+d);if(!c)return;
@@ -377,7 +399,7 @@ var KMR={q:.9,f:1.15,min:7};
    for(let i=0;i<b.nr;i++){const v=w[wi(j,d*MAXR+i)]/4*R,hx=x0+b.cx[i]*v,hy=y0+b.cy[i]*v,dd=Math.hypot(p.x-hx,p.y-hy);if(dd<bd){bd=dd;best=i}}
    if(best<0){const a=Math.atan2(p.y-y0,p.x-x0);let ba=9;for(let i=0;i<b.nr;i++){const da=Math.abs(angDiff(a,b.ang[i]));if(da<ba){ba=da;best=i}}}
    N.drag={d,i:best};c.setPointerCapture(e.pointerId);move(e)};
-  const move=e=>{if(!N.drag||N.drag.d!==d)return;const{b,R,cx:x0,cy:y0}=dialGeo(c),p=pos(e),i=N.drag.i,v=((p.x-x0)*b.cx[i]+(p.y-y0)*b.cy[i])/R*4;N.g.w[wi(N.sel,d*MAXR+i)]=Math.round(clamp(v,-4,4)*10)/10};
+  const move=e=>{if(!N.drag||N.drag.d!==d)return;const{b,R,cx:x0,cy:y0}=dialGeo(c),p=pos(e),i=N.drag.i,v=((p.x-x0)*b.cx[i]+(p.y-y0)*b.cy[i])/R*4;N.g.w[wi(N.sel,d*MAXR+i)]=Math.round(clamp(v,-4,4)*10)/10;drawMap()};
   c.onpointermove=move;c.onpointerup=()=>{if(N.drag){N.drag=null;changed()}}})}
  function drawDial(d,s){const c=$('#dial'+d);if(!c)return;const{k}=canvasFit(c),{b,R,cx:x0,cy:y0}=dialGeo(c),w=N.g.w,j=N.sel;k.clearRect(0,0,SZ,SZ);
   k.strokeStyle='rgba(255,255,255,.12)';k.beginPath();k.arc(x0,y0,R,0,7);k.stroke();k.beginPath();k.arc(x0,y0,R/2,0,7);k.stroke();
