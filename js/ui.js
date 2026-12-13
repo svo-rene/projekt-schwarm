@@ -52,7 +52,7 @@ const MIS=[
  {t:'Freies Spiel',d:'Du weißt jetzt, wo die anderen sind. Mach den Schwarm stark genug für die Rettung.',chk:()=>false}];
 function checkMis(){let ch=false;while(S.mis<MIS.length-1&&MIS[S.mis].chk()){const m=MIS[S.mis];if(m.know)unlock(m.know);if(m.on)m.on();if(m.rw){S.ore+=m.rw;toast('Auftrag erfüllt: '+m.t+'  +'+m.rw+' Erz')}else toast('Auftrag erfüllt: '+m.t);
   logb('Auftrag erfüllt: '+m.t);S.mis++;ch=true;const tip=MIS_TIP[S.mis];if(tip)say(tip)}if(ch){save();hud()}}
-const MIS_TIP={1:'Du lebst noch, und wir haben Erz! Aber jeder Flug ist ein Risiko. Im Hangar stehen alte Notfalldrohnen. Sie fliegen ohne dich, nach Werksregeln. Die stellst du im Labor ein.',
+const MIS_TIP={1:'Erster Flug überstanden, und ein bisschen Erz ist da! Aber jeder Flug ist ein Risiko. Im Hangar stehen alte Notfalldrohnen. Sie fliegen ohne dich, nach Werksregeln. Die stellst du im Labor ein.',
  2:'Die Drohne hat es geschafft! Baue eine dritte. Sie bekommt eine Kopie der Regeln. Passen sie? Stell sie im Labor für jedes Schiff einzeln ein.',
  3:'Merkst du es? Jedes Schiff braucht eigene Regeln, und jede neue Gefahr eine neue Regel. Die Kaperer halten sich an keine davon. Dabei weißt du doch, wie man fliegt! Im Labor gibt es den Lernkern: Ein neuronales Netz lernt aus deinen Flugdaten.',
  4:'Dein Lernnetz fliegt wie du, mit deinen Stärken und deinen Fehlern. Besser als du wird es so nie. Im Hangar steht die kaputte Brutkammer: Repariert baut sie Schiffe nach und lässt den Schwarm durch Auslese selbst lernen.',
@@ -188,7 +188,7 @@ function runFrame(dt){const w=RUN,pw=panelW(),top=Math.max(54,Math.ceil($('#hud'
  if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);recFrame(w);RACC-=DT;n++}}
  if(!w.holo&&!S.seen.kaper&&w.haz.some(h=>h.k==='sh')&&w.sec.id==='guertel'){S.seen.kaper=1;say('Kaperschiffe! Sie schießen auf unsere Schiffe. Ausweichen oder abschießen: Sie tragen 3 Kristalle.',1)}
  if(!w.holo&&!S.seen.esc&&w.haz.some(h=>h.esc&&h.y>40)){S.seen.esc=1;say('Siehst du den Ring aus kleinen Meteoriten? Da steckt Erz drin. Nur wer genau fliegt, kommt heran.')}
- for(const ev of w.ev){if(ev.k==='die'&&!w.holo){if(!S.seen.die1){S.seen.die1=1;say(S.brain==='regel'?'Autsch. Unsere Regeln kannten diese Situation nicht.':'Ein Schiff verloren. Seine Baupläne gehen nicht weiter. So funktioniert Auslese.')}}
+ for(const ev of w.ev){if(ev.k==='die'&&!w.holo&&!ev.s.mine){if(!S.seen.die1){S.seen.die1=1;say(S.brain==='regel'?'Autsch. Unsere Regeln kannten diese Situation nicht.':'Ein Schiff verloren. Seine Baupläne gehen nicht weiter. So funktioniert Auslese.')}}
   if(ev.k==='die'&&ev.s.mine&&!w.holo){if(S.pods>0){S.pods--;w.podUsed=1;hud();save();KQ.length=0;KCUR=null;
     say('Treffer! Rettungskapsel ausgelöst, ich hole dich zurück. '+(S.pods?'Noch '+S.pods+(S.pods===1?' Kapsel.':' Kapseln.'):'Das war die letzte Kapsel! Beim nächsten Treffer ist es vorbei.')+(w.ships.some(s=>s.alive&&!s.mine)?' Die anderen fliegen weiter.':''),1)}
    else{S.over=1;save();w.done=true;w.ended=true;setTimeout(showGameOver,900)}}
@@ -219,7 +219,7 @@ function endRun(){if(S.over)return showGameOver();KQ.length=0;const w=RUN,ns=w.s
  S.next.double=false;S.ore+=ore;S.stats.runs++;S.stats.oreTotal+=ore;S.lastFit=fits;
  // Gefahrenstufe: Wer die Hälfte zurückbringt, schaltet die nächste Stufe frei. Mit „automatisch steigern“ geht es gleich dort weiter.
  if(!S.heat)S.heat={};if(!S.heatMax)S.heatMax={};const hid=w.sec.id,h0=w.heat,hm0=Math.max(S.heatMax[hid]||0,S.heat[hid]||0),cap=has('brut')?HEATMAX:HEATPRE,okRun=surv.length/ns>=.5;
- const hm=okRun&&h0>=hm0?Math.min(cap,hm0+1):hm0;S.heatMax[hid]=hm;if(S.autoHeat!==false)S.heat[hid]=okRun?Math.min(hm,h0+1):surv.length===0?Math.max(0,h0-1):h0;
+ const hm=okRun&&h0>=hm0?Math.min(cap,hm0+1):hm0;S.heatMax[hid]=hm;S.autoHeatChg=null;if(S.autoHeat!==false){const hb=S.heat[hid]||0;setTimeout(()=>{const ha=S.heat[hid]||0;if(ha!==hb)S.autoHeatChg={from:hb,to:ha}},0)}if(S.autoHeat!==false)S.heat[hid]=okRun?Math.min(hm,h0+1):surv.length===0?Math.max(0,h0-1):h0;
  const bi=fits.indexOf(Math.max(...fits)),champ=sw[bi],edge=w.ships.reduce((a,s)=>a+s.edge/w.T,0)/ns;
  S.last={surv:surv.length,n:ns,ore,sec:S.sector,brain:w.brain,boss:w.bossDone,cr,rb:Math.max(0,...w.ships.filter(s=>s.alive&&!s.mine).map(s=>s.ore))};
  if(w.rec&&w.rec.length){REC=REC.concat(w.rec).slice(-2000);saveRec()}
@@ -274,7 +274,7 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  <div class="stat"><div><b>+${r.ore}</b><span>Erz geliefert</span></div><div><b>${pct(r.surv/r.ns)}</b><span>Überlebensrate</span></div><div><b>${r.kills}</b><span>Abschüsse</span></div><div><b style="font-size:16px">${esc(r.champName)}</b><span>${has('brut')?'Champion':'Bestes Schiff'}</span></div></div>
  ${r.medNew?`<div class="row" style="gap:10px;margin:8px 0"><span class="medal big" style="background:${r.medNew.c}"></span><b style="font-size:18px;color:${r.medNew.c}">${r.medNew.n}-Medaille!</b></div>`:''}
  ${r.notes.map(n=>`<p style="border-left:3px solid var(--gold);padding-left:10px">${esc(n)}</p>`).join('')}
- <p class="mute" style="font-size:13px;margin:6px 0">${medalHTML(r.w.sec.id,true)} Nächstes Ziel im ${esc(r.w.sec.name)}: ${esc(medalGoal(r.w.sec.id))}</p>
+ ${has('brut')?`<p class="mute" style="font-size:13px;margin:6px 0">${medalHTML(r.w.sec.id,true)} Nächstes Ziel im ${esc(r.w.sec.name)}: ${esc(medalGoal(r.w.sec.id))}</p>`:''}
  ${evalHTML(r)}${replayHTML(r)}
  ${!has('brut')?'<p class="mute">Ohne Brutkammer lernen die Schiffe nicht von selbst. Sie fliegen jedes Mal genauso, wie du sie eingestellt hast.</p>':''}
  ${has('brut')?analysisHTML(r):''}${aus}
@@ -283,7 +283,7 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  <div class="row" id="after" style="margin-top:12px;display:none"><button class="go" id="again">▶ Nächster Einsatz</button><button id="home">Zum Mutterschiff</button></div></div>`;
  LAY.innerHTML='';LAY.appendChild(div);replayBind(r);
  if($('#rpc'))sayOnce('replay1','Neu im Bericht: die Wiederholung. Der Todesmoment läuft in Zeitlupe. Gelbe Strahlen zeigen, was das Schiff gesehen hat. Sah es die Gefahr und flog trotzdem hinein? Dann muss das Gehirn besser werden. Sah es nichts? Dann fehlen Sensoren.');
- if(r.ev&&r.ev.ch)sayOnce('eval1','Unter „Auswertung“ siehst du, was deine Änderungen gebracht haben. Wie bei einem Experiment: Ändere immer nur eine Sache, dann weißt du, woran es lag. Und mach lieber zwei, drei Einsätze, bevor du urteilst. Ein einzelner Flug kann Glück sein.');
+ if(r.ev&&r.ev.ch&&briefOn())sayOnce('eval1','Unter „Auswertung“ siehst du, was deine Änderungen gebracht haben. Wie bei einem Experiment: Ändere immer nur eine Sache, dann weißt du, woran es lag. Und mach lieber zwei, drei Einsätze, bevor du urteilst. Ein einzelner Flug kann Glück sein.');
  if(r.medNew)sayOnce('medal2','Eine Medaille! Gold gibt es erst auf Gefahrenstufe 9 und nur, wenn drei Viertel zurückkommen. Dafür muss der Schwarm wirklich gut sein. Von Hand schafft das niemand.');{const ac=$('#achart');if(ac)drawSurvChart(ac,S.hist.filter(h=>h.kind==='real'&&h.brain===r.w.brain).slice(-12))}
  div.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const p=perks[+b.dataset.pk];p.ap(p);toast('Bergungsfund: '+p.n);logb('Bergungsfund: '+p.n);save();hud();
   div.querySelector('.cards').innerHTML=`<div class="it own"><div class="t">${esc(p.n)} ✓</div></div>`;$('#after').style.display='flex';$('#again').focus()});
@@ -295,16 +295,18 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
 /* ---------- Einsatzbesprechung: alle Stellschrauben vor dem Start ---------- */
 const briefOn=()=>S.brief!==false&&(has('kern')||has('brut')||has('reward'));
 function snapSet(){const sec=SECTORS[S.sector];return{sec:S.sector,heat:(S.heat&&S.heat[sec.id])||0,pilot:!!S.pilotOn,rw:has('reward')?{...S.rw}:null,roleJ:has('rollen')?nJaeger():null,
- mut:has('brut')?S.mut:null,bk:has('brut')&&S.breed?S.breed.k:null,dir:has('brut')&&S.breed?JSON.stringify(S.breed.dir):null,lock:has('brut')&&S.breed?JSON.stringify(S.breed.lock):null,fav:S.fav??null,brain:S.brain}}
+ mut:has('brut')?S.mut:null,bk:has('brut')&&S.breed?S.breed.k:null,dir:has('brut')&&S.breed?JSON.stringify(S.breed.dir):null,lock:has('brut')&&S.breed?JSON.stringify(S.breed.lock):null,fav:S.fav??null,brain:has('brut')?S.brain:S.pop.map(g=>(g.br||'regel')[0]).join(''),n:S.pop.length,sens:S.lv.sens,neur:S.lv.neur}}
 const f1=v=>v.toFixed(1).replace('.',',');
+const BRN=['pilot','regel','netz','plan'];
 function diffSet(a,b){if(!a||!b)return[];const d=[];
- if(a.sec!==b.sec)d.push(`Ziel: ${SECTORS[a.sec].name} → ${SECTORS[b.sec].name}`);else if(a.heat!==b.heat)d.push(`Gefahrenstufe ${a.heat} → ${b.heat}`);
+ const ah=S.autoHeatChg;if(a.sec!==b.sec)d.push(`Ziel: ${SECTORS[a.sec].name} → ${SECTORS[b.sec].name}`);else if(a.heat!==b.heat)d.push(`Gefahrenstufe ${a.heat} → ${b.heat}`+(ah&&ah.from===a.heat&&ah.to===b.heat?' (automatisch)':''));
  if(a.pilot!==b.pilot)d.push(b.pilot?'Du fliegst jetzt mit':'Du fliegst nicht mehr mit');
- if(a.brain!==b.brain)d.push(`Gehirn: ${brName(a.brain)} → ${brName(b.brain)}`);
+ if(a.brain!==b.brain)d.push(BRN.includes(a.brain)&&BRN.includes(b.brain)?`Gehirn: ${brName(a.brain)} → ${brName(b.brain)}`:'Gehirne der Schiffe geändert');
+ if(a.n!=null&&b.n!=null&&a.n!==b.n)d.push(`Schiffe ${a.n} → ${b.n}`);if(a.sens!=null&&b.sens!=null&&a.sens!==b.sens)d.push('Mehr Sensorstrahlen');if(a.neur!=null&&b.neur!=null&&a.neur!==b.neur)d.push('Mehr Neuronen');
  if(a.rw&&b.rw)for(const[k,n]of[['surv','Überleben'],['ore','Erz'],['kill','Abschüsse']])if(a.rw[k]!==b.rw[k])d.push(`Belohnung ${n} ${f1(a.rw[k])} → ${f1(b.rw[k])}`);
  if(a.roleJ!=null&&b.roleJ!=null&&a.roleJ!==b.roleJ)d.push(`Jäger ${a.roleJ} → ${b.roleJ}`);
  if(a.mut!=null&&b.mut!=null&&Math.abs(a.mut-b.mut)>.001)d.push(`Mutationsrate ${pct(a.mut)} → ${pct(b.mut)}`);
- if(a.dir!==b.dir||(a.bk!==b.bk&&b.dir!=='{}'))d.push('Zuchtziele geändert');if(a.lock!==b.lock)d.push('Gesperrte Gene geändert');if(a.fav!==b.fav)d.push(b.fav!=null?'Neuer Liebling':'Liebling aufgehoben');return d}
+ const nz=v=>v==null?'{}':v;if(nz(a.dir)!==nz(b.dir)||(a.bk!=null&&a.bk!==b.bk&&nz(b.dir)!=='{}'))d.push('Zuchtziele geändert');if(nz(a.lock)!==nz(b.lock))d.push('Gesperrte Gene geändert');if(a.fav!==b.fav)d.push(b.fav!=null?'Neuer Liebling':'Liebling aufgehoben');return d}
 function brief(){if(!briefOn())return startRun();const old=$('#brief');if(old)old.remove();const div=document.createElement('div');div.className='center';div.id='brief';LAY.appendChild(div);briefRender()}
 function briefRender(){const div=$('#brief');if(!div)return;const sec=SECTORS[S.sector],B=S.breed||{dir:{},lock:{},k:.4},N=popSize();
  const sl=(id,n,v,min,max,st,out,hint)=>`<div class="sl"><label for="${id}">${n}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><output>${out}</output></div>${hint?`<div class="mute" style="font-size:12px;margin:-2px 0 4px">${hint}</div>`:''}`;
@@ -365,14 +367,14 @@ function evalRun(w,sw,fits,sr,ore,evolved){if(w.holo)return null;const set=w.set
  if(w.me)ev.me={alive:w.me.alive,ore:w.me.ore,kills:w.me.kills,t:Math.round(w.me.alive?w.T:w.me.tAlive)};
  S.lastEv={parts:ev.parts,fav:ev.fav,fit:fm,fitPrev:prev?prev.fit:null};S.lastSet={set,surv:sr,ore,fit:fm};return ev}
 function evalHTML(r){const e=r.ev;if(!e||!briefOn())return'';const row=(a,b)=>`<div class="row" style="gap:8px;font-size:13px;margin:3px 0"><span style="flex:0 0 9em" class="mute">${a}</span><span style="flex:1">${b}</span></div>`;
- const cmp=(a,b,f)=>{const d=b-a;return`${f(a)} → <b class="${d>1e-6?'green':d<-1e-6?'coral':''}">${f(b)}</b>`};let h='';
+ const nu=e.ch?e.ch.filter(c=>!c.includes('(automatisch)')).length:0;const cmp=(a,b,f)=>{const d=b-a;return`${f(a)} → <b class="${d>1e-6?'green':d<-1e-6?'coral':''}">${f(b)}</b>`};let h='';
  if(e.ch&&e.prev){h+=row('Geändert',e.ch.length?e.ch.map(esc).join('<br>'):'nichts');h+=row('Ergebnis',`Überleben ${cmp(e.prev.surv,e.sr,pct)} · Erz ${cmp(e.prev.ore,e.ore,v=>v)} · Ø Fitness ${cmp(e.prev.fit,e.fit,v=>v.toFixed(2).replace('.',','))}`);
-  h+=`<div class="mute" style="font-size:12px;margin:0 0 6px">${e.ch.length===1?'Du hast genau eine Sache geändert. Ein sauberer Versuch! Ein einzelner Einsatz kann trotzdem Glück oder Pech sein.':e.ch.length>1?'Mehrere Änderungen auf einmal: Welche davon gewirkt hat, lässt sich nicht trennen.':'Gleiche Einstellungen: Der Unterschied kommt von Zufall und Evolution.'}</div>`}
+  h+=`<div class="mute" style="font-size:12px;margin:0 0 6px">${nu===1&&e.ch.length===1?'Du hast genau eine Sache geändert. Ein sauberer Versuch! Ein einzelner Einsatz kann trotzdem Glück oder Pech sein.':e.ch.length>1?'Mehrere Änderungen auf einmal: Welche davon gewirkt hat, lässt sich nicht trennen.':e.ch.length===1?'Die Gefahrenstufe ist von selbst gestiegen, weil der Schwarm gut war. Schwerer heißt meist: weniger kommen zurück.':has('brut')?'Gleiche Einstellungen: Der Unterschied kommt von Zufall und Evolution.':'Gleiche Einstellungen: Der Unterschied kommt vom Zufall, denn jede Welle ist anders.'}</div>`}
  const P=e.parts;h+=row('Belohnt wurde für',`<div class="fbar"><i style="width:${P.surv*100}%;background:#3fe0cf" title="Überleben"></i><i style="width:${P.ore*100}%;background:#f2c14e" title="Erz"></i><i style="width:${P.kill*100}%;background:#ff6b7f" title="Abschüsse"></i></div><span class="mute" style="font-size:12px"><span class="cyan">Überleben ${pct(P.surv)}</span> · <span class="gold">Erz ${pct(P.ore)}</span> · <span class="coral">Abschüsse ${pct(P.kill)}</span></span>`);
  if(e.roles)h+=row('Rollen',e.roles.map((q,r)=>`<b class="${r?'coral':'cyan'}">${ROLES[r]}</b>: ${q.surv}/${q.n} zurück, ${q.ore} Kristalle, ${q.kills} Abschüsse`).join('<br>'));
  if(e.breed)h+=row('Zucht',`Deine Zucht hat <b>${e.breed.shift}</b> von 6 Eltern ausgetauscht.<br>`+e.breed.goals.map(g=>{const agree=g.c*g.v;return`${g.v>0?'▲':'▼'} ${esc(g.n)}: ${Math.abs(g.c)<.15?'<span class="mute">Die Natur ist neutral</span>':agree>0?'<span class="green">Die Natur stimmt zu</span>':'<span class="coral">Die Natur ist dagegen</span>'} <span class="mute">(Zusammenhang ${Math.round(g.c*100)} %)</span>`}).join('<br>'));
  if(e.fav)h+=row('Liebling',`★ ${esc(e.fav.name)}: Platz <b>${e.fav.rank}</b> von ${e.fav.n}${e.fav.rank>e.fav.n/2?' <span class="coral">(nimmt einem besseren Schiff den Platz weg)</span>':''}`);
- if(e.mut!=null)h+=row('Mutation',`Ø ${e.mut.toFixed(1).replace('.',',')} Änderungen pro Kind <span class="mute">(Gewichte und Gene)</span>${e.big?`, <b class="gold">${e.big} große Sprünge</b>`:''}`);
+ if(e.mut!=null)h+=row('Mutation',`Ø ${e.mut.toFixed(1).replace('.',',')} Änderungen pro Kind <span class="mute">(Gewichte und Gene)</span>${e.big?`, <b class="gold">${e.big} große${e.big===1?'r Sprung':' Sprünge'}</b>`:''}`);
  if(e.me)h+=row('Du selbst',`${e.me.alive?'<span class="green">zurück</span>':'<span class="coral">abgeschossen nach '+e.me.t+' s</span>'} · ${e.me.ore} Kristalle · ${e.me.kills} Abschüsse`);
  return`<div class="pane" style="margin-top:10px"><h3>Auswertung deiner Einstellungen</h3>${h}</div>`}
 
@@ -393,8 +395,8 @@ function replayHTML(r){const w=r.w;if(!w.rb||w.rb.length<20)return'';const dc=w.
 let RPTOK=0;
 function replayBind(r){const c=$('#rpc');if(!c)return;const w=r.w,dc=w.dc,ci=r.champ?w.ships.indexOf(r.champ):-1;
  const clips={};if(dc){const s=w.ships[dc.i],nr=s.b.nr;let saw=0;for(let k=Math.max(0,dc.at-30);k<=dc.at;k++){const e=dc.fr[k]&&dc.fr[k].s[dc.i];if(e&&e[2])for(let j=0;j<nr;j++)saw=Math.max(saw,e[2][j])}
-  clips.d={i:dc.i,fr:dc.fr,at:dc.at,slow:.35,txt:`<b>${esc(shipName(s.g))}</b> nach ${dc.t} s getroffen: ${esc(CAUSE[dc.cause]||dc.cause)}. `+(s.g.br==='pilot'||!s.ray?'':saw?'<span class="gold">Seine Gefahr-Strahlen haben es gesehen</span> (gelb). Es hat aber zu spät oder falsch reagiert. Daran arbeitet die Auslese.':'<span class="coral">Seine Gefahr-Strahlen haben nichts gesehen.</span> Die Gefahr kam aus einem toten Winkel. Mehr Strahlen oder ein breiterer Sichtwinkel helfen.')}}
- if(ci>=0&&w.rb.some(q=>q.s[ci]))clips.c={i:ci,fr:w.rb,at:w.rb.length-1,slow:.6,txt:`<b>${esc(r.champName)}</b>, die letzten 5 Sekunden. Gelb: was seine Strahlen gerade sehen. Dieses Schiff vererbt jetzt am meisten.`};
+  clips.d={i:dc.i,fr:dc.fr,at:dc.at,slow:.35,txt:`<b>${esc(shipName(s.g))}</b> nach ${dc.t} s getroffen: ${esc(CAUSE[dc.cause]||dc.cause)}. `+(s.g.br==='pilot'||!s.ray?'':saw?'<span class="gold">Seine Gefahr-Strahlen haben es gesehen</span> (gelb). Es hat aber zu spät oder falsch reagiert. '+(has('brut')?'Daran arbeitet die Auslese.':'Bessere Regeln oder ein lernendes Gehirn helfen.'):'<span class="coral">Seine Gefahr-Strahlen haben nichts gesehen.</span> Die Gefahr kam aus einem toten Winkel. Mehr Strahlen oder ein breiterer Sichtwinkel helfen.')}}
+ if(ci>=0&&w.rb.some(q=>q.s[ci]))clips.c={i:ci,fr:w.rb,at:w.rb.length-1,slow:.6,txt:`<b>${esc(r.champName)}</b>, die letzten 5 Sekunden. Gelb: was seine Strahlen gerade sehen.${has('brut')?' Dieses Schiff vererbt jetzt am meisten.':''}`};
  const k=c.getContext('2d');let cur=null,f=0,hold=0;const tok=++RPTOK;
  const pick=id=>{cur=clips[id];f=0;hold=0;$('#rpt').innerHTML=cur.txt;document.querySelectorAll('[data-rp]').forEach(b=>b.style.cssText=b.dataset.rp===id?'border-color:var(--cyan);color:var(--cyan)':'')};
  document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>pick(b.dataset.rp));pick(clips.d?'d':'c');

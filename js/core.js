@@ -90,7 +90,7 @@ const pick=(a,r=Math.random)=>a[Math.floor(r()*a.length)];
 const SYL=['Zi','Ko','Ra','Mi','Lu','No','Ve','Ta','Xo','Pe','Ju','Ba','Fi','Se','Do','Ky','Al','Ri','Vo','Ne','Qu','Hu','Ga','Ol'];
 const SYL2=['bo','ra','x','no','li','ta','mo','ri','va','ko','dur','nix','pi','sa','ron','fu','zel','mir','kan'];
 const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
-const famName=()=>pick(SYL)+pick(SYL2);
+const BADN=['Sex','Hura','Hux'];const famName=()=>{let n;do n=pick(SYL)+pick(SYL2);while(BADN.includes(n));return n}; // keine peinlichen Namen im Klassenzimmer
 const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n);
 
 /* ---------- Spielstand ---------- */
