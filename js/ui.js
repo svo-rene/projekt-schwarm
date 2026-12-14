@@ -739,7 +739,7 @@ function bridgeHTML(){const c=S.cls?CLS[S.cls]:null;
  <label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="briefChk" ${S.brief!==false?'checked':''}> Einsatzbesprechung vor jedem Einsatz zeigen</label>
  <label class="row" style="font-size:13.5px;margin-top:8px"><input type="checkbox" id="autoHeat" ${S.autoHeat!==false?'checked':''}> Gefahrenstufe nach jedem guten Einsatz automatisch steigern</label>
  <div class="mute" style="font-size:12.5px">Bringt der Schwarm mindestens die Hälfte zurück, wird die nächste Stufe frei. Höhere Stufen: mehr und schnellere Meteoriten, Kaperschiffe, Drohnen, bewachtes Erz. Dafür mehr Erz pro Kristall.</div></div>
- ${c?`<div class="pane"><h3>Kommando</h3><b>${c.name}</b> <span class="mute">· ${c.tag}</span><div class="mute" style="font-size:13px">${c.desc}</div></div>`:''}
+ ${c?`<div class="pane"><h3>Kommando</h3><b>${c.name}</b> <span class="mute">· ${c.tag}</span><div class="mute" style="font-size:13px">${clsStory(S.cls)}</div>${clsList(S.cls)}</div>`:''}
  <div class="pane"><h3>Bisher</h3><div class="stat"><div><b>${S.stats.runs}</b><span>Einsätze</span></div><div><b>${S.gen}</b><span>Generationen</span></div><div><b>${pct(S.stats.best)}</b><span>Beste Überlebensrate</span></div><div><b>${S.stats.oreTotal}</b><span>Erz gesamt</span></div></div></div></div></div>`}
 function medalHTML(id,small){const m=medalOf(id);return MEDALS.map((M,i)=>`<span class="medal" title="${M.n}: Gefahrenstufe ${M.h}" style="${i<m?'background:'+M.c:'border-color:'+M.c+'55'}"></span>`).join('')}
 function heatHTML(id){const h=(S.heat&&S.heat[id])||0,hm=Math.max((S.heatMax&&S.heatMax[id])||0,h),b=Math.round((heatK(h).ore-1)*100);
@@ -790,10 +790,16 @@ function storyIntro(i=0){$('#hud').style.visibility='hidden';const o=document.cr
  $('#sskip').onclick=fin;$('#snext').focus()}
 
 /* ---------- Kommando-Wahl ---------- */
+// Vor- und Nachteile direkt aus den Kostenfaktoren, damit Text und Spiel immer übereinstimmen
+const CLSX={ing:'Regelschiffe holen 60 % mehr Erz',zue:'Größerer Schwarm, sobald die Brutkammer läuft',dat:'Testwellen im Holodeck gratis'};
+function clsList(k){const c=CLS[k],R=[['eng','Bauteile im Maschinenraum'],['hangar','Hangar: Schiffe, Kapseln, Brutkammer'],['lab','Labor und Holodeck-Training']];
+ const pro=[CLSX[k]],con=[];R.forEach(([r,n])=>{const f=c[r]||1;if(f<1)pro.unshift(`${n} ${Math.round((1-f)*100)} % billiger`);else if(f>1)con.push(`${n} ${Math.round((f-1)*100)} % teurer`)});
+ const nb=t=>t.replace(/(\d+) %/g,'$1\u00a0%');return`<ul class="clsl">${pro.map(t=>`<li class="green">+ ${nb(t)}</li>`).join('')}${con.map(t=>`<li class="coral">− ${nb(t)}</li>`).join('')}</ul>`}
+const clsStory=k=>CLS[k].desc.split('. ')[0]+'.';
 function chooseClass(){const o=document.createElement('div');o.className='center';
  o.innerHTML=`<div class="pane box" role="dialog" aria-label="Kommando wählen"><div class="mute hd" style="letter-spacing:.14em;font-size:12px">PROJEKT SCHWARM · DEINE KAPSEL</div><div class="big">Wer bist du?</div>
  <p>Auf deiner Kapsel steht dein Beruf. Er entscheidet, was dir an Bord leichtfällt.</p>
- <div class="cards">${Object.entries(CLS).map(([k,c])=>`<button class="card" data-cls="${k}"><span class="rar r${k==='ing'?0:k==='zue'?2:1}">${c.tag}</span><span class="nm">${c.name}</span><span class="mute">${c.desc}</span></button>`).join('')}</div></div>`;
+ <div class="cards">${Object.entries(CLS).map(([k,c])=>`<button class="card" data-cls="${k}"><span class="rar r${k==='ing'?0:k==='zue'?2:1}">${c.tag}</span><span class="nm">${c.name}</span><span class="mute">${clsStory(k)}</span>${clsList(k)}</button>`).join('')}</div></div>`;
  LAY.innerHTML='';LAY.appendChild(o);
  o.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{$('#hud').style.visibility='';S.cls=b.dataset.cls;S.flag.story3=1;if(S.cls==='zue')S.lv.pop=1;S.pop=[];ensurePop();S.enemy=null;logb('Kommando: '+CLS[S.cls].name);save();hud();go('hub');
   say('… Systemstart … Ein Mensch! Du lebst! Ich bin KOBI, der Bordcomputer. Na ja, was die Kaperer von mir übrig gelassen haben. Wir haben ein einziges Erzschiff. Das musst du selbst fliegen, aber vorsichtig: Wir haben nur 3 Rettungskapseln. Klick unten rechts auf „Einsatz starten“.',1)})}
