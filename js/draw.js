@@ -261,7 +261,8 @@ function drawMothership(t,hover){
  // Räume
  for(const[k,r]of Object.entries(MODS)){const hv=hover===k;cx.save();cx.beginPath();cx.rect(r.x,r.y,r.w,r.h);cx.clip();ROOMDRAW[k](r,t);cx.restore();
   cx.strokeStyle=hv?'#f2c14e':'rgba(165,148,204,.55)';cx.lineWidth=hv?4:2;if(hv){cx.shadowColor='#f2c14e';cx.shadowBlur=24}cx.strokeRect(r.x,r.y,r.w,r.h);cx.shadowBlur=0;
-  if(hv){cx.fillStyle='rgba(242,193,78,.08)';cx.fillRect(r.x,r.y,r.w,r.h)}}
+  if(hv){cx.fillStyle='rgba(242,193,78,.08)';cx.fillRect(r.x,r.y,r.w,r.h)}
+  if(typeof U==='function'&&!U(k)){cx.fillStyle='rgba(6,3,12,.72)';cx.fillRect(r.x,r.y,r.w,r.h);cx.strokeStyle='rgba(255,107,127,.35)';cx.lineWidth=2;cx.setLineDash([8,6]);cx.strokeRect(r.x+4,r.y+4,r.w-8,r.h-8);cx.setLineDash([])}}
  // Crew
  for(const m of CREW){const r=MODS[m.room];m.p+=m.v*.016;if(m.p<0||m.p>1){m.v*=-1;m.p=clamp(m.p,0,1)}
   const x=r.x+20+(r.w-40)*m.p,y=r.y+r.h-6,step=Math.sin(t*10+m.p*40)*2;cx.fillStyle=m.c;cx.fillRect(x-3,y-14,6,9);cx.fillStyle='#f2d6c0';cx.beginPath();cx.arc(x,y-17,3.2,0,7);cx.fill();

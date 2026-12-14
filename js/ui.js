@@ -50,8 +50,33 @@ const MIS=[
  {t:'Seitensturm',d:'Die Spur führt in den Seitensturm. Schalte ihn auf der Brücke frei und bring dort die Hälfte zurück.',chk:()=>S.last&&S.last.sec===2&&S.last.surv>=S.last.n/2,know:'bias',rw:80},
  {t:'Der Wächter',d:'Hinter der Wächter-Zone liegt das Versteck der Kaperer. Schalte sie auf der Brücke frei und besiege den Wächter.',chk:()=>!!S.flag.boss,know:'finale',rw:300},
  {t:'Freies Spiel',d:'Du weißt jetzt, wo die anderen sind. Mach den Schwarm stark genug für die Rettung.',chk:()=>false}];
-function checkMis(){let ch=false;while(S.mis<MIS.length-1&&MIS[S.mis].chk()){const m=MIS[S.mis];if(m.know)unlock(m.know);if(m.on)m.on();if(m.rw){S.ore+=m.rw;toast('Auftrag erfüllt: '+m.t+'  +'+m.rw+' Erz')}else toast('Auftrag erfüllt: '+m.t);
-  logb('Auftrag erfüllt: '+m.t);S.mis++;ch=true;const tip=MIS_TIP[S.mis];if(tip)say(tip)}if(ch){save();hud()}}
+/* ---------- Schritt für Schritt: Räume und Bereiche öffnen sich mit dem Auftragsfortschritt ----------
+   Zahl = ab welchem Auftrag (S.mis) frei. Wer das Bauteil schon besitzt, hat den Bereich ohnehin. */
+const UNL={hangar:1,lab:1,kern:3,brut:4,evo:5,eng:6,size:6,holo:7,brain:8,zucht:8,exp:10,reward:12,roles:13,bridge:13};
+const UNLHAS={kern:'kern',brut:'brut',holo:'holo',reward:'reward',roles:'rollen'};
+const UNLROOM={kern:'lab',brut:'hangar',evo:'hangar',size:'lab',holo:'lab',brain:'lab',zucht:'hangar',exp:'lab',reward:'lab',roles:'lab'};
+const UNLN={hangar:'Hangar',lab:'Labor',kern:'Lernkern',brut:'Brutkammer',evo:'Evolutions-Regler',eng:'Maschinenraum',size:'Gehirngröße',holo:'Holodeck',brain:'Gehirn-Wahl',zucht:'Zuchtziele',exp:'Experimente',reward:'Belohnung',roles:'Rollen',bridge:'Brücke'};
+const UNLMSG={kern:'Neu im Labor: der Lernkern. Er ist ein neuronales Netz, das aus deinen Flügen lernt. Erst machst du es vor, dann macht es nach.',
+ brut:'Neu im Hangar: die Brutkammer, noch kaputt. Repariert baut sie Schiffe nach, und die besten bekommen Kinder. Das ist Evolution.',
+ evo:'Neu in der Brutkammer: Schwarmgröße, Elite-Speicher, Kreuzung und Mutationsrate. Damit stellst du ein, wie die Evolution arbeitet. Mehr Schiffe heißt mehr Auswahl.',
+ size:'Neu im Labor: Gehirngröße. Mehr Sensorstrahlen heißt mehr sehen, mehr Neuronen heißt mehr denken. Aber ein großes Gehirn braucht länger, bis es etwas gelernt hat.',
+ holo:'Neu im Labor: das Holodeck. Hier trainiert der Schwarm in der Simulation, viele Generationen in Sekunden und ohne Verluste. Mein Tipp: 10 Generationen trainieren, dann ein echter Einsatz.',
+ brain:'Neu im Labor: Du kannst wählen, wie die Schiffe denken. Ein Neuronetz mit Sensoren oder ein fester Flugplan ganz ohne Sensoren. Probier aus, was passiert.',
+ exp:'Neu im Labor: Experimente. Kleine Spiele, in denen du selbst wie eine KI arbeitest: sortieren, Kurven anpassen, Daten beschriften, Gewichte einstellen. Jedes bringt dem Schiff etwas.',
+ reward:'Neu im Labor: die Belohnung. Hier legst du fest, wofür Schiffe Punkte bekommen. Wer viele Punkte hat, wird Eltern. Vorsicht: Die Schiffe lernen genau das, was du belohnst, nicht das, was du meinst.',
+ roles:'Neu im Labor: Rollen. Sammler und Jäger werden getrennt bewertet. So kann sich jede Gruppe auf ihre Aufgabe spezialisieren.'};
+function U(k){if(!S)return true;if(S.mis>=(UNL[k]??0)||(UNLHAS[k]&&has(UNLHAS[k])))return true;
+ if(k==='eng')return Object.keys(SHOP).some(q=>SHOP[q].room==='eng'&&has(q));if(k==='bridge')return SECTORS.some((_,i)=>i&&has('sec'+i));return false}
+const isNew=k=>!!(S.newk&&S.newk[k]);
+function lockMsg(k){const m=MIS[(UNL[k]||1)-1];return`${ROOMS[k]||UNLN[k]}: noch beschädigt. Ich repariere es, sobald du den Auftrag „${m?m.t:'…'}“ geschafft hast.`}
+function announceUnl(before){const now=Object.keys(UNL).filter(k=>U(k)&&!before.includes(k));if(!now.length)return;if(!S.newk)S.newk={};
+ now.forEach(k=>{S.newk[k]=1;if(UNLROOM[k])S.newk[UNLROOM[k]]=1;if(k==='holo')S.newk.lab_holo=1;if(k==='exp')S.newk.lab_exp=1});
+ toast('🔓 Freigeschaltet: '+now.map(k=>UNLN[k]).join(', '));
+ const rooms=now.filter(k=>ROOMS[k]),feats=now.filter(k=>!ROOMS[k]);
+ say('🔓 '+(rooms.length?`Ich habe ${rooms.map(k=>k==='bridge'?'die Brücke':k==='lab'?'das Labor':'den '+UNLN[k]).join(' und ')} wieder in Gang gebracht. `:'')+(feats.length?`Neu: ${feats.map(k=>UNLN[k]).join(', ')}. `:'')+'Schau rein, ich erkläre es dir dort.',1)}
+function introNew(room){if(!S.newk)return;const ks=Object.keys(S.newk).filter(k=>UNLROOM[k]===room);ks.forEach(k=>{if(UNLMSG[k])sayOnce('u_'+k,UNLMSG[k]);delete S.newk[k]});delete S.newk[room];save()}
+function checkMis(){const unl0=Object.keys(UNL).filter(U);let ch=false;while(S.mis<MIS.length-1&&MIS[S.mis].chk()){const m=MIS[S.mis];if(m.know)unlock(m.know);if(m.on)m.on();if(m.rw){S.ore+=m.rw;toast('Auftrag erfüllt: '+m.t+'  +'+m.rw+' Erz')}else toast('Auftrag erfüllt: '+m.t);
+  logb('Auftrag erfüllt: '+m.t);S.mis++;ch=true;const tip=MIS_TIP[S.mis];if(tip)say(tip)}if(ch){announceUnl(unl0);save();hud()}}
 const MIS_TIP={1:'Erster Flug überstanden, und ein bisschen Erz ist da! Aber jeder Flug ist ein Risiko. Im Hangar stehen alte Notfalldrohnen. Sie fliegen ohne dich, nach Werksregeln. Die stellst du im Labor ein.',
  2:'Die Drohne hat es geschafft! Baue eine dritte. Sie bekommt eine Kopie der Regeln. Passen sie? Stell sie im Labor für jedes Schiff einzeln ein.',
  3:'Merkst du es? Jedes Schiff braucht eigene Regeln, und jede neue Gefahr eine neue Regel. Die Kaperer halten sich an keine davon. Dabei weißt du doch, wie man fliegt! Im Labor gibt es den Lernkern: Ein neuronales Netz lernt aus deinen Flugdaten.',
@@ -142,9 +167,9 @@ window.onResized=()=>{};
 /* ---------- Mutterschiff (Hub) ---------- */
 let HOTS=[];
 function hubUI(){const sec=SECTORS[S.sector];
- LAY.innerHTML=Object.entries(MODS).map(([k,m])=>`<button class="hot" data-mod="${k}">${m.name}<small>${m.sub}</small></button>`).join('')+
+ LAY.innerHTML=Object.entries(MODS).map(([k,m])=>U(k)?`<button class="hot" data-mod="${k}">${m.name}${isNew(k)?' <b class="newb">NEU</b>':''}<small>${m.sub}</small></button>`:`<button class="hot locked" data-mod="${k}">🔒 ${m.name}<small>noch beschädigt</small></button>`).join('')+
  `<div class="runhud"><div class="pill">Ziel: <b style="color:var(--ink)">${esc(sec.name)}</b></div>${S.stats.runs>=1?`<button class="sm" id="pilBtn" aria-pressed="${S.pilotOn}" style="${S.pilotOn?'border-color:var(--gold)':''}">🎮 Selbst fliegen: ${S.pilotOn?'an':'aus'}</button>`:''}<button class="go" id="goBtn">▶ Einsatz starten</button></div>`;
- HOTS=[...LAY.querySelectorAll('.hot')];HOTS.forEach(b=>{b.onclick=()=>go('room:'+b.dataset.mod);b.onmouseenter=b.onfocus=()=>HOVER=b.dataset.mod;b.onmouseleave=b.onblur=()=>HOVER=null});
+ HOTS=[...LAY.querySelectorAll('.hot')];HOTS.forEach(b=>{b.onclick=()=>{const k=b.dataset.mod;if(!U(k)){say(lockMsg(k),1);return}go('room:'+k)};b.onmouseenter=b.onfocus=()=>HOVER=b.dataset.mod;b.onmouseleave=b.onblur=()=>HOVER=null});
  $('#goBtn').onclick=()=>brief();const pb=$('#pilBtn');if(pb)pb.onclick=()=>{S.pilotOn=!S.pilotOn;save();hubUI();say(S.pilotOn?(has('brut')?'Du fliegst mit, in deinem eigenen Schiff. Denk an die Rettungskapseln.':'Du fliegst Schiff 1 selbst. Denk an die Rettungskapseln.'):(has('brut')?'Der Schwarm fliegt allein.':'Schiff 1 fliegt jetzt nach '+(S.pop[0]&&S.pop[0].br==='netz'?'dem Lernnetz.':'seinen Regeln.')))}}
 function hubFrame(t){spaceBg(t,.3);
  const n=Math.min(S.pop.length,10),orb=(back)=>S.pop.slice(0,n).forEach((g,i)=>{const a=t*.15+i/n*Math.PI*2;if((Math.sin(a)<0)!==back)return;const x=MS.cx+Math.cos(a)*560*MS.sc,y=MS.cy+Math.sin(a)*215*MS.sc;
@@ -293,7 +318,7 @@ function showResult(r){const perks=rollPerks();const L=S.lastLin;
  else if(r.surv===0)say('Totalverlust. Aber jeder Fehlschlag ist auch ein Datenpunkt.')}
 
 /* ---------- Einsatzbesprechung: alle Stellschrauben vor dem Start ---------- */
-const briefOn=()=>S.brief!==false&&(has('kern')||has('brut')||has('reward'));
+const briefOn=()=>S.brief!==false&&has('brut')&&U('evo');
 function snapSet(){const sec=SECTORS[S.sector];return{sec:S.sector,heat:(S.heat&&S.heat[sec.id])||0,pilot:!!S.pilotOn,rw:has('reward')?{...S.rw}:null,roleJ:has('rollen')?nJaeger():null,
  mut:has('brut')?S.mut:null,bk:has('brut')&&S.breed?S.breed.k:null,dir:has('brut')&&S.breed?JSON.stringify(S.breed.dir):null,lock:has('brut')&&S.breed?JSON.stringify(S.breed.lock):null,fav:S.fav??null,brain:has('brut')?S.brain:S.pop.map(g=>(g.br||'regel')[0]).join(''),n:S.pop.length,sens:S.lv.sens,neur:S.lv.neur}}
 const f1=v=>v.toFixed(1).replace('.',',');
@@ -323,7 +348,7 @@ function briefRender(){const div=$('#brief');if(!div)return;const sec=SECTORS[S.
  ${has('brut')?`<div class="pane"><h3>Evolution</h3>${sl('b_mut','Mutationsrate',S.mut,.02,.4,.01,pct(S.mut),'Wenig: stabil. Viel: neue Ideen, aber auch viel Unsinn.')}
   ${has('rollen')?sl('b_j','Jäger im Schwarm',nJaeger()/N,0,1,(1/N).toFixed(3),nJaeger()+' / '+N):''}
   ${dirs.length?sl('b_bk','Stärke deiner Zucht',B.k,0,1.5,.05,pct(B.k)):''}
-  <div style="font-size:13px">Zucht: ${dirs.length?dirs.map(esc).join(', '):'<span class="mute">keine Ziele</span>'}${locks.length?` · 🔒 ${locks.map(esc).join(', ')}`:''}${S.fav!=null&&S.pop.some(g=>g.id===S.fav)?` · ★ ${esc(shipName(S.pop.find(g=>g.id===S.fav)))}`:''} <span class="mute">(ändern im Hangar)</span></div></div>`:''}
+  <div style="font-size:13px;${U('zucht')?'':'display:none'}">Zucht: ${dirs.length?dirs.map(esc).join(', '):'<span class="mute">keine Ziele</span>'}${locks.length?` · 🔒 ${locks.map(esc).join(', ')}`:''}${S.fav!=null&&S.pop.some(g=>g.id===S.fav)?` · ★ ${esc(shipName(S.pop.find(g=>g.id===S.fav)))}`:''} <span class="mute">(ändern im Hangar)</span></div></div>`:''}
  </div>
  ${tips.length?`<div class="ktip"><b class="cyan">KOBIs Tipp</b>${tips.map((t,i)=>`<div class="row" style="gap:8px;margin-top:4px"><span style="flex:1">${esc(t.t)}</span>${t.ap?`<button class="sm" data-tip="${i}">${esc(t.b||'Übernehmen')}</button>`:''}</div>`).join('')}</div>`:''}
  <div style="font-size:13px;margin-top:8px">${S.lastSet?(ch.length?`<b class="gold">Geändert seit dem letzten Einsatz:</b> ${ch.map(esc).join(' · ')}`:'<span class="mute">Alles wie beim letzten Einsatz. Gut, um zu sehen, wie viel Zufall im Spiel ist.</span>'):''}</div>
@@ -472,17 +497,18 @@ function roomUI(k){
  let body='';
  if(k==='hangar')body=hangarHTML();else if(k==='eng')body=engHTML();else if(k==='lab')body=labHTML();else body=bridgeHTML();
  LAY.innerHTML=`<div class="room"><div class="rhead"><button id="back">← Mutterschiff</button><h2>${ROOMS[k]}</h2>
- <span style="flex:1"></span>${Object.keys(ROOMS).filter(r=>r!==k).map(r=>`<button class="sm" data-room="${r}">${ROOMS[r].split(' ')[0]}</button>`).join('')}<button class="go sm" id="goBtn" style="font-size:14px;padding:7px 14px">▶ Einsatz</button></div>
+ <span style="flex:1"></span>${Object.keys(ROOMS).filter(r=>r!==k&&U(r)).map(r=>`<button class="sm" data-room="${r}">${ROOMS[r].split(' ')[0]}${isNew(r)?' <b class="newb">NEU</b>':''}</button>`).join('')}<button class="go sm" id="goBtn" style="font-size:14px;padding:7px 14px">▶ Einsatz</button></div>
  <div class="rbody" id="rbody">${body}</div></div>`;
  $('#back').onclick=()=>go('hub');$('#goBtn').onclick=()=>brief();LAY.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>go('room:'+b.dataset.room));
  bindBuy(LAY);
  if(k==='hangar')hangarBind();if(k==='lab')labBind();if(k==='bridge')bridgeBind();
+ introNew(k);if(k==='lab'&&S.newk){delete S.newk['lab_'+LABTAB]}
  if(k==='hangar')sayOnce('r_hangar',has('brut')?'Das Fließband zeigt den ganzen Schwarm. Klick ein Schiff an, dann siehst du seine Gene und sein Gehirn.':'Hier steht die Brutkammer. Noch ist sie leer. Mit ihr baut das Mutterschiff Schiffe nach, mischt und verändert ihre Baupläne.');
- if(k==='eng')sayOnce('r_eng','Willkommen im Maschinenraum. Was du hier freischaltest, steht der Evolution zur Wahl. Welche Schiffe es einbauen, entscheidet die Auslese.');
- if(k==='lab'&&S.seen.r_lab&&LABTAB==='exp'&&(has('kern')||has('brut')))sayOnce('ws_tip','Neu bei den Experimenten: die Netz-Werkstatt. Dort stellst du die Gewichte eines Netzes selbst ein und siehst sofort, was jedes Neuron tut.');
- if(k==='lab'&&S.seen.r_lab&&has('brut')&&S.gen>=6&&!has('rollen'))sayOnce('roles_tip','Unser Schwarm muss alles gleichzeitig können: ausweichen, sammeln, schießen. Im Labor gibt es die Rollenteilung: Sammler und Jäger, jede Rolle mit eigener Belohnung.');
+ if(k==='eng')sayOnce('r_eng','Der Maschinenraum läuft wieder! Hier gibt es Antriebe, Schilde und Waffen. Gegen die Kaperschiffe brauchen wir Waffen. Was du freischaltest, steht der Evolution zur Wahl. Welche Schiffe es einbauen, entscheidet die Auslese.');
+ if(k==='lab'&&S.seen.r_lab&&LABTAB==='exp'&&U('exp')&&(has('kern')||has('brut')))sayOnce('ws_tip','Neu bei den Experimenten: die Netz-Werkstatt. Dort stellst du die Gewichte eines Netzes selbst ein und siehst sofort, was jedes Neuron tut.');
+ if(k==='lab'&&S.seen.r_lab&&U('roles')&&has('brut')&&S.gen>=6&&!has('rollen'))sayOnce('roles_tip','Unser Schwarm muss alles gleichzeitig können: ausweichen, sammeln, schießen. Im Labor gibt es die Rollenteilung: Sammler und Jäger, jede Rolle mit eigener Belohnung.');
  if(k==='lab')sayOnce('r_lab',has('brut')?'Das Labor! Hier stellst du ein, wie die Schiffe denken. Das Hologramm links zeigt das Gehirn des besten Schiffs.':'Das Labor! Hier stellst du ein, wie deine Schiffe denken. Wähle oben ein Schiff und stell seine Regeln ein.');
- if(k==='bridge')sayOnce('r_bridge','Die Brücke. Hier wählst du den Sektor. Neue Sektoren bringen mehr Erz und neue Gefahren.')}
+ if(k==='bridge')sayOnce('r_bridge','Die Brücke läuft wieder! Hier wählst du Sektor und Gefahrenstufe. Die Spur der Kaperer führt in neue Sektoren. Dort gibt es mehr Erz, aber auch neue Gefahren.')}
 function roomFrame(k,t){roomBg(k,t);
  if(k==='lab'){HOLO_NET=has('brut')&&S.pop.length?S.pop[0]:null}
  if(k==='hangar'){HIT=[];const n=Math.min(S.pop.length,18),y=CH-Math.min(110,CH*.14),bw=CW-40;
@@ -507,9 +533,9 @@ function podHTML(){const c=podCost();return`<div class="pane"><h3>Rettungskapsel
  <div class="mute" style="font-size:12.5px;margin-bottom:6px">Wird dein eigenes Schiff zerstört, rettet dich eine Kapsel. Ohne Kapsel ist das Spiel vorbei. Fliegst du nicht selbst mit, riskierst du nichts.</div>
  ${S.pods<3?`<button class="sm" id="buyPod" ${S.ore<c?'disabled':''}>Kapsel bauen · ${c} ◆</button>`:''}</div>`}
 function hangarHTML(){
- const shop=`<div class="pane"><h3>Brutkammer</h3><div class="items">${itemHTML('brut')}${tierHTML('pop')}${itemHTML('elite')}${itemHTML('cross')}</div>
- ${has('brut')?`<div class="sl" style="margin-top:10px"><label for="mutR">Mutationsrate</label><input type="range" id="mutR" min="0.02" max="0.4" step="0.01" value="${S.mut}"><output id="mutO">${pct(S.mut)}</output></div><div class="mute" style="font-size:12.5px">Wie viele Gene sich bei jedem Kind zufällig ändern. Wenig: langsam, aber stabil. Viel: Chaos mit Chancen.</div>`:''}</div>`;
- const L=S.lastLin;const breed=has('brut')&&S.gen>=2?breedHTML():'';
+ const shop=!U('brut')?'':`<div class="pane"><h3>Brutkammer${isNew('brut')||isNew('evo')?' <b class="newb">NEU</b>':''}</h3><div class="items">${itemHTML('brut')}${U('evo')?tierHTML('pop')+itemHTML('elite')+itemHTML('cross'):''}</div>
+ ${has('brut')&&U('evo')?`<div class="sl" style="margin-top:10px"><label for="mutR">Mutationsrate</label><input type="range" id="mutR" min="0.02" max="0.4" step="0.01" value="${S.mut}"><output id="mutO">${pct(S.mut)}</output></div><div class="mute" style="font-size:12.5px">Wie viele Gene sich bei jedem Kind zufällig ändern. Wenig: langsam, aber stabil. Viel: Chaos mit Chancen.</div>`:''}</div>`;
+ const L=S.lastLin;const breed=has('brut')&&U('zucht')?breedHTML():'';
  const lin=L?`<div class="pane"><h3>Letzte Auslese · Generation ${L.gen}</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
   <div><div class="mute">Eltern (nach Fitness)</div>${L.par.slice(0,8).map(p=>`<div class="row" style="gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:hsl(${p.hue},70%,55%)"></span><span style="flex:1">${esc(p.name)}</span><span class="${p.used?'cyan':'coral'}">${p.used?'vererbt':'recycelt'}</span></div>`).join('')}</div>
   <div><div class="mute">Kinder</div>${L.kids.slice(0,8).map(k=>`<div>${esc(k.name)} <span class="mute">${k.elite?'Elite-Kopie':'aus '+esc(k.a)+(k.b?' × '+esc(k.b):'')+', '+k.mut+' Mutationen'}</span></div>`).join('')}</div></div></div>`:'';
@@ -557,7 +583,8 @@ const RL=()=>{if(has('brut'))return S.rules;const g=S.pop[Math.min(LRS,S.pop.len
 function saveRec(){try{localStorage.setItem(KEY+'-rec',JSON.stringify(REC.map(d=>[Array.from(d.x,v=>Math.round(v*100)/100),d.t.map(v=>Math.round(v*100)/100)])))}catch(e){}}
 function loadRec(){try{REC=(JSON.parse(localStorage.getItem(KEY+'-rec')||'[]')).map(([x,t])=>({x:Float32Array.from(x),t}))}catch(e){REC=[]}}
 function labHTML(){
- const tabs=`<div class="tabs" role="tablist">${[['gehirn','Gehirn'],['holo','Holodeck'],['exp','Experimente']].map(([k,n])=>`<button role="tab" aria-selected="${LABTAB===k}" data-lt="${k}">${n}</button>`).join('')}</div>`;
+ if((LABTAB==='holo'&&!U('holo'))||(LABTAB==='exp'&&!U('exp')))LABTAB='gehirn';
+ const tabs=`<div class="tabs" role="tablist">${[['gehirn','Gehirn'],['holo','Holodeck'],['exp','Experimente']].filter(([k])=>k==='gehirn'||U(k)).map(([k,n])=>`<button role="tab" aria-selected="${LABTAB===k}" data-lt="${k}">${n}${isNew('lab_'+k)?' <b class="newb">NEU</b>':''}</button>`).join('')}</div>`;
  let c='';
  if(LABTAB==='gehirn'){const rl=RL(),pre=!has('brut');LRS=Math.min(LRS,S.pop.length-1);const rg=S.pop[LRS];
   const brains=[['regel','Regeln','Deine Wenn-dann-Regeln. Alle Schiffe gleich, keine Evolution.',true],['netz','Neuronetz','Sensoren → Neuronen → Steuerung. Wird gezüchtet.',has('brut')],['plan','Flugplan','Kein Sensor. Ein fester Plan: Sekunde für Sekunde Richtung. Wird gezüchtet.',has('holo')]];
@@ -570,12 +597,12 @@ function labHTML(){
    <div class="sl"><label for="r_o">Sonst Erz einsammeln im Umkreis von</label><input type="range" id="r_o" min="0" max="1" step=".05" value="${rl.ore}"><output>${pct(rl.ore)}</output></div>
    <div class="sl"><label for="r_h">Sonst zur Mitte zurück mit Stärke</label><input type="range" id="r_h" min="0" max="1" step=".05" value="${rl.home}"><output>${pct(rl.home)}</output></div>
    ${has('laser')?`<label class="row" style="font-size:13.5px"><input type="checkbox" id="r_f" ${rl.fire?'checked':''}> Feuern, wenn ein Ziel direkt über mir ist</label>`:''}
-   <div class="mute" style="font-size:12.5px;margin-top:6px">Prozent der Sensorreichweite. ${pre?'Jedes Schiff hat sein eigenes Regelwerk.':'Die Regeln gelten für alle Schiffe gleich.'} Teste sie mit einem Einsatz.</div></div>`+(pre?`<div class="pane"><h3>Lernkern</h3><div class="items">${itemHTML('kern')}</div>${has('kern')?`<p style="margin:8px 0">Flugdaten: <b>${REC.length}</b> Beispiele aus deinen Einsätzen.${REC.length<150?' <span class="mute">Flieg noch etwas selbst, damit das Netz genug Beispiele hat.</span>':''}</p><button class="go" id="kernTrain" ${REC.length<150?'disabled':''}>Netz mit deinen Flugdaten trainieren</button>`:''}</div>`:bp)
-  else c=bp+`<div class="pane"><h3>Gehirngröße</h3><div class="items">${tierHTML('sens')}${tierHTML('neur')}${itemHTML('rund')}</div></div>`;
-  if(!pre&&S.brain!=='regel'){const N=popSize(),nj=nJaeger();c+=`<div class="pane"><h3>Rollen</h3><div class="items">${itemHTML('rollen')}</div>${has('rollen')?`
+   <div class="mute" style="font-size:12.5px;margin-top:6px">Prozent der Sensorreichweite. ${pre?'Jedes Schiff hat sein eigenes Regelwerk.':'Die Regeln gelten für alle Schiffe gleich.'} Teste sie mit einem Einsatz.</div></div>`+(pre?(!U('kern')?'':`<div class="pane"><h3>Lernkern</h3><div class="items">${itemHTML('kern')}</div>${has('kern')?`<p style="margin:8px 0">Flugdaten: <b>${REC.length}</b> Beispiele aus deinen Einsätzen.${REC.length<150?' <span class="mute">Flieg noch etwas selbst, damit das Netz genug Beispiele hat.</span>':''}</p><button class="go" id="kernTrain" ${REC.length<150?'disabled':''}>Netz mit deinen Flugdaten trainieren</button>`:''}</div>`):(U('brain')?bp:''))
+  else c=(U('brain')?bp:'')+(U('size')?`<div class="pane"><h3>Gehirngröße</h3><div class="items">${tierHTML('sens')}${tierHTML('neur')}${itemHTML('rund')}</div></div>`:'')||'<div class="pane"><h3>Labor</h3><p class="mute" style="margin:0">Das Hologramm links zeigt das Gehirn deines besten Schiffs. Hier ist noch vieles kaputt. KOBI repariert das Labor Stück für Stück, mit jedem Auftrag kommt etwas dazu.</p></div>';
+  if(!pre&&S.brain!=='regel'&&U('roles')){const N=popSize(),nj=nJaeger();c+=`<div class="pane"><h3>Rollen</h3><div class="items">${itemHTML('rollen')}</div>${has('rollen')?`
    <div class="sl"><label for="w_j">Jäger im Schwarm</label><input type="range" id="w_j" min="0" max="1" step="${(1/N).toFixed(3)}" value="${nj/N}"><output>${nj} / ${N}</output></div>
    <div class="mute" style="font-size:12.5px">Sammler: Erz zählt 1,6-fach, Abschüsse wenig. Jäger: Abschüsse zählen fast doppelt, Erz kaum. Jede Rolle wird nur mit ihresgleichen verglichen und gekreuzt. Jäger ohne Waffe werden schnell aussortiert.</div>`:''}</div>`}
-  if(!pre)c+=`<div class="pane"><h3>Belohnung (Fitness)</h3><div class="items">${itemHTML('reward')}</div>${has('reward')?`
+  if(!pre&&U('reward'))c+=`<div class="pane"><h3>Belohnung (Fitness)</h3><div class="items">${itemHTML('reward')}</div>${has('reward')?`
    <div class="sl"><label for="w_s">Überleben</label><input type="range" id="w_s" min="0" max="2" step=".1" value="${S.rw.surv}"><output>${S.rw.surv.toFixed(1)}</output></div>
    <div class="sl"><label for="w_o">Erz sammeln</label><input type="range" id="w_o" min="0" max="2" step=".1" value="${S.rw.ore}"><output>${S.rw.ore.toFixed(1)}</output></div>
    <div class="sl"><label for="w_k">Abschüsse</label><input type="range" id="w_k" min="0" max="2" step=".1" value="${S.rw.kill}"><output>${S.rw.kill.toFixed(1)}</output></div>
@@ -595,7 +622,7 @@ function labHTML(){
    ['weights','Netz-Werkstatt','Verdrahte ein Netz von Hand: Gewicht für Gewicht. Schau live zu, was jedes Neuron sieht und tut.','Gewichte, Neuronen, Aktivierung',S.flag.handnet?'Handgebautes Netz hat bestanden':'']];
   c=`<div class="cards">${ex.map(([k,n,d,tag,done])=>`<button class="card" data-mini="${k}" ${(k==='pilot'||k==='weights')&&!has('brut')&&!has('kern')?'disabled':''}><span class="rar r1">${tag}</span><span class="nm">${n}</span><span class="mute">${d}</span>${done?`<span class="green" style="font-size:13px">✓ ${done}</span>`:''}${(k==='pilot'||k==='weights')&&!has('brut')&&!has('kern')?'<span class="coral" style="font-size:13px">Benötigt Lernkern</span>':''}</button>`).join('')}</div>`}
  return`<div style="display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:10px" class="split"><div></div><div style="display:grid;gap:10px;align-content:start">${tabs}${c}</div></div>`}
-function labBind(){LAY.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{LABTAB=b.dataset.lt;rerender()});
+function labBind(){LAY.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{LABTAB=b.dataset.lt;if(S.newk)delete S.newk['lab_'+LABTAB];rerender()});
  LAY.querySelectorAll('[data-brain]').forEach(b=>b.onclick=()=>{S.brain=b.dataset.brain;logb('Gehirn: '+S.brain);
   if(S.brain==='plan')say('Flugplan aktiv. Die Schiffe ignorieren ihre Sensoren und folgen einem festen Plan. Trainiere im Holodeck mit 1 Welle und schau, was passiert.');
   if(S.brain==='netz')say('Neuronetz aktiv. Die Schiffe reagieren auf das, was ihre Sensoren sehen.');save();rerender()});
