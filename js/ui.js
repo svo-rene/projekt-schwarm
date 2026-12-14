@@ -206,13 +206,14 @@ const KEYS={};let PDOWN=null;
 document.addEventListener('keydown',e=>{if(SCN!=='run')return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){KEYS[k]=1;e.preventDefault()}});
 document.addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=0});window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=0});
 const ptrPos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-VIEW.ox)/VIEW.sc,y:(e.clientY-r.top-VIEW.oy)/VIEW.sc}};
-cv.addEventListener('pointerdown',e=>{if(SCN==='run'&&RUN&&RUN.me)PDOWN=ptrPos(e)});cv.addEventListener('pointermove',e=>{if(PDOWN)PDOWN=ptrPos(e)});
+const ptrT=e=>{const p=ptrPos(e);if(e.pointerType==='touch')p.y-=60/VIEW.sc;return p}; // Finger verdeckt sonst das Schiff
+cv.addEventListener('pointerdown',e=>{if(SCN==='run'&&RUN&&RUN.me)PDOWN=ptrT(e)});cv.addEventListener('pointermove',e=>{if(PDOWN)PDOWN=ptrT(e)});
 window.addEventListener('pointerup',()=>{PDOWN=null});cv.addEventListener('pointerleave',()=>{PDOWN=null});
 function pilotCtl(s){const k=KEYS;let ox=(k.arrowright||k.d?1:0)-(k.arrowleft||k.a?1:0),oy=(k.arrowdown||k.s?1:0)-(k.arrowup||k.w?1:0);
  if(!ox&&!oy&&PDOWN){ox=clamp((PDOWN.x-s.x)/45,-1,1);oy=clamp((PDOWN.y-s.y)/45,-1,1)}PIL.ox=ox;PIL.oy=oy}
 const panelW=()=>CW>=900?Math.min(270,Math.max(220,CW*.2)):0;
-const KOBIBAND=88; // unten frei für KOBI und die Knöpfe, damit nichts das Spielfeld verdeckt
-function runFrame(dt){const w=RUN,pw=panelW(),top=Math.max(54,Math.ceil($('#hud').getBoundingClientRect().bottom)+6);fitView(top,KOBIBAND,pw); // Spielfeld beginnt unter der Kopfleiste
+let KOBIBAND=88; // unten frei für KOBI und die Knöpfe, damit nichts das Spielfeld verdeckt
+function runFrame(dt){const ph=document.body.classList.contains('ph');KOBIBAND=ph?(innerHeight>innerWidth?48:4):88;const w=RUN,pw=panelW(),top=ph?Math.ceil($('#hud').getBoundingClientRect().bottom)+3:Math.max(54,Math.ceil($('#hud').getBoundingClientRect().bottom)+6);fitView(top,KOBIBAND,pw); // Spielfeld beginnt unter der Kopfleiste
  if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);recFrame(w);RACC-=DT;n++}}
  if(!w.holo&&!S.seen.kaper&&w.haz.some(h=>h.k==='sh')&&w.sec.id==='guertel'){S.seen.kaper=1;say('Kaperschiffe! Sie schießen auf unsere Schiffe. Ausweichen oder abschießen: Sie tragen 3 Kristalle.',1)}
  if(!w.holo&&!S.seen.esc&&w.haz.some(h=>h.esc&&h.y>40)){S.seen.esc=1;say('Siehst du den Ring aus kleinen Meteoriten? Da steckt Erz drin. Nur wer genau fliegt, kommt heran.')}
@@ -227,8 +228,8 @@ function runFrame(dt){const w=RUN,pw=panelW(),top=Math.max(54,Math.ceil($('#hud'
  // Kopfzeile im Feld
  const v=VIEW,alive=w.ships.filter(s=>s.alive).length,cr=w.ships.reduce((a,s)=>a+(s.alive?s.ore:0),0);
  cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(v.ox,v.oy,W*v.sc,4);cx.fillStyle=w.holo?'#3fe0cf':'#e8743f';cx.fillRect(v.ox,v.oy,W*v.sc*Math.min(1,w.t/w.T),4);
- cx.font='600 14px "IBM Plex Sans",sans-serif';cx.fillStyle='#f3ecf7';cx.fillText(`${w.holo?'HOLODECK · Trainingswelle 1':w.sec.name+' · Gefahrenstufe '+w.heat}   ·   Schiffe ${alive}/${w.ships.length}   ·   Kristalle an Bord ${cr}   ·   ${Math.max(0,Math.ceil(w.T-w.t))} s`,v.ox+10,v.oy+22);
- if(RSEL&&RSEL.alive){cx.fillStyle='#f2c14e';cx.font='600 13px "IBM Plex Sans",sans-serif';cx.fillText((RSEL.mine?'Du: ':'Kamera: ')+shipName(RSEL.g)+' · '+RSEL.ore+' Kristalle',v.ox+10,v.oy+42)}
+ cx.font=ph?'600 11px "IBM Plex Sans",sans-serif':'600 14px "IBM Plex Sans",sans-serif';cx.fillStyle='#f3ecf7';cx.fillText(`${w.holo?'HOLODECK · Trainingswelle 1':w.sec.name+' · Gefahrenstufe '+w.heat}   ·   Schiffe ${alive}/${w.ships.length}   ·   Kristalle an Bord ${cr}   ·   ${Math.max(0,Math.ceil(w.T-w.t))} s`,v.ox+10,v.oy+22);
+ if(RSEL&&RSEL.alive){cx.fillStyle='#f2c14e';cx.font=ph?'600 11px "IBM Plex Sans",sans-serif':'600 13px "IBM Plex Sans",sans-serif';cx.fillText((RSEL.mine?'Du: ':'Kamera: ')+shipName(RSEL.g)+' · '+RSEL.ore+' Kristalle',v.ox+10,v.oy+(ph?36:42))}
  if(w.done&&!w.ended){w.ended=true;setTimeout(()=>w.holo?holoWatchEnd():endRun(),500)}}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
  if(SCN==='run'&&RUN){const x=(mx-VIEW.ox)/VIEW.sc,y=(my-VIEW.oy)/VIEW.sc;let b=null,bd=50*50;for(const s of RUN.ships)if(s.alive){const d=(s.x-x)**2+(s.y-y)**2;if(d<bd){bd=d;b=s}}if(b){RSEL=b;sayOnce('rays','Die Linien sind die Sensorstrahlen. Gelb heißt: Gefahr erkannt. Diese Werte gehen ins Gehirn des Schiffs.')}}
@@ -797,8 +798,15 @@ function chooseClass(){const o=document.createElement('div');o.className='center
  o.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{$('#hud').style.visibility='';S.cls=b.dataset.cls;S.flag.story3=1;if(S.cls==='zue')S.lv.pop=1;S.pop=[];ensurePop();S.enemy=null;logb('Kommando: '+CLS[S.cls].name);save();hud();go('hub');
   say('… Systemstart … Ein Mensch! Du lebst! Ich bin KOBI, der Bordcomputer. Na ja, was die Kaperer von mir übrig gelassen haben. Wir haben ein einziges Erzschiff. Das musst du selbst fliegen, aber vorsichtig: Wir haben nur 3 Rettungskapseln. Klick unten rechts auf „Einsatz starten“.',1)})}
 
+/* ---------- Handy: Klassen am body, die nur das CSS für kleine Bildschirme einschalten ---------- */
+const isPh=()=>innerWidth<=760||innerHeight<=500;let PHH=-1;
+function phTick(){const b=document.body,ph=isPh();b.classList.toggle('ph',ph);if(!ph)return;b.classList.toggle('port',innerHeight>innerWidth);
+ const md=!!document.querySelector('#layer .center');b.classList.toggle('modal',md);b.classList.toggle('inrun',SCN==='run'&&!!RUN&&!RUN.done&&!md);b.classList.toggle('me',!!(RUN&&RUN.me&&RUN.me.alive));
+ const h=Math.ceil($('#hud').getBoundingClientRect().bottom);if(h!==PHH){PHH=h;document.documentElement.style.setProperty('--hudh',h+'px')}}
+$('#rotOk').onclick=()=>document.body.classList.add('rotok');
+
 /* ---------- Hauptschleife ---------- */
-function frame(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;tNow+=dt;cx.setTransform(DPR,0,0,DPR,0,0);
+function frame(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;tNow+=dt;phTick();cx.setTransform(DPR,0,0,DPR,0,0);
  try{if(SCN==='hub')hubFrame(tNow);else if(SCN==='run'&&RUN)runFrame(dt);else if(SCN.startsWith('room:'))roomFrame(SCN.slice(5),tNow);else if(SCN.startsWith('mini:'))MINI[SCN.slice(5)].frame(dt,tNow)}catch(e){console.error(e)}
  if(KCUR){KT-=dt;if(KT<=0)nextSay()}drawKobi(tNow,!!KCUR);requestAnimationFrame(frame)}
 function migrate2(){if(S.flag.v2)return;S.flag.v2=1;if(!S.cls)return;const o=S.mis;S.mis=o<=2?o:o===3?4:o<=13?o+1:o===14?15:o;

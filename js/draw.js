@@ -201,7 +201,7 @@ const MODS={eng:{x:-430,y:-118,w:215,h:236,name:'Maschinenraum',sub:'Bauteile & 
  bridge:{x:70,y:-118,w:230,h:110,name:'Brücke',sub:'Sternkarte & Sektoren'},hangar:{x:-200,y:8,w:500,h:110,name:'Hangar',sub:'Brutkammer & Fließband'}};
 let MS={cx:0,cy:0,sc:1};
 const CREW=Array.from({length:1},(_,i)=>({room:['bridge'][i], /* nur noch du an Bord */p:Math.random(),v:(.05+Math.random()*.08)*(Math.random()<.5?-1:1),c:['#e8743f','#3fe0cf','#f2c14e','#a57cff'][i%4]}));
-const msLayout=()=>{const sc=Math.min(CW/1250,(CH-150)/480);return{cx:CW/2+50*sc,cy:CH*.44,sc}};
+const msLayout=()=>{if(document.body.classList.contains('ph')){const t=PHH>0?PHH:40,sc=Math.min(CW/1150,(CH-t-70)/430);return{cx:CW/2+50*sc,cy:t+(CH-t-60)/2,sc}}const sc=Math.min(CW/1250,(CH-150)/480);return{cx:CW/2+50*sc,cy:CH*.44,sc}};
 function drawMothership(t,hover){
  const L=msLayout(),sc=L.sc,c0=L.cx,c1=L.cy;MS={cx:c0,cy:c1,sc};
  cx.save();cx.translate(c0,c1+Math.sin(t*.5)*2*sc);cx.scale(sc,sc);

@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
 body{color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif}
 h1,h2,h3,button,.hd,.num{font-family:'IBM Plex Sans',system-ui,sans-serif}
 #game{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #layer{position:absolute;inset:0;pointer-events:none}
 #layer>*{pointer-events:auto}
 button{font:600 14px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
@@ -122,6 +122,40 @@ input[type=range]{accent-color:var(--cyan);width:100%}
 .ktask{border-left:3px solid var(--cyan);margin-bottom:10px}
 @media (max-width:640px){.wrow{grid-template-columns:44px minmax(0,1fr) auto auto}.wrow .wfit{display:none}}
 .lesson{width:min(640px,100%)}.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.2);margin:0 3px}.ldot.on{background:var(--cyan)}
+
+/* ===== Handy: gilt nur mit body.ph (schmal unter 760 px oder niedrig unter 500 px). Die Monitor-Ansicht bleibt unverändert. ===== */
+#rot{display:none}
+.ph #hud{padding:5px 6px;gap:5px;align-items:center;flex-wrap:nowrap}
+.ph.port #hud{flex-wrap:wrap}
+.ph .pill{font-size:12px;padding:3px 8px;gap:4px}
+.ph #menuBtn{padding:4px 9px;font-size:12px;order:2}
+.ph #mis{flex:1 1 0;min-width:0;max-width:none;margin:0;order:1;max-height:28px;padding:4px 9px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.ph #mis .k{display:inline;margin-right:6px;font-size:10px}
+.ph.port #mis{flex-basis:100%;order:3}
+.ph #toast{top:calc(var(--hudh,40px) + 4px)}
+.ph #kobi{left:6px;bottom:6px;gap:6px;max-width:calc(100vw - 12px)}
+.ph #kobi .face{width:42px;height:42px}
+.ph #kobi .bub{font-size:12.5px;line-height:1.35;padding:6px 9px;max-width:min(340px,calc(100vw - 64px));max-height:30vh;overflow:auto;background:rgba(18,10,32,.93)}
+.ph .room{inset:calc(var(--hudh,40px) + 4px) 6px 6px 6px;gap:6px}
+.ph .rhead{gap:6px}.ph .rhead h2{font-size:17px}.ph .rhead button{padding:5px 10px;font-size:13px}
+.ph .rbody{padding-bottom:60px;gap:8px}
+.ph .split{grid-template-columns:1fr!important}.ph .split>div:first-child:empty{display:none}
+.ph .pane{padding:10px 11px}
+.ph .center{padding:calc(var(--hudh,40px) + 4px) 6px 6px;place-items:start center;overflow:auto}
+.ph .box{max-height:calc(100dvh - var(--hudh,40px) - 12px);width:100%}
+.ph .box p{font-size:13.5px}.ph .wbar .go{padding:7px 12px;font-size:14px}.ph .wbar label{font-size:11px}.ph .wbar{padding:7px 11px 9px;margin:8px -11px -10px;bottom:-10px}
+.ph .big{font-size:22px}
+.ph .stat{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.ph .cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.ph .card{padding:10px}
+.ph #lcv{height:150px!important}
+.ph .runhud{right:6px;bottom:6px;gap:5px}
+.ph.inrun:not(.port) .runhud{flex-direction:column;align-items:stretch;flex-wrap:nowrap;bottom:auto;top:50%;transform:translateY(-50%);width:auto}
+.ph .runhud button{padding:5px 9px;font-size:12px}.ph .runhud .go{padding:8px 12px;font-size:14px}.ph .runhud .pill{font-size:12px}
+.ph .hot{padding:3px 9px;font-size:12px}.ph .hot small{display:none}
+.ph .mini{gap:6px}
+.ph.inrun.port.me:not(.rotok) #rot{display:grid;position:absolute;inset:0;z-index:20;place-items:center;background:rgba(6,3,12,.92);text-align:center;padding:20px}
+.ph.modal #kobi{left:auto;right:6px;bottom:auto;top:calc(var(--hudh,40px) + 6px)}.ph.modal #kobi .face{display:none}.ph.modal #kobi .bub{max-width:min(300px,calc(100vw - 24px));border-radius:12px 3px 12px 12px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#rot .ico{font-size:54px;display:inline-block;animation:rotph 2s ease-in-out infinite}@keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 </style>
 </head>
 <body>
@@ -136,15 +170,16 @@ input[type=range]{accent-color:var(--cyan);width:100%}
     <button id="menuBtn" aria-haspopup="dialog">☰ Logbuch</button>
   </div>
   <div id="toast" aria-live="polite"></div>
+  <div id="rot"><div><div class="ico" aria-hidden="true">📱</div><p style="font-size:17px;margin:10px 0 6px"><b>Bitte das Handy quer halten</b></p><p class="mute" style="margin:0 0 14px">Zum Fliegen ist im Querformat viel mehr Platz.</p><button id="rotOk">Trotzdem hochkant spielen</button></div></div>
   <div id="kobi" aria-live="polite">
     <canvas class="face" id="kface" width="116" height="116" title="KOBI, der Bordcomputer"></canvas>
     <div class="bub hide" id="kbub"></div>
   </div>
 </div>
-<script src="js/core.js?v=64" charset="utf-8"></script>
-<script src="js/draw.js?v=64" charset="utf-8"></script>
-<script src="js/mini.js?v=64" charset="utf-8"></script>
-<script src="js/lessons.js?v=64" charset="utf-8"></script>
-<script src="js/ui.js?v=64" charset="utf-8"></script>
+<script src="js/core.js?v=65" charset="utf-8"></script>
+<script src="js/draw.js?v=65" charset="utf-8"></script>
+<script src="js/mini.js?v=65" charset="utf-8"></script>
+<script src="js/lessons.js?v=65" charset="utf-8"></script>
+<script src="js/ui.js?v=65" charset="utf-8"></script>
 </body>
 </html>
