@@ -28,8 +28,8 @@ const SECTORS=[
  {id:'zone',name:'Wächter-Zone',met:.75,side:.25,drone:.2,shoot:.13,boss:1,mult:3,cost:520,T:55,c1:'#42230c',c2:'#130903',neb:'#c06a28',desc:'Das Versteck der Kaperer. Schützenschiffe und am Ende der Wächter.'}];
 const CLS={
  ing:{name:'Ingenieurin',tag:'Regeln & Technik',eng:.65,hangar:1.25,lab:1.3,rule:1.6,desc:'Sie sollte auf dem neuen Planeten die Maschinen bauen. Bauteile kosten wenig. Schiffe, die nach ihren Regeln fliegen, holen 60 % mehr Erz. Evolution und Labor sind teurer.'},
- zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Er war für Pflanzen und Tiere der Kolonie zuständig und kennt sich mit Vererbung aus. Hangar-Ausbauten kosten wenig. Sobald die Brutkammer läuft, ist sein Schwarm größer. Bauteile sind teurer.'},
- dat:{name:'Datenforscherin',tag:'Daten & Labor',eng:1.25,hangar:1.15,lab:.6,rule:1,desc:'Sie sollte die Messdaten der Kolonie auswerten. Laborausbauten und Holodeck-Training kosten wenig. Testwellen gibt es gratis.'}};
+ zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Er war für Pflanzen und Tiere der Kolonie zuständig und kennt sich mit Vererbung aus. Hangar-Ausbauten kosten wenig. Sobald die Brutkammer läuft, ist sein Schwarm größer. Bauteile und Labor sind teurer.'},
+ dat:{name:'Datenforscherin',tag:'Daten & Labor',eng:1.25,hangar:1.15,lab:.6,rule:1,desc:'Sie sollte die Messdaten der Kolonie auswerten. Laborausbauten und Holodeck-Training kosten wenig. Testwellen gibt es gratis. Bauteile, Schiffe und Hangar-Ausbauten sind teurer.'}};
 const SHOP={
  brut:{room:'hangar',name:'Brutkammer',c:80,req:'kern',desc:'Baut Schiffe nach, mischt und verändert ihre Baupläne. Damit beginnt die Evolution.'},
  elite:{room:'hangar',name:'Elite-Speicher',c:90,req:'brut',desc:'Statt nur dem besten kommen die 2 besten Schiffe unverändert in die nächste Generation.'},
