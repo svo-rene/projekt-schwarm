@@ -27,8 +27,8 @@ const SECTORS=[
  {id:'sturm',name:'Seitensturm',met:1,side:.5,drone:.12,shoot:0,boss:0,mult:2.2,cost:300,T:40,c1:'#0f3242',c2:'#040e15',neb:'#2a86a0',desc:'Ein Eissturm. Die Spur der Kaperer führt mitten hindurch. Meteoriten kommen von der Seite.'},
  {id:'zone',name:'Wächter-Zone',met:.75,side:.25,drone:.2,shoot:.13,boss:1,mult:3,cost:520,T:55,c1:'#42230c',c2:'#130903',neb:'#c06a28',desc:'Das Versteck der Kaperer. Schützenschiffe und am Ende der Wächter.'}];
 const CLS={
- ing:{name:'Ingenieurin',tag:'Regeln & Technik',eng:.65,hangar:1.25,lab:1.3,rule:1.6,desc:'Sie sollte auf dem neuen Planeten die Maschinen bauen. Bauteile kosten wenig, ihre Regeln holen 60 % mehr Erz. Evolution und Labor sind teurer.'},
- zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Er war für Pflanzen und Tiere der Kolonie zuständig und kennt sich mit Vererbung aus. Hangar-Ausbauten kosten wenig, der Schwarm startet größer. Bauteile sind teurer.'},
+ ing:{name:'Ingenieurin',tag:'Regeln & Technik',eng:.65,hangar:1.25,lab:1.3,rule:1.6,desc:'Sie sollte auf dem neuen Planeten die Maschinen bauen. Bauteile kosten wenig. Schiffe, die nach ihren Regeln fliegen, holen 60 % mehr Erz. Evolution und Labor sind teurer.'},
+ zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Er war für Pflanzen und Tiere der Kolonie zuständig und kennt sich mit Vererbung aus. Hangar-Ausbauten kosten wenig. Sobald die Brutkammer läuft, ist sein Schwarm größer. Bauteile sind teurer.'},
  dat:{name:'Datenforscherin',tag:'Daten & Labor',eng:1.25,hangar:1.15,lab:.6,rule:1,desc:'Sie sollte die Messdaten der Kolonie auswerten. Laborausbauten und Holodeck-Training kosten wenig. Testwellen gibt es gratis.'}};
 const SHOP={
  brut:{room:'hangar',name:'Brutkammer',c:80,req:'kern',desc:'Baut Schiffe nach, mischt und verändert ihre Baupläne. Damit beginnt die Evolution.'},
@@ -91,7 +91,7 @@ const SYL=['Zi','Ko','Ra','Mi','Lu','No','Ve','Ta','Xo','Pe','Ju','Ba','Fi','Se'
 const SYL2=['bo','ra','x','no','li','ta','mo','ri','va','ko','dur','nix','pi','sa','ron','fu','zel','mir','kan'];
 const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
 const BADN=['Sex','Hura','Hux'];const famName=()=>{let n;do n=pick(SYL)+pick(SYL2);while(BADN.includes(n));return n}; // keine peinlichen Namen im Klassenzimmer
-const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n);
+const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n)+(g.n>1&&g.id?'-'+'abcdefghjkmnpqrstuvwxyz'[g.id%23]:''); // Geschwister unterscheidbar
 
 /* ---------- Spielstand ---------- */
 let S=null;
@@ -188,7 +188,7 @@ function body(g){
 function makeWorld(seed,secIdx,genomes,opt={}){
  const sec=SECTORS[secIdx],rng=mulberry(seed*7919+secIdx*131+17);
  const w={seed,sec,secIdx,rng,t:0,T:opt.T||sec.T,brain:opt.brain||S.brain,mode:opt.mode||'real',haz:[],ore:[],shots:[],fx:[],ships:[],
-  acc:{met:.6,ore:0,dr:0,sh:0},boss:null,bossDone:false,shieldAll:0,done:false,kills:0,ev:[],rw:opt.rw||(has('reward')?{...S.rw}:{surv:1,ore:1,kill:.7}),
+  acc:{met:.6,ore:0,dr:0,sh:0},easy:opt.easy||1,boss:null,bossDone:false,shieldAll:0,done:false,kills:0,ev:[],rw:opt.rw||(has('reward')?{...S.rw}:{surv:1,ore:1,kill:.7}),
   edmg:{dr:[0,0,0,0,0,0],drn:[0,0,0,0,0,0],sh:[0,0,0,0,0,0],shn:[0,0,0,0,0,0]},render:!!opt.render,noBoss:!!opt.noBoss,roles:has('rollen')&&!opt.rw,scan:has('scan')&&(sec.id!=='sturm'||!!S.flag.drift),heat:Math.min(HEATMAX,opt.heat??((S.heat&&S.heat[sec.id])||0))};w.hk=heatK(w.heat);
  const n=genomes.length,gap=Math.min(30,(W-160)/Math.max(1,n));
  genomes.forEach((g,i)=>{const b=body(g);
@@ -292,12 +292,13 @@ const PIL={ox:0,oy:0,fire:0,auto:0}; // Steuerbefehle des Spielers
 function stepWorld(w,pilot=PIL){
  const sec=w.sec,r=w.rng,t=w.t,ns=w.ships.length;
  const hk=w.hk;
- w.acc.met+=sec.met*(1+t/22)*hk.met*MM*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
+ w.acc.met+=sec.met*(1+t/22)*hk.met*MM*w.easy*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
  w.acc.ore+=(.36+.035*ns)*DT;while(w.acc.ore>=1){w.acc.ore--;spawnOre(w)}
  const drR=sec.drone+hk.drone,shR=sec.shoot+hk.shoot;
  if(drR){w.acc.dr+=drR*(1+t/25)*DT;while(w.acc.dr>=1){w.acc.dr--;spawnDrone(w)}}
  if(shR&&t>4){w.acc.sh+=shR*(1+t/30)*DT;while(w.acc.sh>=1){w.acc.sh--;spawnShooter(w)}}
- {const BS=BOSSES[sec.id];if(BS&&!w.noBoss){if(BS.mini&&!w.miniSp&&t>=BS.mini[1]){w.miniSp=1;spawnMini(w,BS.mini[0])}if(BS.boss&&!w.bossSp&&t>=Math.min(BS.boss[1],w.T-15)){w.bossSp=1;spawnBoss(w,BS.boss[0])}}}
+ {const BS=BOSSES[sec.id];if(BS&&!w.noBoss){if(BS.mini&&!w.miniSp&&t>=BS.mini[1]){w.miniSp=1; // Miniboss nicht jedes Mal: im Trümmergürtel erst ab Stufe 2 und nur manchmal
+   const pm=w.easy<1?0:sec.id==='guertel'?((w.heat||0)>=2?.35:0):.6;if(r()<pm)spawnMini(w,BS.mini[0])}if(BS.boss&&!w.bossSp&&t>=Math.min(BS.boss[1],w.T-15)){w.bossSp=1;spawnBoss(w,BS.boss[0])}}}
  if(w.shieldAll>0)w.shieldAll-=DT;
  // Gegner und Hindernisse
  for(const h of w.haz){

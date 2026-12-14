@@ -154,7 +154,7 @@ var KMR={q:.9,f:1.15,min:7};
    <div class="mute" style="font-size:13px">Epochen: wie oft geht es durch alle Beispiele?</div><div class="row" style="margin:3px 0 8px">${EPS.map(v=>`<button class="sm" data-ep="${v}" style="${P.maxEp===v?'border-color:var(--cyan);color:var(--cyan)':''}">${v}</button>`).join('')}</div>
    <canvas id="pl" style="width:100%;height:130px;background:#0a0614;border-radius:8px"></canvas>
    <div class="row" style="font-size:12.5px;gap:12px"><span class="cyan">■ Fehler beim Lernen</span><span class="gold">■ Fehler bei Prüfbeispielen</span></div>
-   <p style="margin:6px 0">Epoche <b id="pe">0</b> / ${P.maxEp} · Lernen <b id="pf" class="cyan">–</b> · Prüfen <b id="pv" class="gold">–</b></p><p id="pmsg" class="mute" style="font-size:13px;margin:4px 0"></p><div id="pbtn"></div>`);
+   <p style="margin:6px 0">Epoche <b id="pe">0</b> / ${P.maxEp} · Fehler beim Lernen <b id="pf" class="cyan">–</b> · beim Prüfen <b id="pv" class="gold">–</b> <span class="mute">(0 = perfekt)</span></p><p id="pmsg" class="mute" style="font-size:13px;margin:4px 0"></p><div id="pbtn"></div>`);
   $('#pp').querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{P.lr=+b.dataset.lr;resetNet()});$('#pp').querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{P.maxEp=+b.dataset.ep;resetNet()})}
  function lossOn(set){const nh=nHid(),out=new Float32Array(NOUT),hid=new Float32Array(MAXH);let L=0,n=0;for(const{x,t}of set){netFwd(P.net.w,x,nh,out,hid);for(let k=0;k<t.length;k++){L+=(out[k]-t[k])**2;n++}}return L/Math.max(1,n)}
  function trainEpochs(n){const nh=nHid(),act=new Set(activeIdx()),w=P.net.w,lr=P.lr,hid=new Float32Array(MAXH),out=new Float32Array(NOUT);let L=0;
@@ -181,7 +181,7 @@ var KMR={q:.9,f:1.15,min:7};
     const n=$('#pn');if(n)n.textContent=P.data.length;drawWorld(w,t,w.ships[0],true);if(w.done)startTrain();return}
    if(P.phase==='train'){roomBg('lab',t);if(P.ep<P.maxEp){trainEpochs(Math.max(1,Math.round(P.maxEp/40)))}const c=$('#pl');if(c){const{k,w,h}=canvasFit(c);k.clearRect(0,0,w,h);const mx=Math.max(...P.loss,...P.vloss,.01);
      const line=(arr,col)=>{k.strokeStyle=col;k.lineWidth=2;k.beginPath();arr.forEach((v,i)=>k[i?'lineTo':'moveTo'](6+(w-12)*i/Math.max(1,P.maxEp-1),h-6-(h-12)*v/mx));k.stroke()};line(P.loss,'#3fe0cf');line(P.vloss,'#f2c14e');
-     $('#pe').textContent=P.ep;$('#pf').textContent=(P.loss[P.loss.length-1]||0).toFixed(3);$('#pv').textContent=(P.vloss[P.vloss.length-1]||0).toFixed(3)}
+     $('#pe').textContent=P.ep;$('#pf').textContent=(P.loss[P.loss.length-1]||0).toFixed(3).replace('.',',');$('#pv').textContent=(P.vloss[P.vloss.length-1]||0).toFixed(3).replace('.',',')}
     if(P.ep>=P.maxEp&&!$('#ptest')){const L=P.loss,V=P.vloss,n=L.length,minV=Math.min(...V),vEnd=V[n-1],lEnd=L[n-1],jump=L.slice(1).some((v,i)=>v>L[i]*1.15);let msg;
      if(P.lr>=.6||(jump&&P.lr>=.1))msg='Die Kurve springt hin und her: Die Schritte sind so groß, dass das Netz über das Ziel hinausschießt. Kleinere Lernrate probieren.';
      else if(P.lr<=.002)msg='Der Fehler sinkt kaum: Die Schritte sind winzig. Mit so kleiner Lernrate bräuchte es sehr viele Epochen.';
