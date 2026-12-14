@@ -197,7 +197,7 @@ function spaceBg(t,drift){nebula('#170b2c','#05030c','#6b3fa0',t);galaxy(CW*.72,
  planet(CW*.9,CH*.92,Math.min(CW,CH)*.32,'#4fb3a8','#0c2a36',false);planet(CW*.1,CH*.18,Math.min(CW,CH)*.05,'#f0b27a','#5a2a1a',true)}
 
 /* ---------- Mutterschiff im Querschnitt (Ameisenfarm-Ansicht) ---------- */
-const MODS={eng:{x:-430,y:-118,w:215,h:236,name:'Maschinenraum',sub:'Bauteile & Antriebe'},lab:{x:-200,y:-118,w:255,h:110,name:'Labor',sub:'Gehirne, Holodeck, Experimente'},
+const MODS={eng:{x:-430,y:-118,w:215,h:236,name:'Maschinenraum',sub:'Bauteile & Antriebe'},lab:{x:-200,y:-118,w:255,h:110,name:'Labor',sub:'Gehirne, Regeln, Holodeck'},
  bridge:{x:70,y:-118,w:230,h:110,name:'Brücke',sub:'Sternkarte & Sektoren'},hangar:{x:-200,y:8,w:500,h:110,name:'Hangar',sub:'Brutkammer & Fließband'}};
 let MS={cx:0,cy:0,sc:1};
 const CREW=Array.from({length:1},(_,i)=>({room:['bridge'][i], /* nur noch du an Bord */p:Math.random(),v:(.05+Math.random()*.08)*(Math.random()<.5?-1:1),c:['#e8743f','#3fe0cf','#f2c14e','#a57cff'][i%4]}));
