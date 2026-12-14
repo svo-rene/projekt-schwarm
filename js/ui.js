@@ -791,13 +791,21 @@ function storyIntro(i=0){$('#hud').style.visibility='hidden';const o=document.cr
 
 /* ---------- Kommando-Wahl ---------- */
 // Vor- und Nachteile direkt aus den Kostenfaktoren, damit Text und Spiel immer übereinstimmen
-const CLSX={ing:'Regelschiffe holen 60 % mehr Erz',zue:'Größerer Schwarm, sobald die Brutkammer läuft',dat:'Testwellen im Holodeck gratis'};
-function clsList(k){const c=CLS[k],R=[['eng','Bauteile im Maschinenraum'],['hangar','Hangar: Schiffe, Kapseln, Brutkammer'],['lab','Labor und Holodeck-Training']];
- const pro=[CLSX[k]],con=[];R.forEach(([r,n])=>{const f=c[r]||1;if(f<1)pro.unshift(`${n} ${Math.round((1-f)*100)} % billiger`);else if(f>1)con.push(`${n} ${Math.round((f-1)*100)} % teurer`)});
- const nb=t=>t.replace(/(\d+) %/g,'$1\u00a0%');return`<ul class="clsl">${pro.map(t=>`<li class="green">+ ${nb(t)}</li>`).join('')}${con.map(t=>`<li class="coral">− ${nb(t)}</li>`).join('')}</ul>`}
+const CLSI={
+ ing:{x:'60 % mehr Erz von Schiffen, die nach deinen Wenn-dann-Regeln fliegen. Das sind vor allem die ersten Drohnen, die du im Labor einstellst.',
+  tip:'Stark am Anfang: Du stellst die Regeln selbst ein und baust gute Technik. Sobald der Schwarm selbst lernt, wird es teurer.'},
+ zue:{x:'Die Brutkammer startet mit 8 statt 6 Schiffen. Mehr Schiffe heißt: Die Evolution findet schneller gute Baupläne.',
+  tip:'Langsamer Start, aber sobald die Brutkammer läuft, wächst dein Schwarm schneller als bei den anderen.'},
+ dat:{x:'Testwellen gratis. Damit prüfst du im Holodeck, ob der Schwarm wirklich ausweichen kann oder die Welle nur auswendig gelernt hat.',
+  tip:'Stark beim Training: Im Holodeck übt dein Schwarm billig. Am Anfang fehlt dir dafür etwas Erz für Schiffe und Technik.'}};
+function clsList(k){const c=CLS[k],pc=f=>f<1?`${Math.round((1-f)*100)} % billiger`:`${Math.round((f-1)*100)} % teurer`;
+ const R={eng:f=>`Bauteile ${pc(f)} (Antriebe, Schilde und Waffen aus dem Maschinenraum)`,hangar:f=>`Neue Schiffe, Rettungskapseln und Brutkammer ${pc(f)}`,lab:f=>`Labor ${pc(f)} (Lernkern, größere Gehirne und Holodeck-Training)`};
+ const pro=[],con=[];['eng','hangar','lab'].forEach(r=>{const f=c[r]||1;if(f<1)pro.push(R[r](f));else if(f>1)con.push(R[r](f))});pro.push(CLSI[k].x);
+ const nb=t=>t.replace(/(\d+) %/g,'$1\u00a0%');
+ return`<ul class="clsl">${pro.map(t=>`<li class="green">+ ${nb(t)}</li>`).join('')}${con.map(t=>`<li class="coral">− ${nb(t)}</li>`).join('')}</ul><div class="clst">${nb(CLSI[k].tip)}</div>`}
 const clsStory=k=>CLS[k].desc.split('. ')[0]+'.';
 function chooseClass(){const o=document.createElement('div');o.className='center';
- o.innerHTML=`<div class="pane box" role="dialog" aria-label="Kommando wählen"><div class="mute hd" style="letter-spacing:.14em;font-size:12px">PROJEKT SCHWARM · DEINE KAPSEL</div><div class="big">Wer bist du?</div>
+ o.innerHTML=`<div class="pane box" role="dialog" aria-label="Kommando wählen" style="width:min(1060px,100%)"><div class="mute hd" style="letter-spacing:.14em;font-size:12px">PROJEKT SCHWARM · DEINE KAPSEL</div><div class="big">Wer bist du?</div>
  <p>Auf deiner Kapsel steht dein Beruf. Er entscheidet, was dir an Bord leichtfällt.</p>
  <div class="cards">${Object.entries(CLS).map(([k,c])=>`<button class="card" data-cls="${k}"><span class="rar r${k==='ing'?0:k==='zue'?2:1}">${c.tag}</span><span class="nm">${c.name}</span><span class="mute">${clsStory(k)}</span>${clsList(k)}</button>`).join('')}</div></div>`;
  LAY.innerHTML='';LAY.appendChild(o);
