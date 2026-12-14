@@ -97,7 +97,7 @@ const shipName=g=>g.fam+' '+(g.n<=20?ROM[g.n-1]:g.n)+(g.n>1&&g.id?'-'+'abcdefghj
 let S=null;
 function fresh(){return{v:1,ore:0,cls:null,gen:0,sector:0,lv:{pop:0,sens:0,neur:0,waves:0,reaktor:0,magnet:0},own:{},brain:'regel',
  rules:{dodge:.25,str:.5,ore:1,home:0,fire:1},rw:{surv:1,ore:1,kill:.7},mut:.05,pop:[],hist:[],mis:0,know:{},log:[],
- ruleShips:1,pilotOn:true,pods:3,over:false,ruleRuns:0,medal:{},breed:{dir:{},lock:{},k:.4},fav:null,brief:true,lastSet:null,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
+ ruleShips:1,pilotOn:true,pods:3,over:false,ruleRuns:0,medal:{},breed:{dir:{},lock:{},k:.4},fav:null,brief:true,lastSet:null,wahl:null,wahlLast:null,wahlOn:true,mine:null,netW:null,heat:{},anc:{},champs:[],perk:{thrust:0,range:0,magnet:0,regen:0,fire:0},next:{},calib:0,mod:{},heatMax:{},autoHeat:true,roleJ:1/3,flag:{v2:1},stats:{runs:0,best:0,oreTotal:0},enemy:null,seen:{},lastLin:null,last:null}}
 const has=k=>!!(S.own&&S.own[k]);
 const K=room=>S.cls?(CLS[S.cls][room]||1):1;
 const popSize=()=>has('brut')?POPS[S.lv.pop]:(S.ruleShips||1);
@@ -124,11 +124,11 @@ function newGenome(r=Math.random,standard=false){
  return g}
 function cloneG(g){return{id:UID++,par:[g.id],fam:g.fam,n:g.n+1,born:S.gen,m:Float32Array.from(g.m),d:g.d.slice(),w:Float32Array.from(g.w),p:Float32Array.from(g.p),role:g.role||0}}
 const cloneRl=rl=>({...(rl||S.rules)});
-function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;if(g.role)o.role=g.role;return o}
+function gToJ(g){const r=a=>Array.from(a,v=>Math.round(v*1000)/1000);const o={id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:r(g.m),d:g.d,w:r(g.w),p:r(g.p)};if(g.br)o.br=g.br;if(g.rl)o.rl=g.rl;if(g.role)o.role=g.role;if(g.pk)o.pk=1;return o}
 function padM(a){const m=new Float32Array(NM);for(let i=0;i<NM;i++)m[i]=a[i]??(i===9?Math.random()*.4:i===13||i===16?Math.random()*.8:i===14||i===15?.5:Math.random());return m}
 function migW(a){if(a.length===WLEN)return Float32Array.from(a);const w=new Float32Array(WLEN),o1=NIN0*MAXH; // altes Layout ohne Kompass-Eingänge
  for(let j=0;j<MAXH;j++)for(let i=0;i<NIN0;i++)w[j*NIN+i]=a[j*NIN0+i]||0;for(let k=0;k<WLEN-OFF_B1;k++)w[OFF_B1+k]=a[o1+k]||0;w.mig=1;return w}
-function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;if(j.role)g.role=j.role;return g}
+function jToG(j){const w=migW(j.w),g={id:j.id,par:j.par||[],fam:j.fam,n:j.n,born:j.born||0,m:padM(j.m),d:j.d.slice(),w,p:Float32Array.from(j.p)};if(w.mig)g.mig=1;if(j.br)g.br=j.br;if(j.rl)g.rl=j.rl;if(j.role)g.role=j.role;if(j.pk)g.pk=1;return g}
 function ensurePop(){const N=popSize();while(S.pop.length<N){const src=S.pop.length&&has('brut')?S.pop[Math.floor(Math.random()*Math.min(4,S.pop.length))]:null;
   if(src){const c=cloneG(src);mutateG(c,.25);S.pop.push(c)}else{const g=newGenome(Math.random,!has('brut'));if(!has('brut')){const prev=S.pop[S.pop.length-1];g.br='regel';g.rl=cloneRl(prev&&prev.rl)}S.pop.push(g)}}
  if(S.pop.length>N)S.pop.length=N}
@@ -388,23 +388,28 @@ function evolve(fits0){
  const fs=Math.max(.05,fits0.reduce((a,f)=>a+Math.abs(f),0)/Math.max(1,fits0.length)),bst=breedStats(S.pop),fits=fits0.map((f,i)=>f+breedBonus(S.pop[i],fs,bst));
  {const n=Math.min(fits0.length,6),top=a=>[...a.keys()].sort((x,y)=>a[y]-a[x]).slice(0,n);const A=top(fits0),Bt=top(fits);S.breedShift=Bt.filter(i=>!A.includes(i)).length}
  const favI=S.fav!=null?S.pop.findIndex(g=>g.id===S.fav):-1;if(S.fav!=null&&favI<0)S.fav=null;
+ // Zuchtwahl des Spielers: Wunsch-Eltern (♥) bekommen sicher Kinder, Aussortierte (✕) keine
+ const WL=S.wahl||{p:[],x:[]},PKS=new Set(WL.p||[]),XXS=new Set(WL.x||[]);S.wahl=null;
+ const sel=fits.map((f,i)=>XXS.has(S.pop[i].id)?-1e9:f),isPk=i=>i!=null&&PKS.has(S.pop[i].id);
  const pop=S.pop,N=popSize(),idx=[...pop.keys()].sort((a,b)=>fits[b]-fits[a]),out=[],kids=[];
  const rate=S.mut*(S.next.mutstorm?2:1);S.next.mutstorm=false;
  // Mit Rollenteilung: Sammler und Jäger werden getrennt ausgelesen. Jede Rolle hat ihre eigene Rangliste.
  const nj=nJaeger(),groups=has('rollen')?[{r:0,n:N-nj},{r:1,n:nj}]:[{r:null,n:N}];
  for(const G of groups){if(G.n<=0)continue;let ix=G.r==null?[...pop.keys()]:[...pop.keys()].filter(i=>(pop[i].role||0)===G.r);if(!ix.length)ix=[...pop.keys()];
-  const gi=ix.slice().sort((a,b)=>fits[b]-fits[a]),start=out.length;
+  const gi=ix.slice().sort((a,b)=>sel[b]-sel[a]),start=out.length,pk=ix.filter(isPk);
   const el=gi.slice(0,Math.min(G.n,has('elite')?2:1));if(favI>=0&&ix.includes(favI)&&!el.includes(favI)&&G.n>el.length)el.push(favI);
+  for(const i of pk)if(!el.includes(i)&&G.n>el.length+1)el.push(i);
   for(const e of el){const c=cloneG(pop[e]);c.id=pop[e].id;c.par=(pop[e].par||[]).slice();c.born=pop[e].born;c.n=pop[e].n;c.fam=pop[e].fam;out.push(c);kids.push({a:e,b:null,mut:0,elite:true})}
-  const tour=()=>{let b=-1;for(let k=0;k<3;k++){const i=ix[Math.floor(Math.random()*ix.length)];if(b<0||fits[i]>fits[b])b=i}return b};
+  const tour=()=>{if(pk.length&&Math.random()<.5)return pk[Math.floor(Math.random()*pk.length)];let b=-1;for(let k=0;k<3;k++){const i=ix[Math.floor(Math.random()*ix.length)];if(b<0||sel[i]>sel[b])b=i}return b};
   while(out.length-start<G.n){const a=tour();const c=cloneG(pop[a]);let b=null;
    if(has('cross')){b=tour();if(b!==a){const B=pop[b];c.par.push(B.id);for(let i=0;i<WLEN;i++)if(Math.random()<.5)c.w[i]=B.w[i];for(let i=0;i<PLEN;i++)if(Math.random()<.5)c.p[i]=B.p[i];
     for(let i=0;i<NM;i++)if(Math.random()<.5)c.m[i]=B.m[i];for(let k=0;k<3;k++)if(Math.random()<.5)c.d[k]=B.d[k]}else b=null}
-   const mut=mutateG(c,rate);out.push(c);kids.push({a,b,mut,elite:false})}
+   c.pk=isPk(a)||isPk(b)?1:0;const mut=mutateG(c,rate);out.push(c);kids.push({a,b,mut,elite:false})}
   if(G.r!=null)for(let i=start;i<out.length;i++)out[i].role=G.r}
  const used=new Set(kids.map(k=>k.a).concat(kids.filter(k=>k.b!=null).map(k=>k.b)));
  S.lastLin={gen:S.gen,par:idx.map(i=>({name:shipName(pop[i]),f:fits[i],used:used.has(i),hue:Math.round(pop[i].m[8]*360),role:has('rollen')?pop[i].role||0:null})),
   kids:kids.map((k,i)=>({name:shipName(out[i]),a:shipName(pop[k.a]),b:k.b!=null?shipName(pop[k.b]):null,mut:k.mut,elite:k.elite}))};
+ if(PKS.size||XXS.size)S.wahlLast={gen:S.gen+1,p:PKS.size,x:XXS.size,kids:out.filter(g=>g.pk).length};
  recordAnc(pop,fits,out);recordGenes(pop,fits0,out,kids);S.pop=out}
 /* ---------- Gen-Statistik: Wie verändert sich der Schwarm? ---------- */
 const GENES=[[0,'Größe','größer','kleiner'],[1,'Schub','mehr Schub','weniger Schub'],[2,'Wendigkeit','wendiger','träger'],[3,'Spannweite','breiter','schmaler'],[6,'Sichtweite','weitsichtiger','kurzsichtiger'],[7,'Sichtwinkel','breiterer Blick','engerer Blick'],[14,'Feuerrhythmus','seltene starke Schüsse','Dauerfeuer'],[15,'Geschosstempo','schnelle Geschosse','langsame Geschosse']];

@@ -1,9 +1,9 @@
 'use strict';
 /* ========= Minispiele: Kalibrierung, Erz-Sortierung, Pilotentraining ========= */
 const MINI={};
-function miniShell(title,tag,left,right){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Labor</button><h2>${title}</h2><span class="mute">${tag}</span></div>
+function miniShell(title,tag,left,right){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Mutterschiff</button><h2>${title}</h2><span class="mute">${tag}</span></div>
  <div class="rbody"><div class="mini"><div class="pane">${left}</div><div class="pane" id="mside">${right}</div></div></div></div>`;
- $('#mback').onclick=()=>{LABTAB='exp';go('room:lab')}}
+ $('#mback').onclick=()=>go('hub')}
 function canvasFit(c){const w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*DPR)||c.height!==Math.round(h*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}const k=c.getContext('2d');k.setTransform(DPR,0,0,DPR,0,0);return{k,w,h}}
 function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
   const d=A[i][i]||1e-9;for(let r=i+1;r<n;r++){const f=A[r][i]/d;for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
@@ -97,7 +97,7 @@ var KMR={q:.9,f:1.15,min:7};
    h=`<h3>Schritt 2: Neue Proben einsortieren (kNN)</h3><p style="margin-top:0">Jetzt kennen wir die Sorten: Eisenerz, Gestein und Golderz. Sechs neue Proben (Fragezeichen) kommen rein. Jede bekommt die Sorte der meisten ihrer <b>k nächsten Nachbarn</b>.</p>
    <div class="row" style="margin:6px 0">${[1,3,7].map(k=>`<button class="sm" data-kk="${k}" style="${M.kk===k?'border-color:var(--cyan);color:var(--cyan)':''}">k = ${k}</button>`).join('')}</div>
    <p style="font-size:13px" class="mute">Tipp: Eine Eisenprobe liegt mitten im Golderz. Was passiert mit k = 1?</p>
-   <button class="go" id="kchk">Prüfen</button>${M.checked?`<p>Richtig einsortiert: <b class="${ok>=6?"green":"coral"}">${ok} von 6</b> mit k = ${M.kk}.</p>${ok>=6?'<p class="green">Die Raffinerie läuft! Erz bringt jetzt 50 % mehr, Golderz zählt fünffach, und die Erz-Sensoren erkennen Gold.</p><button id="kdone">Zurück ins Labor</button>':'<p class="mute">Ein einziger falscher Nachbar kann täuschen. Probier ein anderes k.</p>'}`:''}`}
+   <button class="go" id="kchk">Prüfen</button>${M.checked?`<p>Richtig einsortiert: <b class="${ok>=6?"green":"coral"}">${ok} von 6</b> mit k = ${M.kk}.</p>${ok>=6?'<p class="green">Die Raffinerie läuft! Erz bringt jetzt 50 % mehr, Golderz zählt fünffach, und die Erz-Sensoren erkennen Gold.</p><button id="kdone">Zurück zum Mutterschiff</button>':'<p class="mute">Ein einziger falscher Nachbar kann täuschen. Probier ein anderes k.</p>'}`:''}`}
   s.innerHTML=h;
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{M.k=+b.dataset.k;M.c=[];M.pts.forEach(p=>p.a=-1);M.steps=0;M.done=false;M.reveal=false;M.phase='place';side()});
   const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
@@ -107,7 +107,7 @@ var KMR={q:.9,f:1.15,min:7};
    else if(M.k===2)sayOnce('km2','Zwei Gruppen reichen nicht: Eisenerz und Gestein sehen sich so ähnlich, dass sie in einem Topf landen.');side()});
   on('knext',()=>{M.phase='knn';side()});s.querySelectorAll('[data-kk]').forEach(b=>b.onclick=()=>{M.kk=+b.dataset.kk;M.checked=false;side()});
   on('kchk',()=>{M.checked=true;unlock('knn');const ok=M.nw.filter(q=>knn(q,M.kk).cls===q.t).length;if(ok>=6&&!has("raff")){S.own.raff=1;S.ore+=40;toast('Raffinerie gebaut! +40 Erz');say('Die Raffinerie läuft. Mit k = 1 hätte uns der eine Ausreißer reingelegt. Mehr Nachbarn, ruhigeres Urteil.',1);save();hud();checkMis()}side()});
-  on('kdone',()=>{LABTAB='exp';go('room:lab')})}
+  on('kdone',()=>go('hub'))}
  const view=(w,h)=>({X:x=>20+x*(w-40),Y:y=>h-20-y*(h-40),IX:px=>(px-20)/(w-40),IY:py=>(h-20-py)/(h-40)});
  MINI.km={_t:{M,clusters,filterTest,stepKM,randomC,reset},open(){miniShell('Erz-Sortierung','k-Means und k-nächste Nachbarn',`<canvas id="mcv" style="height:min(58vh,440px)"></canvas>`,'');if(!M.pts)reset();else side();
    const c=$('#mcv');c.onclick=e=>{if(M.phase==='knn')return;const r=c.getBoundingClientRect(),v=view(c.clientWidth,c.clientHeight);if(M.c.length<M.k){const x=v.IX(e.clientX-r.left),y=v.IY(e.clientY-r.top);M.c.push({x,y,tx:x,ty:y});side()}};
@@ -136,7 +136,7 @@ var KMR={q:.9,f:1.15,min:7};
  cv.addEventListener('pointermove',e=>{if(SCN!=='mini:pilot')return;const r=cv.getBoundingClientRect();P.mouse={x:(e.clientX-r.left-VIEW.ox)/VIEW.sc,y:(e.clientY-r.top-VIEW.oy)/VIEW.sc}});
  cv.addEventListener('pointerleave',()=>{P.mouse=null});
  function panel(html){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Labor</button><h2>Pilotentraining</h2><span class="mute">Überwachtes Lernen</span></div></div><div class="pane" id="pp" style="position:absolute;right:12px;top:130px;width:min(360px,calc(100vw - 24px));z-index:6">${html}</div>`;
-  $('#mback').onclick=()=>{P.w=null;P.phase='intro';LABTAB='exp';go('room:lab')}}
+  $('#mback').onclick=()=>{P.w=null;P.phase='intro';go('room:lab')}}
  function baseG(){const g=cloneG(S.pop[0]||newGenome());g.fam='Klon';g.n=1;return g}
  function intro(){P.phase='intro';panel(`<h3>So geht’s</h3><p style="margin-top:0">Du fliegst 25 Sekunden lang ein Schiff durch eine Holodeck-Welle. Ich zeichne auf, was die Sensoren sehen und wie du steuerst.</p>
   <p>Steuerung: <b>Pfeiltasten</b> oder <b>WASD</b>. Oder die <b>Maus</b>: Das Schiff fliegt zum Mauszeiger.</p><p class="mute" style="font-size:13px">Danach lernt ein neuronales Netz aus deinen Beispielen, dich nachzuahmen.</p>${REC.length>=150?`<p>Oder: Das Netz lernt aus den <b>${REC.length}</b> Beispielen, die ich bei deinen echten Einsätzen aufgezeichnet habe.</p>`:''}<div class="row">${REC.length>=150?'<button class="go" id="prec">Mit Einsatz-Daten lernen</button>':''}<button class="${REC.length>=150?'sm':'go'}" id="pgo">Neue Aufnahme fliegen</button></div>`);
@@ -422,8 +422,8 @@ var KMR={q:.9,f:1.15,min:7};
  function resText(){const r=N.res,e=$('#nres');if(!e)return;const live=N.w&&!N.w.done?`Welle läuft: ${Math.floor(N.w.t)} s`:'';
   e.innerHTML=(r?`Letzter Flug: ${r.alive?'<b class="green">überlebt</b>':`getroffen nach <b class="coral">${r.t} s</b>`} · ${r.ore} Kristalle`:'')+(N.best?` · <span class="mute">Bestwert ${N.best.t} s</span>`:'')+(live?`<br><span class="mute">${live}</span>`:'')}
  MINI.weights={open(){if(!N.g)N.g=fresh0();if(N.sel>=nHid())N.sel=0;restart();
-   LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Labor</button><h2>Netz-Werkstatt</h2><span class="mute">Gewichte selbst einstellen</span></div></div><div class="pane" id="nw" style="position:absolute;right:12px;top:118px;bottom:12px;width:min(400px,calc(100vw - 24px));overflow:auto;z-index:6"></div>`;
-   $('#mback').onclick=()=>{LABTAB='exp';go('room:lab')};side();if(!S.seen.nw0){KQ.length=0;KCUR=null}
+   LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Mutterschiff</button><h2>Netz-Werkstatt</h2><span class="mute">Gewichte selbst einstellen</span></div></div><div class="pane" id="nw" style="position:absolute;right:12px;top:118px;bottom:12px;width:min(400px,calc(100vw - 24px));overflow:auto;z-index:6"></div>`;
+   $('#mback').onclick=()=>go('hub');side();if(!S.seen.nw0){KQ.length=0;KCUR=null}
    sayOnce('nw0','Hier verdrahtest du das Netz selbst. Ein leeres Netz tut gar nichts. Erste Aufgabe: Wähle N1, zieh bei den Gefahr-Strahlen die linken Griffe nach außen und gib N1 bei „links/rechts“ ein positives Gewicht. Dann weicht das Schiff nach rechts aus, wenn links Gefahr kommt.',1)},
   frame(dt,t){const pw=Math.min(412,CW-24);fitView(118,88,pw);if(!N.w)return;const w=N.w;N.acc+=dt*N.speed;let n=0;
    while(N.acc>=DT&&!w.done&&n<20){stepWorld(w);N.acc-=DT;n++}

@@ -22,7 +22,11 @@ const LESSONS={
   {h:'3. Ehrlich prüfen',p:'Darum prüft man mit Testwellen, die der Schwarm nie gesehen hat. Erst sie zeigen, ob er wirklich ausweichen kann oder nur auswendig gelernt hat.',d:'test'}]},
  belohnung:{t:'Belohnung: Man bekommt, was man belohnt',pages:[
   {h:'1. Die Belohnung entscheidet',p:'Mit den Reglern legst du fest, wofür es Punkte gibt. Die Evolution sucht nicht das, was du meinst, sondern das, was Punkte bringt.',d:'reward'},
-  {h:'2. Schlupflöcher',p:'Gibt es nur Punkte fürs Überleben, lernen die Schiffe, sich zu verstecken. Erz bringen sie dann keins. Das passiert auch echten KI-Systemen und heißt Reward Hacking.',d:'hack'}]}};
+  {h:'2. Schlupflöcher',p:'Gibt es nur Punkte fürs Überleben, lernen die Schiffe, sich zu verstecken. Erz bringen sie dann keins. Das passiert auch echten KI-Systemen und heißt Reward Hacking.',d:'hack'}]},
+ zucht:{t:'Zuchtwahl: Natur oder Mensch?',pages:[
+  {h:'1. Natürliche Auslese',p:'Bisher hat nur die Bewertung entschieden, wer Kinder bekommt. Niemand greift ein. So funktioniert die Evolution in der Natur.',d:'select'},
+  {h:'2. Künstliche Auslese',p:'Jetzt darfst du eingreifen. ♥ macht ein Schiff zu Wunsch-Eltern: Es bekommt sicher Kinder. ✕ sortiert ein Schiff aus. So haben Menschen aus Wölfen Dackel und aus Wildgras Weizen gezüchtet.',d:'pick'},
+  {h:'3. Wer wählt besser?',p:'Die Bewertung kennt den ganzen Einsatz, du siehst nur das Ergebnis. Nach dem nächsten Einsatz vergleiche ich: Waren die Kinder deiner Wunsch-Eltern besser als der Rest?',d:'fitness'}]}};
 
 let LES=null;
 function showLesson(id,force){const L=LESSONS[id];if(!L)return;if(!force&&S.seen['L_'+id])return;S.seen['L_'+id]=1;save();
@@ -73,6 +77,11 @@ const LDRAW={
   for(const [cx0,col,dl]of[[w*.27,lc.gold,0],[w*.73,lc.cyan,.35]]){k.strokeStyle=col+'55';k.lineWidth=2;k.beginPath();for(let i=0;i<40;i++){const tt=t-dl-i*.05;k[i?'lineTo':'moveTo'](cx0+path(tt),y1+i*3)}k.stroke();lShip(k,cx0+path(t-dl),y1,1.2,col)}
   lTxt(k,'Er macht alles nach, auch den Schlenker.',w/2,h-14,lc.mute,'center')},
  fitness(k,w,h,t){const f=[.9,.35,.7,.15,.55,.8],gr=Math.min(1,t*.8),bw=w/f.length;f.forEach((v,i)=>{const x=i*bw+bw/2,bh=(h-70)*v*gr;k.fillStyle=lc.gold;k.fillRect(x-14,h-30-bh,28,bh);lShip(k,x,h-14,.8,`hsl(${i*55},70%,62%)`);lTxt(k,Math.round(v*gr*100)+'',x,h-40-bh,lc.ink,'center')});lTxt(k,'Fitness = Punkte für Überleben, Erz und Abschüsse',w/2,14,lc.mute,'center')},
+ pick(k,w,h,t){const f=[.9,.75,.7,.5,.4,.2],bw=w/f.length,P=[1,4],X=[0],ph=Math.min(1,Math.max(0,t-.6)*.8),kd=Math.min(1,Math.max(0,t-2)*.6);
+  f.forEach((v,i)=>{const x=i*bw+bw/2,bh=(h*.45)*v,y0=h*.62,pk=P.includes(i)&&ph>0,xx=X.includes(i)&&ph>0;k.globalAlpha=xx?1-.6*ph:1;k.fillStyle=pk?lc.gold:lc.cyan;k.fillRect(x-12,y0-bh,24,bh);lShip(k,x,y0+18,.8,pk?lc.gold:lc.cyan);k.globalAlpha=1;
+   if(pk)lTxt(k,'♥',x,y0-bh-8,lc.gold,'center','600 18px');if(xx)lTxt(k,'✕',x,y0-bh-8,lc.coral,'center','600 18px')});
+  if(kd>0){lTxt(k,'Kinder',8,h-8,lc.mute,'left','11px');for(let j=0;j<6;j++){const x=w*.2+j*w*.11,pk=j<3;k.globalAlpha=Math.min(1,kd*2-j*.2);lShip(k,x,h-14,.6,pk?lc.gold:lc.cyan)}k.globalAlpha=1}
+  lTxt(k,'Sortiert nach Bewertung · ♥ Wunsch-Eltern · ✕ aussortiert',w/2,14,lc.mute,'center')},
  select(k,w,h,t){const f=[.9,.8,.7,.55,.35,.15],bw=w/f.length,ph=Math.min(1,t*.6);f.forEach((v,i)=>{const x=i*bw+bw/2,good=i<3,bh=(h-80)*v;k.globalAlpha=good?1:1-.75*ph;k.fillStyle=good?lc.cyan:lc.coral;k.fillRect(x-14,h-34-bh,28,bh);lShip(k,x,h-16,.8,good?lc.cyan:lc.coral);k.globalAlpha=1;
   lTxt(k,good?'Eltern':'recycelt',x,h-44-bh,good?lc.cyan:lc.coral,'center')});lTxt(k,'Sortiert nach Fitness',w/2,14,lc.mute,'center')},
  inherit(k,w,h,t){const g=[.7,.3,.55,.8,.4],m=2,ph=Math.min(1,Math.max(0,t-1)*.7),bx=[w*.12,w*.6],bw=w*.3;lTxt(k,'Elternteil',bx[0],16,lc.cyan);lTxt(k,'Kind',bx[1],16,lc.gold);
