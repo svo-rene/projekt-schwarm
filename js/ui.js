@@ -749,6 +749,15 @@ function bridgeBind(){const bc=$('#briefChk');if(bc)bc.onchange=()=>{S.brief=bc.
  LAY.querySelectorAll('[data-unl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.unl,c=SECTORS[i].cost;if(S.ore<c)return;S.ore-=c;S.own['sec'+i]=1;S.sector=i;logb('Sektor freigeschaltet: '+SECTORS[i].name);
   say(['','Kurs auf das Drohnennest. Hier haben die Kaperer ihre Drohnen gebaut. Vorsicht: Die lernen mit.','Kurs auf den Seitensturm. Die Ionenspur der Kaperer führt mitten hinein. Gefahr von der Seite!','Kurs auf die Wächter-Zone. Irgendwo dahinter sind die anderen. Und davor: er.'][i],1);save();hud();rerender()})}
 
+/* ---------- Spielstand als Datei ---------- */
+function saveFileDown(){save();const d={};for(const k of [KEY,KEY+'-rec']){const v=localStorage.getItem(k);if(v!=null)d[k]=v}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'projekt-schwarm',version:1,datum:new Date().toISOString(),daten:d})],{type:'application/json'}));
+ a.download='schwarm-spielstand-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function saveFileUp(text){let f,ok=false;try{f=JSON.parse(text);const j=JSON.parse(f.daten[KEY]);ok=f.app==='projekt-schwarm'&&j&&j.v===1&&Object.keys(f.daten).every(k=>(k===KEY||k===KEY+'-rec')&&typeof f.daten[k]==='string')}catch(e){}
+ if(!ok){alert('Das ist keine Spielstand-Datei von Projekt Schwarm.');return}
+ if(!confirm('Spielstand aus der Datei laden? Dein aktueller Stand in diesem Browser wird ersetzt.'))return;
+ try{localStorage.removeItem(KEY+'-rec');for(const[k,v]of Object.entries(f.daten))localStorage.setItem(k,v)}catch(e){alert('Der Browser lässt das Speichern nicht zu.');return}location.reload()}
+
 /* ---------- Logbuch-Menü ---------- */
 function openMenu(tab){MENUTAB=tab;let o=$('.center.menuov');if(!o){o=document.createElement('div');o.className='center menuov';o.onclick=e=>{if(e.target===o)o.remove()};LAY.appendChild(o)}
  const tabs=[['auftrag','Aufträge'],['lekt','Lektionen'],['bord','Bordaufgaben'],['wissen','Datenbank'],['log','Bordbuch'],['stat','Statistik'],['ahnen','Ahnengalerie'],['spiel','Spiel']];let c='';
@@ -760,10 +769,11 @@ function openMenu(tab){MENUTAB=tab;let o=$('.center.menuov');if(!o){o=document.c
  else if(tab==='stat')c='<p class="mute" style="margin:0">Echte Einsätze: Überlebensrate (orange) und gelieferte Erzmenge (gold, relativ).</p><canvas id="schart" style="width:100%;height:260px"></canvas>';
  else if(tab==='ahnen')c=galleryHTML();
  else c=`<div class="kn"><h4>Über das Spiel</h4><p>Projekt Schwarm ist ein Lernspiel über künstliche Intelligenz und noch in Arbeit (work in progress). Es wird laufend erweitert, manches ist noch nicht fertig ausbalanciert.</p><p class="ex">Rückmeldungen sind sehr willkommen: Was macht Spaß, was ist unklar, wo hängt es? Dafür gibt es ein Formular auf <a href="https://informatikinschule.de/projekte.html?spiel=Projekt%20Schwarm#rueckmeldung" target="_blank" rel="noopener" style="color:var(--cyan)">informatikinschule.de</a>.</p><p class="mute" style="font-size:13px">Der Spielstand wird nur in diesem Browser gespeichert. Lizenz: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener" style="color:var(--cyan)">CC BY-SA 4.0</a> (Namensnennung, Weitergabe unter gleichen Bedingungen), Quelltext auf <a href="https://github.com/svo-rene/projekt-schwarm" target="_blank" rel="noopener" style="color:var(--cyan)">GitHub</a>.</p></div>
- <p>Der Spielstand wird automatisch nur in diesem Browser gespeichert, nicht auf einem Server.</p><button id="reset" style="border-color:var(--coral);color:var(--coral)">Neues Spiel beginnen</button>`;
+ <p>Der Spielstand wird automatisch nur in diesem Browser gespeichert, nicht auf einem Server. Als Datei kannst du ihn mitnehmen, z. B. auf einen USB-Stick oder an einen anderen Rechner.</p><p style="display:flex;gap:8px;flex-wrap:wrap"><button id="stDown">💾 Spielstand herunterladen</button><button id="stUp">📂 Spielstand laden</button><input type="file" id="stFile" accept=".json,application/json" hidden></p><button id="reset" style="border-color:var(--coral);color:var(--coral)">Neues Spiel beginnen</button>`;
  o.innerHTML=`<div class="pane menu" role="dialog" aria-label="Logbuch"><div class="rhead"><h2 style="font-size:19px">Logbuch</h2><span style="flex:1"></span><button id="mclose" aria-label="Schließen">✕</button></div>
  <div class="tabs">${tabs.map(([k,n])=>`<button data-mt="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div><div class="mb">${c}</div></div>`;
  o.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>openMenu(b.dataset.mt));$('#mclose').onclick=()=>o.remove();if(tab==='ahnen')galleryBind(o);o.querySelectorAll('[data-les]').forEach(b=>b.onclick=()=>{o.remove();showLesson(b.dataset.les,true)});o.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{o.remove();RUN=null;go('mini:'+b.dataset.task)});
+ const sd=$('#stDown');if(sd){sd.onclick=saveFileDown;$('#stUp').onclick=()=>$('#stFile').click();$('#stFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)saveFileUp(await f.text())}}
  const r=$('#reset');if(r)r.onclick=()=>{if(r.dataset.c){localStorage.removeItem(KEY);location.reload()}else{r.dataset.c=1;r.textContent='Wirklich? Alles geht verloren. Nochmal klicken.'}};
  const sc=$('#schart');if(sc){const hh=S.hist.filter(h=>h.kind==='real').slice(-60),k=sc.getContext('2d'),w=sc.clientWidth,h=sc.clientHeight;sc.width=w*DPR;sc.height=h*DPR;k.scale(DPR,DPR);
   if(hh.length){const mo=Math.max(...hh.map(x=>x.ore),1),X=i=>8+(w-16)*(hh.length<2?.5:i/(hh.length-1)),Y=v=>h-10-(h-20)*v;
