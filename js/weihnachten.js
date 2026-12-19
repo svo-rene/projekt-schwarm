@@ -145,7 +145,7 @@ function drawField(w,t){const pr=pw()+20;fitView(10,10,pr);const v=VIEW,s=v.sc,X
  cx.fillStyle='#e8f1ff';cx.beginPath();cx.moveTo(X(0),Y(H));for(let x=0;x<=W;x+=30)cx.lineTo(X(x),Y(H-8-4*Math.sin(x*.05)));cx.lineTo(X(W),Y(H));cx.fill();
  cx.fillStyle='#7a2a1c';cx.fillRect(X(W/2-70),Y(H-30),140*s,26*s);cx.fillStyle='#e8f1ff';cx.fillRect(X(W/2-78),Y(H-36),156*s,8*s);
  cx.fillStyle='#ffd27a';cx.fillRect(X(W/2-50),Y(H-22),18*s,12*s);cx.fillRect(X(W/2+32),Y(H-22),18*s,12*s);
- // Frostbert
+ // Eisbart, Frostberts Schneemann-Gehilfe (wirft die Schneebälle)
  const fx=W/2+Math.sin(t*.45)*320;drawFrostbert(X(fx),Y(62),s,t);
  if(w){for(const o of w.ore)drawPresent(X(o.x),Y(o.y),s,o,t);
   for(const h of w.haz)if(h.k==='met')drawSnowball(X(h.x),Y(h.y),h.r*s*.85);
@@ -165,7 +165,7 @@ function intro(){const o=document.createElement('div');o.className='center';o.st
  o.innerHTML=`<div class="pane box" role="dialog" aria-label="Worum es geht" style="width:min(640px,100%)">
   <div class="mute hd" style="letter-spacing:.14em;font-size:12px">WEIHNACHTS-SPECIAL</div><div class="big" style="margin:4px 0 10px">Frostberts Schneeballsturm</div>
   <h3>Worum es geht</h3>
-  <p style="margin:0 0 8px">Schneemann Frostbert hat den Weihnachtsmann eingesperrt. Jetzt müssen 8 Rentierschlitten die Geschenke allein einsammeln, mitten in Frostberts Schneeballhagel. Ihr steuert die Schlitten nicht selbst: Sie fliegen nach Regeln.</p>
+  <p style="margin:0 0 8px">Eiskobold Frostbert hat den Weihnachtsmann eingesperrt. Jetzt müssen 8 Rentierschlitten die Geschenke allein einsammeln, und oben wirft Frostberts Gehilfe, der Schneemann Eisbart, einen Schneeball nach dem anderen. Ihr steuert die Schlitten nicht selbst: Sie fliegen nach Regeln.</p>
   <p style="margin:0 0 10px"><b>Euer Ziel:</b> Die Schlitten bringen im Schnitt mindestens <b class="gold">${GOAL} Geschenke</b> heil zurück. Wer von einem Schneeball getroffen wird, verliert seine Ladung.</p>
   <h3>So geht’s</h3>
   <ol style="margin:0 0 12px;padding-left:20px"><li>Stellt rechts die Regeln ein und startet einen <b>Testflug</b>. Danach seht ihr, wie viele Geschenke heimkommen.</li>
