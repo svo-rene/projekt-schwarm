@@ -53,6 +53,7 @@ function panel(){const P=document.createElement('div');P.id='xpan';P.className='
  P.innerHTML=`<div><div class="mute hd" style="letter-spacing:.14em;font-size:11px">WEIHNACHTS-SPECIAL</div><div style="font:700 20px 'IBM Plex Sans'">Frostberts Schneeballsturm</div></div>
  <div><div class="row" style="justify-content:space-between;font-size:14px"><span>Ziel: im Schnitt <b class="gold">${GOAL}</b> Geschenke heim</span><span>Bestwert <b class="gold" id="xbest">–</b></span></div>
   <div class="bar" style="height:9px;margin-top:4px"><i id="xbar" style="width:0%;background:var(--gold)"></i></div></div>
+ <div id="xzahl" hidden style="border:2px solid var(--gold);border-radius:10px;padding:8px 11px;text-align:center;background:rgba(242,193,78,.1)"><div style="font:700 14px 'IBM Plex Sans'">Ziel erreicht! Eure Zahl für die Zahlenwand:</div><div style="font:700 56px/1.1 'IBM Plex Sans';color:var(--gold)">7</div></div>
  <div id="xmsg" aria-live="polite" style="border:1px solid rgba(63,224,207,.5);border-radius:10px;padding:8px 11px;font-size:14px;background:rgba(63,224,207,.07)"></div>
  <div style="border-top:1px solid var(--line);padding-top:8px"><h3 style="margin:0 0 4px;font-size:13px;letter-spacing:.1em;color:var(--cyan)">1 · REGELN VON HAND</h3>
   ${sl('dodge','Ausweichen ab Gefahr','höher = früher')}${sl('str','Ausweichen so kräftig','höher = schneller weg')}${sl('ore','Geschenke holen im Umkreis','Anteil der Sichtweite')}${sl('home','Sonst zur Mitte zurück','0 = einfach weiterfliegen')}
@@ -98,7 +99,7 @@ function runEvo(){if(BUSY)return;lock(true);FLY=null;
   if(sc>=GOAL){lock(false);win();return}
   if(n<20)setTimeout(step,400);else{lock(false);say2(`20 Generationen geübt. Im Schnitt jetzt ${f1(sc)} Geschenke, Ziel ${GOAL}. Schaut euch einen Flug an oder lasst sie weiter üben.`)}};
  setTimeout(step,150)}
-function win(hand){if(WON)return;WON=true;
+function win(hand){if(WON)return;WON=true;const zb=$('#xzahl');if(zb)zb.hidden=false;
  say2('Geschafft! Die Schlitten bringen genug Geschenke heil zurück. Frostberts Plan ist geplatzt.');
  const o=document.createElement('div');o.className='center';o.style.zIndex=9;
  o.innerHTML=`<div class="pane box" role="dialog" aria-label="Ziel erreicht" style="text-align:center;width:min(560px,100%)">
@@ -108,7 +109,7 @@ function win(hand){if(WON)return;WON=true;
   <div style="font:700 22px 'IBM Plex Sans';margin:14px 0 4px">Eure Zahl für die Zahlenwand:</div>
   <div style="font:700 96px/1 'IBM Plex Sans';color:var(--gold);text-shadow:0 0 30px rgba(242,193,78,.6)">7</div>
   <p style="margin-top:14px">${!hand?'Niemand hat die Regeln programmiert. Die Schlitten wurden nur nach ihrem Ergebnis <b>bewertet</b>, die Besten nachgebaut und leicht verändert. Das ist <b>Evolution</b> (ein genetischer Algorithmus): Lernen aus Bewertung, ganz ohne vorgegebene richtige Antworten.':'Ihr habt die Regeln selbst gefunden: Das war <b>regelbasierte KI</b>, Menschen schreiben die Regeln. In Schritt 2 hätten die Schlitten ihre Regeln durch <b>Evolution</b> selbst gefunden, nur aus der Bewertung ihrer Flüge.'}</p>
-  <div class="row" style="justify-content:center;margin-top:10px"><button id="xok">Schließen</button>${!hand&&POP?'<button class="go" id="xflyw">▶ Flug des Gewinner-Schwarms ansehen</button>':''}</div></div>`;
+  <div class="row" style="justify-content:center;margin-top:10px"><button id="xok">Schließen (die Zahl bleibt rechts stehen)</button>${!hand&&POP?'<button class="go" id="xflyw">▶ Flug des Gewinner-Schwarms ansehen</button>':''}</div></div>`;
  LAY.appendChild(o);$('#xok').onclick=()=>o.remove();const fb=$('#xflyw');if(fb)fb.onclick=()=>{o.remove();fly(POP,'evo')}}
 
 /* ---------- Zeichnen ---------- */
