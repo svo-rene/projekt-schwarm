@@ -170,15 +170,24 @@ window.onResized=()=>{};
 let HOTS=[];
 function hubUI(){const sec=SECTORS[S.sector];
  LAY.innerHTML=Object.entries(MODS).map(([k,m])=>U(k)?`<button class="hot" data-mod="${k}">${m.name}${isNew(k)?' <b class="newb">NEU</b>':''}<small>${m.sub}</small></button>`:`<button class="hot locked" data-mod="${k}">🔒 ${m.name}<small>noch beschädigt</small></button>`).join('')+
- `<div class="runhud"><div class="pill">Ziel: <b style="color:var(--ink)">${esc(sec.name)}</b></div>${S.stats.runs>=1?`<button class="sm" id="pilBtn" aria-pressed="${S.pilotOn}" style="${S.pilotOn?'border-color:var(--gold)':''}">🎮 Selbst fliegen: ${S.pilotOn?'an':'aus'}</button>`:''}<button class="go" id="goBtn">▶ Einsatz starten</button></div>`;
+ `<div class="runhud"><div class="pill">Ziel: <b style="color:var(--ink)">${esc(sec.name)}</b></div>${S.stats.runs>=1?`<button class="sm" id="pilBtn" aria-pressed="${S.pilotOn}" style="${S.pilotOn?'border-color:var(--gold)':''}">🎮 Selbst fliegen: ${S.pilotOn?'an':'aus'}</button>`:''}<button class="go" id="goBtn">▶ Einsatz starten</button></div>`+(S.stats.runs>=1&&!S.seen.rot3d&&SHIP3D.usable()?'<div id="rot3d" class="pill">↔ Ziehen dreht die ARKADIA</div>':'');
  HOTS=[...LAY.querySelectorAll('.hot')];HOTS.forEach(b=>{b.onclick=()=>{const k=b.dataset.mod;if(!U(k)){say(lockMsg(k),1);return}go('room:'+k)};b.onmouseenter=b.onfocus=()=>HOVER=b.dataset.mod;b.onmouseleave=b.onblur=()=>HOVER=null});
  $('#goBtn').onclick=()=>brief();const pb=$('#pilBtn');if(pb)pb.onclick=()=>{S.pilotOn=!S.pilotOn;save();hubUI();say(S.pilotOn?(has('brut')?'Du fliegst mit, in deinem eigenen Schiff. Denk an die Rettungskapseln.':'Du fliegst Schiff 1 selbst. Denk an die Rettungskapseln.'):(has('brut')?'Der Schwarm fliegt allein.':'Schiff 1 fliegt jetzt nach '+(S.pop[0]&&S.pop[0].br==='netz'?'dem Lernnetz.':'seinen Regeln.')))}}
-function hubFrame(t){spaceBg(t,.3);
- const n=Math.min(S.pop.length,10),orb=(back)=>S.pop.slice(0,n).forEach((g,i)=>{const a=t*.15+i/n*Math.PI*2;if((Math.sin(a)<0)!==back)return;const x=MS.cx+Math.cos(a)*560*MS.sc,y=MS.cy+Math.sin(a)*215*MS.sc;
-  drawShip(g,body(g),x,y,MS.sc*(back?1.2:1.9),{thrust:.5,rot:Math.cos(a)>0?.6:-.6,alpha:back?.45:1})});
- Object.assign(MS,msLayout());orb(true);drawMothership(t,HOVER);orb(false);
- HIT=[];HOTS.forEach(b=>{const k=b.dataset.mod,p=modPos(k);b.style.left=Math.round(p.x)+'px';b.style.top=Math.round(p.y)+'px';HIT.push({...modRect(k),k,f:()=>go('room:'+k)})})}
-cv.addEventListener('mousemove',e=>{if(SCN!=='hub')return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const h=HIT.find(h=>mx>=h.x&&mx<=h.x+h.w&&my>=h.y&&my<=h.y+h.h);HOVER=h?h.k:null;cv.style.cursor=h?'pointer':''});
+/* Der Schwarm umkreist das Mutterschiff. In 3D kreist er wirklich drumherum, hinten kleiner und verdeckt. */
+function orbit3d(t,back){const n=Math.min(S.pop.length,10);for(let i=0;i<n;i++){const g=S.pop[i],at=a=>SHIP3D.project(Math.cos(a)*620,60+Math.sin(a)*150,Math.sin(a)*330),a=t*.15+i/n*Math.PI*2,p=at(a),q=at(a+.02);
+ if((p.z<0)!==back)continue;drawShip(g,body(g),p.x,p.y,MS.sc*1.7*p.k*p.k,{thrust:.6,rot:Math.atan2(q.y-p.y,q.x-p.x)+Math.PI/2,alpha:back?.6:1})}}
+let hubT=0;
+function hubFrame(t){spaceBg(t,.3);const dt=clamp(t-hubT,0,.1);hubT=t;const d3=SHIP3D.usable();
+ if(d3){if(MS.d3)orbit3d(t,true);SHIP3D.draw(t,HOVER,dt);MS.d3=1;orbit3d(t,false)}
+ else{const n=Math.min(S.pop.length,10),orb=(back)=>S.pop.slice(0,n).forEach((g,i)=>{const a=t*.15+i/n*Math.PI*2;if((Math.sin(a)<0)!==back)return;const x=MS.cx+Math.cos(a)*560*MS.sc,y=MS.cy+Math.sin(a)*215*MS.sc;
+   drawShip(g,body(g),x,y,MS.sc*(back?1.2:1.9),{thrust:.5,rot:Math.cos(a)>0?.6:-.6,alpha:back?.45:1})});
+  Object.assign(MS,msLayout());orb(true);drawMothership(t,HOVER);orb(false)}
+ const vis=!d3||SHIP3D.facing();HIT=[];HOTS.forEach(b=>{const k=b.dataset.mod,p=d3?SHIP3D.pos(k):modPos(k);b.style.left=Math.round(p.x)+'px';b.style.top=Math.round(p.y)+'px';b.style.opacity=vis?'':'0';b.style.pointerEvents=vis?'':'none';if(vis)HIT.push({...(d3?SHIP3D.rect(k):modRect(k)),k,f:()=>go('room:'+k)})})}
+const cvXY=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{if(SCN==='hub'&&SHIP3D.usable()){SHIP3D.down(...cvXY(e));try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+window.addEventListener('pointermove',e=>{if(SCN==='hub'){SHIP3D.move(...cvXY(e));if(SHIP3D.drag.on&&SHIP3D.drag.moved){cv.style.cursor='grabbing';HOVER=null;const h=$('#rot3d');if(h){h.remove();S.seen.rot3d=1}}}});
+for(const ev of['pointerup','pointercancel'])window.addEventListener(ev,()=>SHIP3D.up());
+cv.addEventListener('mousemove',e=>{if(SCN!=='hub'||SHIP3D.drag.on)return;const[mx,my]=cvXY(e);const h=HIT.find(h=>mx>=h.x&&mx<=h.x+h.w&&my>=h.y&&my<=h.y+h.h);HOVER=h?h.k:null;cv.style.cursor=h?'pointer':SHIP3D.usable()?'grab':''});
 
 /* ---------- Einsatz ---------- */
 function ensureMine(){if(!S.mine){S.mine=newGenome(Math.random,true);S.mine.fam='Eigen'}S.mine.d=[0,has('schild')?2:has('panzer')?1:0,has('laser')?1:0];return S.mine}
@@ -214,7 +223,7 @@ function pilotCtl(s){const k=KEYS;let ox=(k.arrowright||k.d?1:0)-(k.arrowleft||k
 const panelW=()=>CW>=900?Math.min(270,Math.max(220,CW*.2)):0;
 let KOBIBAND=88; // unten frei für KOBI und die Knöpfe, damit nichts das Spielfeld verdeckt
 function runFrame(dt){const ph=document.body.classList.contains('ph');KOBIBAND=ph?(innerHeight>innerWidth?48:4):88;const w=RUN,pw=panelW(),top=ph?Math.ceil($('#hud').getBoundingClientRect().bottom)+3:Math.max(54,Math.ceil($('#hud').getBoundingClientRect().bottom)+6);fitView(top,KOBIBAND,pw); // Spielfeld beginnt unter der Kopfleiste
- if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);recFrame(w);RACC-=DT;n++}}
+ if(!w.done){RACC+=dt*SPEED;let n=0;while(RACC>=DT&&n<12&&!w.done){if(w.me&&w.me.alive)pilotCtl(w.me);stepWorld(w);recFrame(w);RACC-=DT;n++}w.ex=RACC}
  if(!w.holo&&!S.seen.kaper&&w.haz.some(h=>h.k==='sh')&&w.sec.id==='guertel'){S.seen.kaper=1;say('Kaperschiffe! Sie schießen auf unsere Schiffe. Ausweichen oder abschießen: Sie tragen 3 Kristalle.',1)}
  if(!w.holo&&!S.seen.esc&&w.haz.some(h=>h.esc&&h.y>40)){S.seen.esc=1;say('Siehst du den Ring aus kleinen Meteoriten? Da steckt Erz drin. Nur wer genau fliegt, kommt heran.')}
  for(const ev of w.ev){if(ev.k==='die'&&!w.holo&&!ev.s.mine){if(!S.seen.die1){S.seen.die1=1;say(S.brain==='regel'?'Autsch. Unsere Regeln kannten diese Situation nicht.':'Ein Schiff verloren. Seine Baupläne gehen nicht weiter. So funktioniert Auslese.')}}
@@ -233,6 +242,7 @@ function runFrame(dt){const ph=document.body.classList.contains('ph');KOBIBAND=p
  if(w.done&&!w.ended){w.ended=true;setTimeout(()=>w.holo?holoWatchEnd():endRun(),500)}}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
  if(SCN==='run'&&RUN){const x=(mx-VIEW.ox)/VIEW.sc,y=(my-VIEW.oy)/VIEW.sc;let b=null,bd=50*50;for(const s of RUN.ships)if(s.alive){const d=(s.x-x)**2+(s.y-y)**2;if(d<bd){bd=d;b=s}}if(b){RSEL=b;sayOnce('rays','Die Linien sind die Sensorstrahlen. Gelb heißt: Gefahr erkannt. Diese Werte gehen ins Gehirn des Schiffs.')}}
+ else if(SCN==='hub'&&SHIP3D.drag.moved)SHIP3D.drag.moved=false; // das war Drehen, kein Klick
  else for(const h of HIT)if(mx>=h.x&&mx<=h.x+h.w&&my>=h.y&&my<=h.y+h.h){h.f();break}});
 function showGameOver(){RUN=null;KQ.length=0;KCUR=null;$('#kbub').classList.add('hide');const o=document.createElement('div');o.className='center';o.style.background='rgba(20,0,6,.82)';
  o.innerHTML=`<div class="pane box" role="dialog" aria-label="Spielende" style="border-color:var(--coral)"><div class="hd" style="letter-spacing:.16em;font-size:12px;color:var(--coral)">SIGNAL VERLOREN</div>
@@ -769,11 +779,13 @@ function openMenu(tab){MENUTAB=tab;let o=$('.center.menuov');if(!o){o=document.c
  else if(tab==='stat')c='<p class="mute" style="margin:0">Echte Einsätze: Überlebensrate (orange) und gelieferte Erzmenge (gold, relativ).</p><canvas id="schart" style="width:100%;height:260px"></canvas>';
  else if(tab==='ahnen')c=galleryHTML();
  else c=`<div class="kn"><h4>Über das Spiel</h4><p>Projekt Schwarm ist ein Lernspiel über künstliche Intelligenz und noch in Arbeit (work in progress). Es wird laufend erweitert, manches ist noch nicht fertig ausbalanciert.</p><p class="ex">Rückmeldungen sind sehr willkommen: Was macht Spaß, was ist unklar, wo hängt es? Dafür gibt es ein Formular auf <a href="https://informatikinschule.de/projekte.html?spiel=Projekt%20Schwarm#rueckmeldung" target="_blank" rel="noopener" style="color:var(--cyan)">informatikinschule.de</a>.</p><p class="mute" style="font-size:13px">Der Spielstand wird nur in diesem Browser gespeichert. Lizenz: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener" style="color:var(--cyan)">CC BY-SA 4.0</a> (Namensnennung, Weitergabe unter gleichen Bedingungen), Quelltext auf <a href="https://github.com/svo-rene/projekt-schwarm" target="_blank" rel="noopener" style="color:var(--cyan)">GitHub</a>.</p></div>
- <p>Der Spielstand wird automatisch nur in diesem Browser gespeichert, nicht auf einem Server. Als Datei kannst du ihn mitnehmen, z. B. auf einen USB-Stick oder an einen anderen Rechner.</p><p style="display:flex;gap:8px;flex-wrap:wrap"><button id="stDown">💾 Spielstand herunterladen</button><button id="stUp">📂 Spielstand laden</button><input type="file" id="stFile" accept=".json,application/json" hidden></p><button id="reset" style="border-color:var(--coral);color:var(--coral)">Neues Spiel beginnen</button>`;
+ <h4 style="margin:10px 0 4px">Anzeige</h4><label class="row" style="font-size:14px;margin:4px 0"><input type="checkbox" id="gfx3" ${GFX.d3?'checked':''} ${SHIP3D.broken?'disabled':''}> Mutterschiff in 3D${SHIP3D.broken?' <span class="mute">(auf diesem Gerät nicht möglich oder zu langsam)</span>':''}</label><label class="row" style="font-size:14px;margin:4px 0 10px"><input type="checkbox" id="gfxS" ${GFX.shake?'checked':''}> Bild wackelt bei Treffern</label>
+ <h4 style="margin:10px 0 4px">Spielstand</h4><p>Der Spielstand wird automatisch nur in diesem Browser gespeichert, nicht auf einem Server. Als Datei kannst du ihn mitnehmen, z. B. auf einen USB-Stick oder an einen anderen Rechner.</p><p style="display:flex;gap:8px;flex-wrap:wrap"><button id="stDown">💾 Spielstand herunterladen</button><button id="stUp">📂 Spielstand laden</button><input type="file" id="stFile" accept=".json,application/json" hidden></p><button id="reset" style="border-color:var(--coral);color:var(--coral)">Neues Spiel beginnen</button>`;
  o.innerHTML=`<div class="pane menu" role="dialog" aria-label="Logbuch"><div class="rhead"><h2 style="font-size:19px">Logbuch</h2><span style="flex:1"></span><button id="mclose" aria-label="Schließen">✕</button></div>
  <div class="tabs">${tabs.map(([k,n])=>`<button data-mt="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div><div class="mb">${c}</div></div>`;
  o.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>openMenu(b.dataset.mt));$('#mclose').onclick=()=>o.remove();if(tab==='ahnen')galleryBind(o);o.querySelectorAll('[data-les]').forEach(b=>b.onclick=()=>{o.remove();showLesson(b.dataset.les,true)});o.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{o.remove();RUN=null;go('mini:'+b.dataset.task)});
  const sd=$('#stDown');if(sd){sd.onclick=saveFileDown;$('#stUp').onclick=()=>$('#stFile').click();$('#stFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)saveFileUp(await f.text())}}
+ for(const[id,k]of[['gfx3','d3'],['gfxS','shake']]){const e=$('#'+id);if(e)e.onchange=()=>{GFX[k]=e.checked;gfxSave()}}
  const r=$('#reset');if(r)r.onclick=()=>{if(r.dataset.c){localStorage.removeItem(KEY);location.reload()}else{r.dataset.c=1;r.textContent='Wirklich? Alles geht verloren. Nochmal klicken.'}};
  const sc=$('#schart');if(sc){const hh=S.hist.filter(h=>h.kind==='real').slice(-60),k=sc.getContext('2d'),w=sc.clientWidth,h=sc.clientHeight;sc.width=w*DPR;sc.height=h*DPR;k.scale(DPR,DPR);
   if(hh.length){const mo=Math.max(...hh.map(x=>x.ore),1),X=i=>8+(w-16)*(hh.length<2?.5:i/(hh.length-1)),Y=v=>h-10-(h-20)*v;

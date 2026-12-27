@@ -342,7 +342,7 @@ function stepWorld(w,pilot=PIL){
    if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*900*DT;p.vy+=dy/d*900*DT}const sp=Math.hypot(p.vx,p.vy)||1,mx=p.mx||330;if(sp>mx){p.vx*=mx/sp;p.vy*=mx/sp}}
   p.x+=p.vx*DT;p.y+=p.vy*DT;p.life-=DT;if(p.life<=0){p.dead=1;continue}
   for(const h of w.haz){if(h.dead||h.k==='eb')continue;const dx=h.x-p.x,dy=h.y-p.y;if(dx*dx+dy*dy<(h.r+3)**2){p.dead=1;h.hp-=p.dmg;if(h.big)p.own.bd=(p.own.bd||0)+1;
-   if(h.hp<=0){h.dead=1;p.own.kills++;w.kills++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r});
+   if(h.hp<=0){h.dead=1;p.own.kills++;w.kills++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r,hk:h.k});
     const drops=h.k==='met'?(h.esc?0:(h.r>22?1:0)+(w.scan&&h.r>14?1:0)):h.k==='dr'?(r()<.5?1:0):h.k==='sh'?3:h.k==='mini'?12:30;
     for(let i=0;i<drops;i++)w.ore.push({x:h.x+(r()-.5)*h.r,y:h.y+(r()-.5)*h.r,vx:(r()-.5)*60,vy:20+r()*40,gold:h.k==='boss'||r()<.15,v:1,ph:r()*6});
     if(h.k==='boss'){w.bossDone=true;w.boss=null;w.ev.push({k:'bossdown',n:h.name})}
@@ -351,10 +351,10 @@ function stepWorld(w,pilot=PIL){
  // Kollisionen
  for(const s of w.ships){if(!s.alive)continue;const b=s.b;
   if(s.inv<=0&&w.shieldAll<=0)for(const h of w.haz){if(h.dead)continue;const dx=h.x-s.x,dy=h.y-s.y,rr=b.hit+h.r*.82;if(dx*dx+dy*dy<rr*rr){
-   if(h.k==='dr'){h.dead=1;w.edmg.dr[h.gi]++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:9})}
+   if(h.k==='dr'){h.dead=1;w.edmg.dr[h.gi]++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:9,hk:'dr'})}
    else if(h.k==='eb'){h.dead=1;if(h.src&&h.src.gi!=null)w.edmg.sh[h.src.gi]++}
-   if(s.sh){s.sh=0;s.shc=b.shT;w.fx.push({k:'shield',x:s.x,y:s.y,t:0,r:b.r})}else{s.hp--;w.fx.push({k:'hit',x:s.x,y:s.y,t:0})}
-   s.inv=.6;if(s.hp<=0){s.alive=false;s.cause=h.k==='met'&&Math.abs(h.vx)>Math.abs(h.vy)?'side':h.k;w.fx.push({k:'boom',x:s.x,y:s.y,t:0,r:b.r*1.4,h:b.hue});w.ev.push({k:'die',s})}break}}
+   if(s.sh){s.sh=0;s.shc=b.shT;w.fx.push({k:'shield',x:s.x,y:s.y,t:0,r:b.r})}else{s.hp--;w.fx.push({k:'hit',x:s.x,y:s.y,t:0,mine:s.mine})}
+   s.inv=.6;if(s.hp<=0){s.alive=false;s.cause=h.k==='met'&&Math.abs(h.vx)>Math.abs(h.vy)?'side':h.k;w.fx.push({k:'boom',x:s.x,y:s.y,t:0,r:b.r*1.4,h:b.hue,mine:s.mine});w.ev.push({k:'die',s})}break}}
   if(s.alive)for(const o of w.ore){if(o.dead)continue;const dx=o.x-s.x,dy=o.y-s.y;if(dx*dx+dy*dy<b.pick*b.pick){o.dead=1;s.ore+=o.v;if(w.render)w.fx.push({k:'pick',x:o.x,y:o.y,t:0,gold:o.gold})}}}
  // aufräumen
  w.haz=w.haz.filter(h=>!h.dead&&h.y<H+60&&h.y>-140&&h.x>-90&&h.x<W+90);
