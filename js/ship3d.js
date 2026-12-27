@@ -111,8 +111,8 @@ function outside(M){const mt=hex('#75649b'),dk=hex('#4a3d63'),li=hex('#a594cc');
  for(const s of[-1,1]){for(let i=0;i<9;i++){const f=y=>s*(62-20*(-160-y)/56+.8);M.quad([100+i*15,-203,f(-203)],[110+i*15,-203,f(-203)],[110+i*15,-195,f(-195)],[100+i*15,-195,f(-195)],[.62,.9,1,1],1,[0,0,s])}
   for(let i=0;i<5;i++){const x=372+i*22,d=q=>s*(depthAt(q)+1),y=-34+i*5;M.quad([x,y,d(x)],[x+14,y+3,d(x+14)],[x+14,y+13,d(x+14)],[x,y+10,d(x)],[.62,.9,1,1],1,[0,0,s])}}}
 const ENG=[[-85,-52,33],[-85,52,33],[85,-52,33],[85,52,33],[0,0,50]];
-/* Schrift: auf dem Kiel klein, auf der Rückseite groß */
-function decals(M){const c=[.93,.9,1,.85];const f=y=>78-28*(y-146)/40+.9;M.quad([-262,151,f(151)],[-122,151,f(151)],[-122,169,f(169)],[-262,169,f(169)],c,5,[0,0,1]);
+/* Schrift: am Kommandoturm klein, auf der Rückseite groß */
+function decals(M){const c=[.93,.9,1,.85];const f=y=>62-20*(-160-y)/56+.9;M.quad([72,-189,f(-189)],[258,-189,f(-189)],[258,-166,f(-166)],[72,-166,f(-166)],c,5,[0,0,1]);
  M.quad([190,-52,-D-1],[-330,-52,-D-1],[-330,22,-D-1],[190,22,-D-1],c,5,[0,0,-1])}
 
 /* ---------- Bewegliche Teile, jedes Bild neu ---------- */
@@ -128,7 +128,8 @@ function moving(t,lit){const A=mesh(),G=mesh(),al=(c,a)=>[c[0],c[1],c[2],a];
  for(const[x,y,z,s]of[[-120,-166,40,-1],[325,-140,36,-1],[-30,184,30,1],[-120,-166,-40,-1]]){const a=Math.sin(t*.7+x)*.7,c=Math.cos(a),q=Math.sin(a);A.lathe([[y,17],[y+s*8,14],[y+s*15,6],[y+s*16,.01]],axY(x,z),14,dk,2);
   for(const o of[-4,4]){const p0=[x+o,y+s*9,z],p1=[x+o+q*26,y+s*(9+22*c),z+10];line(A,p0,p1,4,li,2)}}
  // Triebwerksstrahlen
- ENG.forEach(([y,z,r],i)=>{const fl=.88+.1*Math.sin(t*13+i*2.1)+.06*Math.random(),L=r*5*fl,f=axX(y,z);
+ ENG.forEach(([y,z,r],i)=>{// Solange der Maschinenraum beschädigt ist, stottern die Triebwerke nur
+  const fl=lit[0]>.5?.88+.1*Math.sin(t*13+i*2.1)+.06*Math.random():.16+.2*Math.max(0,Math.sin(t*2.1+i*1.9))*Math.max(0,Math.sin(t*17+i)),L=r*5*fl,f=axX(y,z);
   G.lathe([[-500,r*.8,[.35,.5,1,.55]],[-524-L*.25,r*.72,[.35,.45,1,.4]],[-524-L*.6,r*.42,[.35,.3,1,.2]],[-524-L,.5,[.3,.2,1,0]]],f,14,[1,1,1,1],7);
   G.lathe([[-500,r*.5,[.8,.95,1,.8]],[-524-L*.2,r*.42,[.6,.85,1,.6]],[-524-L*.55,.5,[.4,.6,1,0]]],f,12,[1,1,1,1],7);glow(G,-512,y,z,r*2.3,[.4,.6,1,.38*fl])});
  // Reaktor

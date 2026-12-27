@@ -46,7 +46,7 @@ function lessonList(){return Object.entries(LESSONS).map(([k,L])=>S.seen['L_'+k]
 /* ---------- Zeichnungen ---------- */
 const lc={cyan:'#3fe0cf',gold:'#f2c14e',coral:'#ff6b7f',ink:'#f3ecf7',mute:'#8e7fa3',met:'#8a7a90'};
 function lShip(k,x,y,s=1,col=lc.cyan){k.fillStyle=col;k.beginPath();k.moveTo(x,y-11*s);k.lineTo(x+8*s,y+7*s);k.lineTo(x,y+3*s);k.lineTo(x-8*s,y+7*s);k.closePath();k.fill()}
-function lMet(k,x,y,r){k.fillStyle=lc.met;k.beginPath();k.arc(x,y,r,0,7);k.fill();k.fillStyle='rgba(0,0,0,.25)';k.beginPath();k.arc(x-r*.3,y-r*.2,r*.3,0,7);k.fill()}
+function lMet(k,x,y,r){if(r>3&&typeof drawRock==='function'){const o=cx;swapCtx(k);try{drawRock(x,y,r,performance.now()/1400+r*3,Math.round(r*7),'guertel')}finally{swapCtx(o)}return}k.fillStyle=lc.met;k.beginPath();k.arc(x,y,r,0,7);k.fill();k.fillStyle='rgba(0,0,0,.25)';k.beginPath();k.arc(x-r*.3,y-r*.2,r*.3,0,7);k.fill()}
 function lTxt(k,t,x,y,col=lc.mute,al='left',f='13px'){k.fillStyle=col;k.textAlign=al;k.font=f+' "IBM Plex Sans",sans-serif';k.fillText(t,x,y);k.textAlign='left'}
 function lRays(k,sx,sy,R,mx,my,n=7){let hit=-1,val=0;for(let i=0;i<n;i++){const a=-Math.PI/2-1+2*i/(n-1),ex=Math.cos(a),ey=Math.sin(a);
   const dx=mx-sx,dy=my-sy,d=Math.hypot(dx,dy),pa=Math.atan2(dy,dx);let v=0;if(d<R&&Math.abs(((pa-a+Math.PI*3)%(Math.PI*2))-Math.PI)<.2)v=1-d/R;if(v>val){val=v;hit=i}

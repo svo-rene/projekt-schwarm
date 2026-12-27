@@ -1,7 +1,7 @@
 'use strict';
 /* ========= Minispiele: Kalibrierung, Erz-Sortierung, Pilotentraining ========= */
 const MINI={};
-function miniShell(title,tag,left,right){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Mutterschiff</button><h2>${title}</h2><span class="mute">${tag}</span></div>
+function miniShell(title,tag,left,right){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Mutterschiff</button><h2>${title}</h2><span class="mute hsub">${tag}</span></div>
  <div class="rbody"><div class="mini"><div class="pane">${left}</div><div class="pane" id="mside">${right}</div></div></div></div>`;
  $('#mback').onclick=()=>go('hub')}
 function canvasFit(c){const w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*DPR)||c.height!==Math.round(h*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}const k=c.getContext('2d');k.setTransform(DPR,0,0,DPR,0,0);return{k,w,h}}
@@ -135,11 +135,11 @@ var KMR={q:.9,f:1.15,min:7};
  document.addEventListener('keyup',e=>{P.keys[e.key.toLowerCase()]=0});
  cv.addEventListener('pointermove',e=>{if(SCN!=='mini:pilot')return;const r=cv.getBoundingClientRect();P.mouse={x:(e.clientX-r.left-VIEW.ox)/VIEW.sc,y:(e.clientY-r.top-VIEW.oy)/VIEW.sc}});
  cv.addEventListener('pointerleave',()=>{P.mouse=null});
- function panel(html){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Labor</button><h2>Pilotentraining</h2><span class="mute">Überwachtes Lernen</span></div></div><div class="pane" id="pp" style="position:absolute;right:12px;top:130px;width:min(360px,calc(100vw - 24px));z-index:6">${html}</div>`;
+ function panel(html){LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Labor</button><h2>Pilotentraining</h2><span class="mute hsub">Überwachtes Lernen</span></div></div><div class="pane" id="pp" style="position:absolute;right:12px;top:130px;width:min(360px,calc(100vw - 24px));z-index:6">${html}</div>`;
   $('#mback').onclick=()=>{P.w=null;P.phase='intro';go('room:lab')}}
  function baseG(){const g=cloneG(S.pop[0]||newGenome());g.fam='Klon';g.n=1;return g}
  function intro(){P.phase='intro';panel(`<h3>So geht’s</h3><p style="margin-top:0">Du fliegst 25 Sekunden lang ein Schiff durch eine Holodeck-Welle. Ich zeichne auf, was die Sensoren sehen und wie du steuerst.</p>
-  <p>Steuerung: <b>Pfeiltasten</b> oder <b>WASD</b>. Oder die <b>Maus</b>: Das Schiff fliegt zum Mauszeiger.</p><p class="mute" style="font-size:13px">Danach lernt ein neuronales Netz aus deinen Beispielen, dich nachzuahmen.</p>${REC.length>=150?`<p>Oder: Das Netz lernt aus den <b>${REC.length}</b> Beispielen, die ich bei deinen echten Einsätzen aufgezeichnet habe.</p>`:''}<div class="row">${REC.length>=150?'<button class="go" id="prec">Mit Einsatz-Daten lernen</button>':''}<button class="${REC.length>=150?'sm':'go'}" id="pgo">Neue Aufnahme fliegen</button></div>`);
+  <p>${TOUCH()?'Steuerung: Leg den <b>Finger</b> aufs Spielfeld. Das Schiff folgt ihm.':'Steuerung: <b>Pfeiltasten</b> oder <b>WASD</b>. Oder die <b>Maus</b>: Das Schiff fliegt zum Mauszeiger.'}</p><p class="mute" style="font-size:13px">Danach lernt ein neuronales Netz aus deinen Beispielen, dich nachzuahmen.</p>${REC.length>=150?`<p>Oder: Das Netz lernt aus den <b>${REC.length}</b> Beispielen, die ich bei deinen echten Einsätzen aufgezeichnet habe.</p>`:''}<div class="row">${REC.length>=150?'<button class="go" id="prec">Mit Einsatz-Daten lernen</button>':''}<button class="${REC.length>=150?'sm':'go'}" id="pgo">Neue Aufnahme fliegen</button></div>`);
   $('#pgo').onclick=fly;const pr=$('#prec');if(pr)pr.onclick=()=>{P.data=REC.slice();P.g=baseG();P.w=null;P.you=null;startTrain()}}
  function fly(){P.data=[];P.phase='fly';const g=baseG();P.g=g;P.w=makeWorld(Math.floor(Math.random()*1e6),0,[g],{brain:'pilot',render:true,T:25,mode:'holo',noBoss:true,heat:0});P.w.ships[0].hp=3;P.acc=0;
   panel(`<h3>Aufnahme läuft</h3><p style="margin:0">Weiche aus, sammle Kristalle. Jede Zehntelsekunde wird ein Beispiel gespeichert.</p><p>Beispiele: <b id="pn">0</b></p><button class="sm" id="pstop">Aufnahme beenden</button>`);$('#pstop').onclick=()=>{P.w.done=true}}
@@ -422,7 +422,7 @@ var KMR={q:.9,f:1.15,min:7};
  function resText(){const r=N.res,e=$('#nres');if(!e)return;const live=N.w&&!N.w.done?`Welle läuft: ${Math.floor(N.w.t)} s`:'';
   e.innerHTML=(r?`Letzter Flug: ${r.alive?'<b class="green">überlebt</b>':`getroffen nach <b class="coral">${r.t} s</b>`} · ${r.ore} Kristalle`:'')+(N.best?` · <span class="mute">Bestwert ${N.best.t} s</span>`:'')+(live?`<br><span class="mute">${live}</span>`:'')}
  MINI.weights={open(){if(!N.g)N.g=fresh0();if(N.sel>=nHid())N.sel=0;restart();
-   LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Mutterschiff</button><h2>Netz-Werkstatt</h2><span class="mute">Gewichte selbst einstellen</span></div></div><div class="pane" id="nw" style="position:absolute;right:12px;top:118px;bottom:12px;width:min(400px,calc(100vw - 24px));overflow:auto;z-index:6"></div>`;
+   LAY.innerHTML=`<div class="room"><div class="rhead"><button id="mback">← Mutterschiff</button><h2>Netz-Werkstatt</h2><span class="mute hsub">Gewichte selbst einstellen</span></div></div><div class="pane" id="nw" style="position:absolute;right:12px;top:118px;bottom:12px;width:min(400px,calc(100vw - 24px));overflow:auto;z-index:6"></div>`;
    $('#mback').onclick=()=>go('hub');side();if(!S.seen.nw0){KQ.length=0;KCUR=null}
    sayOnce('nw0','Hier verdrahtest du das Netz selbst. Ein leeres Netz tut gar nichts. Erste Aufgabe: Wähle N1, zieh bei den Gefahr-Strahlen die linken Griffe nach außen und gib N1 bei „links/rechts“ ein positives Gewicht. Dann weicht das Schiff nach rechts aus, wenn links Gefahr kommt.',1)},
   frame(dt,t){const pw=Math.min(412,CW-24);fitView(118,88,pw);if(!N.w)return;const w=N.w;N.acc+=dt*N.speed;let n=0;
