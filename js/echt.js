@@ -2,7 +2,8 @@
 /* ========= „Wo gibt es das in echt?“ =========
    Zu jedem Datenbank-Eintrag ein paar echte Beispiele zum Nachlesen. Die Texte stehen im Spiel, es wird nichts nachgeladen.
    Nur wer unten einen Link antippt, verlässt das Spiel (neuer Tab).
-   l: [Überschrift, Text] · w: [Beschriftung, Adresse]. Jahreszahlen und Zahlen sind nachgeschlagen, bitte beim Ändern wieder prüfen. */
+   l: [Überschrift, Text] · w: [Beschriftung, Adresse]. Zahlen und Berichte sind nachgeschlagen (Stand Dezember 2026), bitte beim Ändern wieder prüfen.
+   Bei Berichten über Firmen immer nennen, wer es berichtet hat und was die Firma dazu sagt. */
 const WIKI=t=>['Wikipedia: '+t.replace(/_/g,' '),'https://de.wikipedia.org/wiki/'+encodeURIComponent(t)];
 const ECHT={
  regel:{l:[['Heizung','WENN es kälter als 20 Grad ist, DANN heize. Ein Thermostat braucht nicht mehr als eine Regel.'],
@@ -19,10 +20,10 @@ const ECHT={
  sim:{l:[['Roboterhand mit Zauberwürfel','Eine Roboterhand von OpenAI löste 2019 einen Zauberwürfel. Geübt hatte sie nur in der Simulation. Dort wurde absichtlich ständig etwas verändert, damit sie auch in der Wirklichkeit zurechtkommt. Trotzdem klappte es nur in etwa 6 von 10 Versuchen.'],
    ['Selbstfahrende Autos','Gefährliche Situationen, etwa ein Kind, das auf die Straße läuft, kann man nicht mit echten Menschen üben. In der Simulation geht das beliebig oft.'],
    ['Menschen auch','Pilotinnen und Piloten üben Notfälle im Flugsimulator.']],w:[['OpenAI: Zauberwürfel (Englisch)','https://openai.com/index/solving-rubiks-cube/']]},
- overfit:{l:[['Google und die Grippe','Google wollte aus Suchanfragen vorhersagen, wie viele Menschen Grippe haben. Aus rund 50 Millionen Suchbegriffen wählte man die, die zu alten Grippewellen passten. Manche passten nur zufällig. Später lag das Programm weit daneben.'],
+ overfit:{l:[['Google und die Grippe','Google wollte aus Suchanfragen vorhersagen, wie viele Menschen Grippe haben. Aus rund 50 Millionen Suchbegriffen wählte man die, die zu alten Grippewellen passten. Manche passten wohl nur zufällig, schrieben Forschende später. In mehreren Wintern sagte das Programm viel zu viele Grippefälle voraus.'],
    ['Börse','Man findet leicht eine Regel, die mit den Kursen von gestern reich gemacht hätte. Morgen hilft sie meistens nicht.'],
    ['Woran man es merkt','Super Ergebnis beim Üben, schlechtes Ergebnis bei neuen Daten.']],w:[WIKI('Überanpassung'),['Studie: The Parable of Google Flu (Englisch)','https://gking.harvard.edu/files/ssrn-id2408560_2.pdf']]},
- val:{l:[['Warnprogramm im Krankenhaus','In vielen Kliniken der USA sollte ein Programm vor Blutvergiftung warnen. 2021 prüften Forschende es mit den Daten ihrer eigenen Klinik. Es übersah etwa zwei von drei Fällen. Der Hersteller hatte viel bessere Werte genannt.'],
+ val:{l:[['Warnprogramm im Krankenhaus','In vielen Kliniken der USA sollte ein Programm vor Blutvergiftung warnen. 2021 prüften Forschende es mit den Daten ihrer eigenen Klinik. Dort übersah es etwa zwei von drei Fällen. Die Werte des Herstellers waren deutlich besser gewesen.'],
    ['Medikamente','Auch ein neues Medikament wird erst zugelassen, wenn es in geplanten Studien geprüft wurde, nicht nur im Labor.'],
    ['Frag nach','Wenn jemand sagt „Unsere KI ist zu 99 % richtig“, frag: Mit welchen Daten wurde das geprüft?']],w:[['Studie zum Warnprogramm (Englisch)','https://pubmed.ncbi.nlm.nih.gov/34152373/']]},
  general:{l:[['Sprachassistenten','Sie verstehen auch deine Stimme, obwohl sie dich beim Training nie gehört haben.'],
@@ -32,7 +33,7 @@ const ECHT={
    ['Chatbots','Menschen vergleichen Antworten und sagen, welche besser ist. Daraus wird eine Belohnung, mit der der Chatbot weiterlernt.'],
    ['Die schwere Frage','Gewonnen oder verloren ist leicht zu messen. Aber wie misst man „hilfreich“ oder „fair“?']],w:[WIKI('Bestärkendes_Lernen'),WIKI('AlphaGo')]},
  hack:{l:[['Das Boot, das nie ankam','In einem Videospiel sollte eine KI ein Bootsrennen fahren. Punkte gab es aber für getroffene Ziele, nicht fürs Ankommen. Also fuhr sie im Kreis und traf immer wieder dieselben drei. Damit bekam sie mehr Punkte als menschliche Spieler.'],
-   ['Klickzahlen','YouTube empfahl Videos früher danach, wie oft sie angeklickt wurden. Das belohnte reißerische Titel. 2012 stellte YouTube auf die Zuschauzeit um. Aber auch die ist nicht dasselbe wie „gut für dich“.'],
+   ['Klickzahlen','YouTube empfahl Videos früher danach, wie oft sie angeklickt wurden. Das konnte reißerische Titel belohnen. 2012 stellte YouTube auf die Zuschauzeit um. Aber auch die ist nicht dasselbe wie „gut für dich“.'],
    ['Menschen können das auch','Wer nur für die Note lernt, sucht manchmal den kürzesten Weg zur Note statt zum Verstehen.']],w:[['OpenAI: Das Bootsrennen, mit Video (Englisch)','https://openai.com/index/faulty-reward-functions/']]},
  unsup:{l:[['Kundengruppen','Ein Geschäft lässt nach ähnlichen Einkäufen gruppieren. Dass eine Gruppe „Familien“ sind, muss ein Mensch erkennen.'],
    ['Bilder verkleinern','k-Means kann ähnliche Farben zusammenfassen. Aus Tausenden Farben werden zum Beispiel 16, und die Bilddatei wird kleiner.'],
@@ -46,16 +47,16 @@ const ECHT={
  coevo:{l:[['Spam','Filter werden besser, also schreiben Spammer anders, also lernen die Filter neu.'],
    ['Gegen sich selbst spielen','Schach- und Go-Programme üben gegen frühere Fassungen von sich. So wächst der Gegner immer mit.'],
    ['Natur','Geparden wurden schnell, weil Gazellen schnell sind, und umgekehrt.']],w:[WIKI('Koevolution')]},
- bias:{l:[['Gesichter erkennen','Eine Studie prüfte 2018 drei Programme, die auf Fotos das Geschlecht bestimmen. Bei hellhäutigen Männern irrten sie sich höchstens in 0,8 % der Fälle, bei dunkelhäutigen Frauen in bis zu 34,7 %.'],
-   ['Bewerbungen','Amazon testete ein Programm, das Bewerbungen bewertet. Gelernt hatte es aus alten Bewerbungen, und die kamen meist von Männern. Es bewertete Frauen schlechter. Amazon stellte das Projekt ein.'],
-   ['Was hilft','Vielfältige Daten sammeln und für jede Gruppe einzeln prüfen, nicht nur im Durchschnitt.']],w:[['MIT: Studie zu Gesichtern (Englisch)','https://news.mit.edu/2018/study-finds-gender-skin-type-bias-artificial-intelligence-systems-0212']]},
+ bias:{l:[['Gesichter erkennen','Eine Studie prüfte 2018 drei Programme, die auf Fotos das Geschlecht bestimmen. Bei Männern mit heller Haut irrten sie sich höchstens in 0,8 % der Fälle, bei Frauen mit dunkler Haut in bis zu 34,7 %. So war es 2018, heutige Programme können anders abschneiden.'],
+   ['Bewerbungen','2018 berichtete die Nachrichtenagentur Reuters über ein Testprogramm von Amazon, das Bewerbungen bewerten sollte. Es hatte aus alten Bewerbungen gelernt, und die kamen meist von Männern. Deshalb bewertete es Frauen schlechter. Das Projekt wurde beendet. Amazon sagt, dass die Personalabteilung nie damit ausgewählt hat.'],
+   ['Was hilft','Vielfältige Daten sammeln und für jede Gruppe einzeln prüfen, nicht nur im Durchschnitt.']],w:[['MIT: Studie zu Gesichtern (Englisch)','https://news.mit.edu/2018/study-finds-gender-skin-type-bias-artificial-intelligence-systems-0212'],['t3n: Amazon und die Bewerbungen','https://t3n.de/news/diskriminierung-deshalb-platzte-amazons-traum-vom-ki-gestuetzten-recruiting-1117076/']]},
  super:{l:[['Spam-Knopf','Klickst du auf „Das ist Spam“, gibst du ein Beispiel mit der richtigen Antwort. Daraus kann der Filter lernen.'],
    ['Übersetzen','Übersetzungsprogramme lernen aus Texten, die es schon in zwei Sprachen gibt.'],
    ['Röntgenbilder','Fachleute markieren auf vielen Bildern, was krank ist. Das Netz lernt, neue Bilder so einzuschätzen wie sie, mit allen Irrtümern.']],w:[WIKI('Überwachtes_Lernen')]},
- label:{l:[['Handarbeit hinter der KI','Damit ChatGPT keine schlimmen Inhalte ausgibt, mussten Menschen solche Texte lesen und beschriften. Die Zeitschrift TIME berichtete 2023, dass Arbeitende in Kenia dafür weniger als 2 Dollar pro Stunde bekamen.'],
+ label:{l:[['Handarbeit hinter der KI','Damit ein Filter schlimme Texte erkennt, müssen Menschen vorher solche Texte lesen und beschriften. Die Zeitschrift TIME berichtete 2023, dass Beschäftigte in Kenia das für ChatGPT taten und weniger als 2 Dollar pro Stunde bekamen. Ihr Arbeitgeber, die Firma Sama, widersprach und nannte bis zu 3,74 Dollar.'],
    ['Captchas','Du hast sicher schon verzerrte Wörter abgetippt. Damit wurden auch alte Bücher und Zeitungen lesbar gemacht, bei denen der Computer nicht weiterwusste.'],
-   ['Gute Etiketten sind schwer','Ist das noch ein Fahrrad oder schon ein Moped? Wenn sich Menschen nicht einig sind, lernt es auch die KI nicht sauber.']],w:[WIKI('Captcha'),['TIME: Bericht aus Kenia (Englisch)','https://time.com/6247678/openai-chatgpt-kenya-workers/']]},
- confuse:{l:[['Brustkrebs früh finden','In einer deutschen Studie mit über 460.000 Frauen fanden Fachleute mit KI-Hilfe 6,7 Krebsfälle pro 1000 Frauen, ohne KI 5,7. Wichtig: Die Zahl der Frauen, die noch einmal zur Untersuchung mussten, stieg dabei nicht.'],
+   ['Gute Etiketten sind schwer','Ist das noch ein Fahrrad oder schon ein Moped? Wenn sich Menschen nicht einig sind, lernt es auch die KI nicht sauber.']],w:[WIKI('Captcha'),['netzpolitik.org: Die Arbeit hinter ChatGPT','https://netzpolitik.org/2023/globaler-sueden-prekaere-klickarbeit-hinter-den-kulissen-von-chatgpt/']]},
+ confuse:{l:[['Brustkrebs früh finden','In einer deutschen Studie mit über 460.000 Frauen fanden Fachleute mit KI-Hilfe 6,7 Krebsfälle pro 1000 Frauen, ohne KI 5,7. Wichtig: Die Zahl der Frauen, die noch einmal zur Untersuchung mussten, stieg dabei nicht. Ob die KI allein der Grund war, kann so eine Beobachtungsstudie nicht sicher beweisen.'],
    ['Spamfilter','Eine Werbemail zu viel im Postfach ist lästig. Eine wichtige Mail im Spam-Ordner ist schlimmer. Darum filtert man lieber vorsichtig.'],
    ['Die Falle mit der Trefferquote','Ist nur 1 von 1000 krank und das Programm sagt immer „gesund“, hat es 99,9 % Trefferquote. Und ist trotzdem nutzlos.']],w:[WIKI('Konfusionsmatrix'),['Pharmazeutische Zeitung: KI beim Brustkrebs-Screening','https://www.pharmazeutische-zeitung.de/ki-verbessert-brustkrebsscreening-signifikant-152367/']]},
  drift:{l:[['Corona','2020 änderte sich plötzlich, was Menschen kaufen. Programme, die Lagerbestände vorhersagen oder Betrug erkennen, kamen durcheinander, und Menschen mussten eingreifen.'],
@@ -67,7 +68,7 @@ const ECHT={
  rollen:{l:[['Lagerhallen','Amazon hat nach eigenen Angaben über eine Million Roboter in seinen Lagern. Eine KI stimmt ihre Wege ab, damit sie sich nicht im Weg stehen.'],
    ['Drohnenshows','Hunderte Drohnen malen Bilder an den Himmel. Meist fliegt jede einen vorher berechneten Weg, sie lernen also nicht.'],
    ['Natur','Auch im Bienenstock teilen sich die Tiere die Arbeit.']],w:[WIKI('Multiagentensystem')]},
- ziel:{l:[['Wer bekommt Hilfe?','In den USA wählte ein Programm aus, welche Kranken zusätzliche Betreuung bekommen. Es sollte den Bedarf schätzen, gemessen wurden aber die bisherigen Kosten. Für schwarze Menschen war bei gleicher Krankheit weniger Geld ausgegeben worden. Also hielt das Programm sie für gesünder, als sie waren.'],
+ ziel:{l:[['Wer bekommt Hilfe?','In den USA wählte ein Programm aus, welche Kranken zusätzliche Betreuung bekommen. Es sollte den Bedarf schätzen, gemessen wurden aber die bisherigen Kosten. Für Schwarze Menschen war bei gleicher Krankheit weniger Geld ausgegeben worden. Also hielt das Programm sie für gesünder, als sie waren.'],
    ['Der Fehler dahinter','Kosten sind leicht zu messen, Bedarf nicht. Ein bequemer Ersatzwert ist aber nicht dasselbe wie das Ziel.'],
    ['Wer trägt die Verantwortung?','Nicht das Programm. Menschen legen das Ziel fest, prüfen das Ergebnis und müssen eingreifen können.']],w:[['Studie zum Programm (Englisch)','https://pubmed.ncbi.nlm.nih.gov/31649194/']]}};
 
