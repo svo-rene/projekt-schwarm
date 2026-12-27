@@ -20,7 +20,7 @@ function drawShip(g,b,x,y,sc,o={}){
  const m=g.m,G=i=>m[i]??.5,r=b.r*sc,nose=G(5),span=G(3),sweep=G(4),h=b.hue,hull=b.hull??0,ah=(h+140+G(12)*80)%360,pat=G(12),nEng=1+Math.min(2,Math.floor(G(10)*3)),fins=G(11);
  const tt=(typeof tNow!=='undefined'?tNow:0);
  cx.save();cx.translate(x,y);if(o.rot)cx.rotate(o.rot);const bk=o.bank||0;if(bk)cx.transform(1-.26*bk*bk,bk*.05,0,1,0,0); /* Schräglage: schmaler, eine Seite tiefer */cx.globalAlpha=o.alpha??1;if(o.cloak)cx.globalAlpha*=.28+.12*Math.sin(tt*20);
- let fl=(o.thrust??.6)*(.8+.4*Math.random());
+ let fl=(o.thrust??.6)*(.8+.4*Math.random())*(hull===11?.25:hull===12?.4+.9*Math.max(0,Math.sin(tt*6+(g.id||0))):1);
  // Triebwerke
  const ey=r*.72,ex=nEng===1?[0]:nEng===2?[-r*.32,r*.32]:[-r*.42,0,r*.42],ew=r*(nEng===1?.24:.17);
  if(b.drive===2){cx.strokeStyle=hsl(270,100,75,.9);cx.lineWidth=Math.max(1,r*.12);cx.beginPath();cx.arc(0,r*.85,r*.4,0,7);cx.stroke();
@@ -35,7 +35,7 @@ function drawShip(g,b,x,y,sc,o={}){
   if(b.lay===2){cx.fillStyle=hsl(190,100,75,.8*fl0);cx.beginPath();cx.moveTo(-r*.18,-r*.9);cx.lineTo(0,-r*(1.4+.7*fl0));cx.lineTo(r*.18,-r*.9);cx.fill()}
   if(b.drive===1)for(const sx of[-1,1]){cx.fillStyle=hsl(30,100,65,.7*fl);cx.beginPath();cx.moveTo(sx*r*1.05,-r*.05);cx.lineTo(sx*r*(1.05+.6*fl),r*.05);cx.lineTo(sx*r*1.05,r*.15);cx.fill()}
   cx.globalCompositeOperation='source-over'}
- for(const sx of ex){cx.fillStyle='#2a2238';cx.fillRect(sx-ew*1.1,ey-r*.12,ew*2.2,r*.2)}
+ if(hull<7||hull===9)for(const sx of ex){cx.fillStyle='#2a2238';cx.fillRect(sx-ew*1.1,ey-r*.12,ew*2.2,r*.2)}
  // Rumpf je nach Form
  const ny=-r*(1+.9*nose),wx=r*(.75+1.15*span),wy=r*(.15+.7*sweep);
  const path=()=>{cx.beginPath();
@@ -44,13 +44,23 @@ function drawShip(g,b,x,y,sc,o={}){
   else if(hull===2){cx.ellipse(0,0,wx*.95,r*(.62+.25*nose),0,0,7)}
   else if(hull===3){const pw=r*(.25+.2*span);cx.moveTo(-pw,ny);cx.lineTo(-pw*.4,-r*.35);cx.lineTo(pw*.4,-r*.35);cx.lineTo(pw,ny);cx.lineTo(r*.55,-r*.1);cx.lineTo(wx,wy+r*.1);cx.lineTo(r*.4,r*.75);cx.lineTo(-r*.4,r*.75);cx.lineTo(-wx,wy+r*.1);cx.lineTo(-r*.55,-r*.1)}
   else if(hull===5){const w5=r*(.18+.1*span);cx.moveTo(0,ny*1.25);cx.lineTo(w5,-r*.2);cx.lineTo(wx*.75,wy+r*.35);cx.lineTo(w5,wy+r*.15);cx.lineTo(w5*.9,r*.8);cx.lineTo(-w5*.9,r*.8);cx.lineTo(-w5,wy+r*.15);cx.lineTo(-wx*.75,wy+r*.35);cx.lineTo(-w5,-r*.2)}
+  // Sonderformen. Drehende Formen drehen nur die Umrisslinie, das Licht bleibt oben links.
+  else if(hull===7){const R1=r*(1.02+.22*span),n=6;cx.save();cx.rotate(tt*9);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,q=Math.PI*2/n,P=(k,R)=>[Math.cos(a+q*k)*R,Math.sin(a+q*k)*R];cx[i?'lineTo':'moveTo'](...P(0,R1*.6));cx.quadraticCurveTo(...P(.25,R1*1.02),...P(.8,R1*1.06))}cx.closePath();cx.restore();return}
+  else if(hull===8){const R1=r*(1.3+.3*span),n=3;cx.save();cx.rotate(tt*11);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,q=Math.PI*2/n,P=(k,R)=>[Math.cos(a+q*k)*R,Math.sin(a+q*k)*R];cx[i?'lineTo':'moveTo'](...P(0,r*.42));cx.quadraticCurveTo(...P(.12,R1*.95),...P(.62,R1));cx.quadraticCurveTo(...P(.5,R1*.62),...P(.98,r*.42))}cx.closePath();cx.restore();return}
+  else if(hull===9){const fw=1+.05*Math.sin(tt*3+h),X=wx*1.25*fw;cx.moveTo(0,-r*.95);cx.bezierCurveTo(r*.5,-r*.9,X*.7,-r*.35,X,r*.35);cx.bezierCurveTo(X*.7,r*.15,r*.55,r*.35,r*.22,r*.8);cx.lineTo(0,r*1.15);cx.lineTo(-r*.22,r*.8);cx.bezierCurveTo(-r*.55,r*.35,-X*.7,r*.15,-X,r*.35);cx.bezierCurveTo(-X*.7,-r*.35,-r*.5,-r*.9,0,-r*.95)}
+  else if(hull===10){for(let i=0;i<22;i++){const a=i/22*Math.PI*2-Math.PI/2,R=i%2?r*.86:r*(1.22+.14*Math.sin(tt*2+i*1.7));cx[i?'lineTo':'moveTo'](Math.cos(a)*R,Math.sin(a)*R*.96)}}
+  else if(hull===11){cx.moveTo(0,-r*1.05);cx.quadraticCurveTo(r*.42,-r*.75,r*.24,-r*.2);cx.lineTo(r*.15,r*1.25);cx.lineTo(-r*.15,r*1.25);cx.lineTo(-r*.24,-r*.2);cx.quadraticCurveTo(-r*.42,-r*.75,0,-r*1.05)}
+  else if(hull===12){const pp=.5+.5*Math.sin(tt*6+(g.id||0)),X=r*(1.02+.12*pp)*(.9+.3*span);cx.moveTo(-X,r*.3);cx.bezierCurveTo(-X*1.05,-r*1.35,X*1.05,-r*1.35,X,r*.3);for(let i=0;i<4;i++){const x0=X-i*X/2;cx.quadraticCurveTo(x0-X/4,r*.62,x0-X/2,r*.3)}}
   else if(hull===6){const R1=r*(.8+.25*span),R2=R1*.48;cx.arc(0,0,R1,0,Math.PI*2);cx.moveTo(R2,0);cx.arc(0,0,R2,0,Math.PI*2,true)}
   else{const px=r*(.45+.35*span);for(const s of[-1,1]){cx.moveTo(s*px,ny*.85);cx.lineTo(s*(px+r*.28),-r*.1);cx.lineTo(s*(px+r*.24),r*.8);cx.lineTo(s*(px-r*.24),r*.8);cx.lineTo(s*(px-r*.28),-r*.1);cx.closePath()}
    cx.moveTo(-px,-r*.05);cx.lineTo(px,-r*.05);cx.lineTo(px,r*.3);cx.lineTo(-px,r*.3)}
   cx.closePath()};
+ // Teile unter dem Rumpf: Libellenflügel und Fangarme
+ if(hull===11){cx.save();for(const s of[-1,1])for(const j of[0,1]){const fa=Math.sin(tt*38+j*1.6)*.28;cx.save();cx.translate(s*r*.15,-r*.45+j*r*.42);cx.scale(s,1);cx.rotate((j?.28:-.22)+fa);const L=r*(1.45+.75*span)*(j?.86:1),wg=cx.createLinearGradient(0,0,L,0);wg.addColorStop(0,hsl(h,70,80,.75));wg.addColorStop(1,hsl(ah,90,75,.22));cx.fillStyle=wg;cx.beginPath();cx.ellipse(L*.52,0,L*.5,r*.24,0,0,7);cx.fill();cx.strokeStyle=hsl(h,80,88,.65);cx.lineWidth=Math.max(.5,r*.04);cx.stroke();cx.beginPath();cx.moveTo(0,0);cx.lineTo(L*.95,0);cx.stroke();cx.restore()}cx.restore()}
+ if(hull===12){cx.lineCap='round';for(let i=0;i<5;i++){const x0=(i-2)*r*.36,L=r*(1.35+.35*(i%2));cx.strokeStyle=hsl(i%2?ah:h,75,66,.75);cx.lineWidth=Math.max(.8,r*.11);cx.beginPath();cx.moveTo(x0,r*.25);cx.bezierCurveTo(x0+Math.sin(tt*4+i)*r*.35,r*.25+L*.35,x0-Math.sin(tt*4+i+.8)*r*.4,r*.25+L*.7,x0+Math.sin(tt*4+i+1.6)*r*.35,r*.25+L);cx.stroke()}cx.lineCap='butt'}
  // Finnen
- if(fins>.33){cx.fillStyle=hsl(ah,60,45);for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*r*.3,r*.3);cx.lineTo(s*r*(.55+.3*fins),r*1.05);cx.lineTo(s*r*.25,r*.75);cx.fill()}}
- if(fins>.66&&hull!==2){cx.fillStyle=hsl(ah,60,50);for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*r*.25,-r*.55);cx.lineTo(s*r*.75,-r*.4);cx.lineTo(s*r*.3,-r*.3);cx.fill()}}
+ if(fins>.33&&hull<7){cx.fillStyle=hsl(ah,60,45);for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*r*.3,r*.3);cx.lineTo(s*r*(.55+.3*fins),r*1.05);cx.lineTo(s*r*.25,r*.75);cx.fill()}}
+ if(fins>.66&&hull!==2&&hull<7){cx.fillStyle=hsl(ah,60,50);for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*r*.25,-r*.55);cx.lineTo(s*r*.75,-r*.4);cx.lineTo(s*r*.3,-r*.3);cx.fill()}}
  // Unterseite schaut hervor: gibt dem Rumpf Dicke
  cx.save();cx.translate(bk*r*.3,r*(.13-.05*Math.abs(bk)));path();cx.fillStyle=hsl(h,50,15);cx.fill();cx.restore();
  path();const gr=cx.createLinearGradient(-wx,ny,wx*.6,r);gr.addColorStop(0,hsl(h,90,84));gr.addColorStop(.28,hsl(h,76,62));gr.addColorStop(.6,hsl(h,64,42));gr.addColorStop(1,hsl(h+18,58,20));cx.fillStyle=gr;cx.fill();
@@ -67,12 +77,12 @@ function drawShip(g,b,x,y,sc,o={}){
  // Rückengrat und Cockpit liegen höher als die Flügel und wandern in der Kurve zur Seite
  cx.save();cx.translate(-bk*r*.2,0);
  if(hull<4||hull===5){const w0=r*(hull===5?.13:.24),y0=hull===2?-r*.5:ny*.62;cx.fillStyle=hsl(h,70,66,.55);cx.beginPath();cx.moveTo(0,y0);cx.lineTo(-w0,r*.1);cx.lineTo(-w0*.8,r*.66);cx.lineTo(0,r*.66);cx.fill();cx.fillStyle=hsl(h,60,24,.5);cx.beginPath();cx.moveTo(0,y0);cx.lineTo(w0,r*.1);cx.lineTo(w0*.8,r*.66);cx.lineTo(0,r*.66);cx.fill()}
- const cy0=hull===2||hull===6?-r*.1:-r*.25;const cg=cx.createRadialGradient(-r*.06,cy0-r*.12,r*.02,0,cy0,r*.4);cg.addColorStop(0,'#ffffff');cg.addColorStop(.3,hsl(185,95,75));cg.addColorStop(1,hsl(205,80,30));
+ const cy0=hull===7||hull===8||hull===10?0:hull===11?-r*.62:hull===2||hull===6?-r*.1:-r*.25;const cg=cx.createRadialGradient(-r*.06,cy0-r*.12,r*.02,0,cy0,r*.4);cg.addColorStop(0,'#ffffff');cg.addColorStop(.3,hsl(185,95,75));cg.addColorStop(1,hsl(205,80,30));
  cx.fillStyle=cg;cx.beginPath();cx.ellipse(0,cy0,r*(hull===2?.32:.2),r*(hull===2?.24:.36),0,0,7);cx.fill();if(r>5){cx.strokeStyle='rgba(10,20,40,.55)';cx.lineWidth=Math.max(.5,r*.045);cx.stroke();cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.ellipse(-r*.07,cy0-r*.13,r*.05,r*.1,.3,0,7);cx.fill()}cx.restore();
  // Positionslichter
- const blink=Math.sin(tt*6+h)>.3;if(blink&&r>4){const tip=hull===2?wx*.9:hull===4?r*(.7+.35*span):wx;cx.fillStyle='#ff5a6e';cx.beginPath();cx.arc(-tip,hull===2?0:wy,Math.max(1,r*.09),0,7);cx.fill();cx.fillStyle='#7bff9a';cx.beginPath();cx.arc(tip,hull===2?0:wy,Math.max(1,r*.09),0,7);cx.fill()}
+ const blink=Math.sin(tt*6+h)>.3;if(blink&&r>4&&hull<7){const tip=hull===2?wx*.9:hull===5?wx*.72:hull===6?r*(.8+.25*span):hull===4?r*(.7+.35*span):wx;cx.fillStyle='#ff5a6e';cx.beginPath();cx.arc(-tip,hull===2?0:wy,Math.max(1,r*.09),0,7);cx.fill();cx.fillStyle='#7bff9a';cx.beginPath();cx.arc(tip,hull===2?0:wy,Math.max(1,r*.09),0,7);cx.fill()}
  // Waffen
- const wy0=hull===2?-r*.55:ny;
+ const wy0=hull===2||hull===10?-r*.55:hull===7||hull===8||hull===9||hull===12?-r*.75:hull===11?-r*.95:ny;
  if(b.wpn===1){cx.fillStyle='#d9d4e8';cx.fillRect(-r*.07,wy0-r*.35,r*.14,r*.5);cx.fillStyle='#ff6b8a';cx.fillRect(-r*.05,wy0-r*.4,r*.1,r*.12)}
  else if(b.wpn===2){cx.fillStyle='#ffd0a0';for(const sx of[-.45,0,.45])cx.fillRect(sx*r-r*.07,(sx?-r*.35:wy0)-r*.3,r*.14,r*.42)}
  else if(b.wpn===3){for(const s of[-1,1]){cx.fillStyle='#e8e0f2';cx.beginPath();cx.ellipse(s*r*.62,-r*.05,r*.1,r*.32,0,0,7);cx.fill();cx.fillStyle='#ff6b4a';cx.beginPath();cx.moveTo(s*r*.62,-r*.45);cx.lineTo(s*r*.55,-r*.3);cx.lineTo(s*r*.69,-r*.3);cx.fill()}}

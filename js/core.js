@@ -7,8 +7,14 @@ const PSLOT=60,PLEN=PSLOT*3,NM=17; // Morphologie: Größe, Schub, Wendigkeit, S
 const KEY='schwarm-v1';
 let MM=1.4;
 const POPS=[6,8,12,16,24,32,40],SENS=[5,7,9,12],NEUR=[4,6,8,10],WAVES=[1,2,3,5];
-const HULLS=['Pfeil','Delta','Scheibe','Zange','Doppelrumpf','Nadel','Ring'];
-const hullOf=m=>{const x=m[16]??0;return x>=.93?6:x>=.86?5:Math.min(4,Math.floor((m[9]??.1)*5))}; // Nadel und Ring nur durch Makromutation
+const HULLS=['Pfeil','Delta','Scheibe','Zange','Doppelrumpf','Nadel','Ring','Kreisel','Sichel','Manta','Igel','Libelle','Qualle'];
+/* Was eine Bauform kann (+) und was sie kostet (−). Ab Nadel sind es Sonderformen: Sie entstehen nur durch Makromutation. */
+const HULLD=[['etwas kleinere Trefferfläche, schnell nach vorn','träger zur Seite'],['ausgewogen','keine besondere Stärke'],['flink zur Seite','leichter zu treffen'],['greift Kristalle aus größerem Abstand','keine besondere Schwäche'],['sieht weiter','leichter zu treffen'],
+ ['schmal und schwer zu treffen, sieht weiter','träge zur Seite'],['sieht rundum','leichter zu treffen, etwas träge'],
+ ['dreht sich ständig: Radar rundum und mit großer Reichweite','sieht jede Richtung nur bei jeder Umdrehung neu, also verzögert'],['rotierende Klingen zerschneiden kleine Meteoriten, Drohnen und Schüsse','Klingen brauchen Pausen, sehr kurzsichtig'],['riesige Flügel fangen Kristalle von weit her','sehr leicht zu treffen'],
+ ['hält einen Treffer mehr aus und zerstört dabei mit einer Stachelwelle alles Kleine','schwer und träge'],['Flügelschlag statt Düsen: extrem wendig','zerbrechlich, jeder Treffer zerstört es, keine Schilde'],['zieht Kristalle mit ihren Fangarmen an','Schub kommt nur stoßweise']];
+const SF0=.801,SFW=.0098,hullGene=h=>h===6?.965:h===5?.895:SF0+(h-6.5)*SFW; // Genwert, der eine Sonderform ergibt
+const hullOf=m=>{const x=m[16]??0;return x>=.93?6:x>=.86?5:x>=SF0?Math.min(HULLS.length-1,7+Math.floor((x-SF0)/SFW)):Math.min(4,Math.floor((m[9]??.1)*5))}; // Sonderformen nur durch Makromutation
 const sizeCls=m=>m[0]>=.9?'Riese':m[0]<.1?'Winzling':'';
 /* Düsenanordnung: meist normal. Eine Makromutation kann sie radikal ändern. Die Auslese entscheidet, ob das ein Fehler oder ein Glücksfall ist. */
 const LAYS=[{n:'normal',d:'Schub in alle Richtungen'},{n:'nur seitlich',d:'Kann kaum hoch und runter, weicht aber blitzschnell zur Seite aus'},{n:'nur vor und zurück',d:'Kann kaum zur Seite, aber schnell vor und zurück'},{n:'Turbo ohne Bremse',d:'Viel Schub, bremst aber fast gar nicht'}];
@@ -152,7 +158,7 @@ function mutateG(g,rate){
  let mm=0;if(!isLocked(13)&&Math.random()<rate*2){g.m[13]=Math.random()<.5?Math.random()*.8:.8+Math.random()*.2;mm+=3}
  // Weitere Sprünge: Riese oder Winzling, extremer Schub, Dauerfeuer oder Einzelschuss, schnelle oder langsame Geschosse
  if(Math.random()<rate*.8){const i=pick([0,1,14,15]),q=Math.random();if(!isLocked(i)){g.m[i]=q<.5?q*.2:.88+(q-.5)*.24;mm+=3}}
- if(!isLocked(16)&&Math.random()<rate*.5){g.m[16]=Math.random()<.5?Math.random()*.8:.86+Math.random()*.14;mm+=3}
+ if(!isLocked(16)&&Math.random()<rate*.9){g.m[16]=Math.random()<.4?Math.random()*.8:hullGene(5+Math.floor(Math.random()*(HULLS.length-5)));mm+=3}
  for(let i=0;i<NM;i++)if(i!==13&&i!==16&&!isLocked(i)&&Math.random()<rate*1.2){g.m[i]=i===8?(g.m[i]+gauss()*.12+1)%1:clamp(g.m[i]+gauss()*(i>=9?.3:.14),0,1);mm++}
  for(const i of[10,11,12])if(!isLocked(9)&&Math.random()<.15){g.m[i]=Math.random();mm++} // Düsen, Finnen, Muster springen öfter
  const lists=[DRIVES,DEFS,WPNS];for(let k=0;k<3;k++)if(!isLocked('p'+k)&&Math.random()<rate*.6){const o=randOpt(lists[k]);if(o!==g.d[k]){g.d[k]=o;mm++}}
@@ -172,14 +178,15 @@ function body(g){
  const lay=layOf(m);if(lay===1){ay*=.12;ax*=1.4}else if(lay===2){ax*=.12;ay*=1.4}else if(lay===3){ax*=1.3;ay*=1.3;drag*=.35}
  let hitK=1,rangeK=1,pickK=0;
  if(hull===0){ay*=1.1;ax*=.92;hitK=.92}else if(hull===2){ax*=1.1;ay*=.94;hitK=1.06}else if(hull===3){pickK=5}else if(hull===4){rangeK=1.12;hitK=1.08}else if(hull===5){hitK=.72;ay*=1.15;ax*=.85;rangeK=1.08}else if(hull===6){hitK=1.12;ax*=.95;ay*=.95}
+ else if(hull===7){rangeK=1.35;ax*=1.15;ay*=1.15}else if(hull===8){rangeK=.6;hitK=1.1}else if(hull===9){pickK=26;hitK=1.15;drag*=.85}else if(hull===10){ax*=.5;ay*=.5;hitK=1.3}else if(hull===11){ax*=1.45;ay*=1.45;drag*=1.3;hitK=.9}else if(hull===12){pickK=4}
  rangeK*=.85+.35*size; // große Schiffe tragen größere Sensoren
  const fk=m[14]??.5,vk=m[15]??.5,spK=.6+.8*vk,lfK=(1.175-.35*vk)/spK;
  const range=(90+190*m[6])*(1+.1*S.perk.range+S.calib)*rangeK;
- const maxS=has('rund')||hull===6?Math.PI*2:Math.PI,spread=Math.min(maxS,.7+(maxS-.7)*m[7]+(hull===6?.9:0));
+ const maxS=has('rund')||hull===6||hull===7?Math.PI*2:Math.PI,spread=Math.min(maxS,.7+(maxS-.7)*m[7]+(hull===6?.9:hull===7?9:0));
  const nr=nRays(),full=spread>=Math.PI*2-.02,step=nr>1?(full?spread/nr:spread/(nr-1)):0,a0=-Math.PI/2-(nr>1&&!full?spread/2:0);
  const cx=new Float32Array(nr),cy=new Float32Array(nr),ang=new Float32Array(nr);for(let i=0;i<nr;i++){const a=a0+step*i;ang[i]=a;cx[i]=Math.cos(a);cy[i]=Math.sin(a)}const half=nr>1?step/2:Math.min(.6,spread/2);
  return{lay,r,hit:r*(.72+.35*span)*.7*hitK,mass,ax,ay,drag,range,spread,nr,cx,cy,ang,half,drive,def,wpn,hull,
-  hp:1+(def===1?2+(ML('panzer')>=3?1:0):0)+(size>.75?1:0),dK:.5+fk,spK,lfK,shield:def===2,shT:6*(1-.12*S.perk.regen)*(1-.18*ML('schild')),
+  hp:hull===11?1:1+(def===1?2+(ML('panzer')>=3?1:0):0)+(size>.75?1:0)+(hull===10?1:0),dK:.5+fk,spK,lfK,shield:def===2&&hull!==11,shT:6*(1-.12*S.perk.regen)*(1-.18*ML('schild')),
   bcdT:2.2*(1-.2*ML('sprung')),blink:85*(1+.15*Math.max(0,ML('sprung')-1)),ckOn:2.2+.6*ML('tarn'),
   wL:wpn?ML(WPNS[wpn].id):0,
   fcd:[.45,.45,.8,1.4,2.2][wpn]*(1-.1*S.perk.fire)*fcdK(wpn)*(.5+fk),pick:Math.min(r,14)+9+pickK+7*(S.lv.magnet+S.perk.magnet),hue:Math.round(m[8]*360)}}
@@ -271,7 +278,10 @@ function sense(w,s){const b=s.b,R=b.range,inp=s.inp,nr=b.nr,ang=b.ang,hs=b.half;
  let oo=null,od=1e12;for(const o of w.ore){if(o.y<0)continue;const d=(o.x-s.x)**2+(o.y-s.y)**2*1.6;if(d<od){od=d;oo=o}}
  if(oo){const dx=oo.x-s.x,dy=oo.y-s.y,d=Math.hypot(dx,dy)||1,v=Math.max(.3,1-d/900);inp[2*MAXR+4]=dx/d*v;inp[2*MAXR+5]=dy/d*v}
  s.tg=target(w,s);if(s.tg){inp[2*MAXR+6]=clamp((s.tg.x-s.x)/220,-1,1);inp[2*MAXR+7]=clamp((s.tg.y-s.y)/420,-1,1)}
+ // Kreisel: Das Radar dreht sich. Jeder Strahl wird nur neu, wenn es vorbeikommt, dazwischen gilt der alte Wert.
+ if(b.hull===7){const M=s.mem||(s.mem=new Float32Array(2*MAXR)),sw=w.t*SPIN;for(let i=0;i<nr;i++){if(Math.abs(angDiff(sw,ang[i]))<SPIN*DT*.55+hs){M[i]=inp[i];M[MAXR+i]=inp[MAXR+i]}else{inp[i]=M[i]*=.985;inp[MAXR+i]=M[MAXR+i]*=.985}}}
  for(let i=0;i<nr;i++)s.ray[i]=inp[i]}
+const SPIN=15; // Drehung des Kreisels in rad/s
 const HB=new Float32Array(MAXH);
 function netFwd(wt,inp,nh,out,hid){for(let j=0;j<nh;j++){let s=wt[OFF_B1+j];const o=j*NIN;for(let i=0;i<NIN;i++){const x=inp[i];if(x!==0)s+=wt[o+i]*x}HB[j]=Math.tanh(s);if(hid)hid[j]=HB[j]}
  for(let k=0;k<NOUT;k++){let s=wt[OFF_B2+k];const o=OFF_W2+k*MAXH;for(let j=0;j<nh;j++)s+=wt[o+j]*HB[j];out[k]=Math.tanh(s)}}
@@ -321,10 +331,12 @@ function stepWorld(w,pilot=PIL){
    o[2]=pilot.fire||(pilot.auto&&s.tg&&s.y-s.tg.y<b.range+80&&Math.abs(s.tg.x-s.x)<160)?1:-1;
    if(w.rec&&(Math.round(w.t/DT)&1)===0&&w.rec.length<1200)w.rec.push({x:Float32Array.from(s.inp),t:[o[0],o[1],o[2]]})}
   else{sense(w,s);ruleBrain(w,s,o)}
-  s.vx+=o[0]*b.ax*DT;s.vy+=o[1]*b.ay*DT;const f=Math.max(0,1-b.drag*DT);s.vx*=f;s.vy*=f;s.x+=s.vx*DT;s.y+=s.vy*DT;
+  const pu=b.hull===12?(Math.sin(w.t*6+s.g.id)>-.3?1.6:.25):1; // Qualle: Schub in Stößen
+  s.vx+=o[0]*b.ax*pu*DT;s.vy+=o[1]*b.ay*pu*DT;const f=Math.max(0,1-b.drag*DT);s.vx*=f;s.vy*=f;s.x+=s.vx*DT;s.y+=s.vy*DT;
   if(b.drive===2&&o[3]>.3&&s.bcd<=0){const d=Math.hypot(o[0],o[1])||1;w.fx.push({k:'blink',x:s.x,y:s.y,t:0,h:b.hue});s.x+=o[0]/d*b.blink;s.y+=o[1]/d*b.blink;s.bcd=b.bcdT;s.inv=Math.max(s.inv,.25)}
   if(s.x<b.r){s.x=b.r;s.vx=Math.abs(s.vx)*.4}else if(s.x>W-b.r){s.x=W-b.r;s.vx=-Math.abs(s.vx)*.4}if(s.y<110){s.y=110;s.vy=0}else if(s.y>H-b.r){s.y=H-b.r;s.vy=0}
   if(s.x<70||s.x>W-70)s.edge+=DT;
+  if(b.hull===8)s.bl=(s.bl||0)-DT;else if(b.hull===12)for(const q of w.ore){const dx=s.x-q.x,dy=s.y-q.y,d=Math.hypot(dx,dy);if(d<170&&d>1){const k=620*(1-d/210)*DT;q.vx+=dx/d*k;q.vy+=dy/d*k}}
   s.cd-=DT;s.bcd-=DT;s.inv-=DT;s.tAlive+=DT;
   if(b.shield&&!s.sh){s.shc-=DT;if(s.shc<=0)s.sh=1}
   if(b.def===3){s.ck=(s.ck||0)+DT;s.cloak=(s.ck%5)<b.ckOn}
@@ -351,9 +363,11 @@ function stepWorld(w,pilot=PIL){
  // Kollisionen
  for(const s of w.ships){if(!s.alive)continue;const b=s.b;
   if(s.inv<=0&&w.shieldAll<=0)for(const h of w.haz){if(h.dead)continue;const dx=h.x-s.x,dy=h.y-s.y,rr=b.hit+h.r*.82;if(dx*dx+dy*dy<rr*rr){
+   if(b.hull===8&&s.bl<=0&&!h.big&&h.k!=='sh'&&h.r<16){h.dead=1;s.bl=2.4;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r,hk:h.k});continue} // Sichel zerschneidet Kleines
    if(h.k==='dr'){h.dead=1;w.edmg.dr[h.gi]++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:9,hk:'dr'})}
    else if(h.k==='eb'){h.dead=1;if(h.src&&h.src.gi!=null)w.edmg.sh[h.src.gi]++}
-   if(s.sh){s.sh=0;s.shc=b.shT;w.fx.push({k:'shield',x:s.x,y:s.y,t:0,r:b.r})}else{s.hp--;w.fx.push({k:'hit',x:s.x,y:s.y,t:0,mine:s.mine})}
+   if(s.sh){s.sh=0;s.shc=b.shT;w.fx.push({k:'shield',x:s.x,y:s.y,t:0,r:b.r})}else{s.hp--;w.fx.push({k:'hit',x:s.x,y:s.y,t:0,mine:s.mine});
+    if(b.hull===10){if(w.render)w.fx.push({k:'ring',x:s.x,y:s.y,t:0,r:72});for(const q of w.haz)if(q!==h&&!q.dead&&!q.big&&q.k!=='sh'&&q.r<20&&(q.x-s.x)**2+(q.y-s.y)**2<4900){q.dead=1;w.fx.push({k:'boom',x:q.x,y:q.y,t:0,r:q.r,hk:q.k})}}}
    s.inv=.6;if(s.hp<=0){s.alive=false;s.cause=h.k==='met'&&Math.abs(h.vx)>Math.abs(h.vy)?'side':h.k;w.fx.push({k:'boom',x:s.x,y:s.y,t:0,r:b.r*1.4,h:b.hue,mine:s.mine});w.ev.push({k:'die',s})}break}}
   if(s.alive)for(const o of w.ore){if(o.dead)continue;const dx=o.x-s.x,dy=o.y-s.y;if(dx*dx+dy*dy<b.pick*b.pick){o.dead=1;s.ore+=o.v;if(w.render)w.fx.push({k:'pick',x:o.x,y:o.y,t:0,gold:o.gold})}}}
  // aufräumen
@@ -432,7 +446,7 @@ function recordGenes(pop,fits,out,kids){if(!S.gstat)S.gstat=[];if(!S.gstat.lengt
 function assignRoles(){const nj=nJaeger(),cur=S.pop.filter(g=>g.role===1).length;if(cur===nj)return;
  const order=[...S.pop.keys()].sort((a,b)=>(S.pop[b].role===1)-(S.pop[a].role===1)||(S.pop[b].d[2]>0)-(S.pop[a].d[2]>0));order.forEach((i,k)=>S.pop[i].role=k<nj?1:0)}
 /* Ahnenarchiv: merkt sich Eltern, solange sie Vorfahren des aktuellen Schwarms sind */
-function ancRec(g,f){const o=S.anc[g.id]||{fl:0};Object.assign(o,{id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:Array.from(g.m,v=>Math.round(v*100)/100),d:g.d.slice(),f:Math.round(f*100)/100,fl:o.fl+1});S.anc[g.id]=o}
+function ancRec(g,f){const o=S.anc[g.id]||{fl:0};Object.assign(o,{id:g.id,par:g.par||[],fam:g.fam,n:g.n,born:g.born,m:Array.from(g.m,v=>Math.round(v*1000)/1000),d:g.d.slice(),f:Math.round(f*100)/100,fl:o.fl+1});S.anc[g.id]=o}
 function recordAnc(pop,fits,out){if(!S.anc)S.anc={};pop.forEach((g,i)=>ancRec(g,fits[i]));
  const keep=new Set();let fr=out.flatMap(g=>g.par||[]);for(let d=0;d<7&&fr.length;d++){const nx=[];for(const id of fr){if(keep.has(id)||!S.anc[id])continue;keep.add(id);nx.push(...S.anc[id].par)}fr=nx}
  for(const g of out)if(S.anc[g.id])keep.add(g.id);for(const id in S.anc)if(!keep.has(+id))delete S.anc[id]}
