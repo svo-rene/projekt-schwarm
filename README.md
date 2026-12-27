@@ -13,6 +13,7 @@ Du wachst in deiner Kryokapsel auf, an Bord des Kolonieschiffs ARKADIA. Alle and
 ## Was man dabei lernt
 
 - **Erst tippen, dann sehen:** Vor den wichtigen Versuchen gibt man eine Vermutung ab. Danach rechnet das Spiel den Versuch live im Browser durch.
+- **„Wo gibt es das in echt?“:** Zu jedem Fachbegriff gibt es echte Beispiele aus Alltag, Medizin und Technik mit Links zum Weiterlesen.
 - **Laborversuche:** Wie viel Gehirn braucht ein Netz? Was passiert, wenn es nur für das Überleben Punkte gibt? Was lernt ein Netz aus einseitigen Beispielen?
 - **Bordaufgaben:** Kurven anpassen, Gruppen finden (k-Means), Neues zuordnen (kNN), einen Scanner mit eigenen Etiketten trainieren, ein Netz aus eigenen Flügen lernen lassen, Gewichte von Hand einstellen.
 
