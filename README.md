@@ -2,13 +2,17 @@
 
 Ein Lernspiel über künstliche Intelligenz, das im Browser läuft (work in progress).
 
-Du wachst in deiner Kryokapsel auf, an Bord des Kolonieschiffs ARKADIA. Alle anderen Kapseln sind leer: Kaperer haben die Menschen entführt. Du bist allein, das Schiff braucht Erz, und jeder eigene Flug ist ein Risiko. Also baust du einen Schwarm kleiner Raumschiffe, die selbstständig Meteoriten ausweichen, Erz sammeln, gegen die Kaperer kämpfen und schließlich ihre Spur finden. Am Anfang fliegst du selbst. Dann bringst du weiteren Schiffen das Fliegen bei: erst mit eigenen Regeln, dann mit einem neuronalen Netz, das aus deinen Flügen lernt, und schließlich mit Evolution und selbst beschrifteten Daten. Unterwegs begegnen dir Overfitting, Bias, Reward Hacking und Datendrift.
+Du wachst in deiner Kryokapsel auf, an Bord des Kolonieschiffs ARKADIA. Alle anderen Kapseln sind leer: Kaperer haben die Menschen entführt. Du bist allein, das Schiff braucht Erz, und jeder eigene Flug ist ein Risiko. Also baust du einen Schwarm kleiner Raumschiffe, die selbstständig Meteoriten ausweichen, Erz sammeln, gegen die Kaperer kämpfen und schließlich ihre Spur finden. Am Anfang fliegst du selbst. Dann bringst du weiteren Schiffen das Fliegen bei: erst mit eigenen Regeln, dann mit einem neuronalen Netz, das aus deinen Flügen lernt, und schließlich mit Evolution und selbst beschrifteten Daten. Unterwegs begegnen dir Overfitting, Bias, Reward Hacking und Datendrift. Am Ende holst du mit deinem Schwarm die Menschen zurück an Bord.
 
 **Spielen:** https://svo-rene.github.io/projekt-schwarm/
 
 - läuft ohne Anmeldung und ohne Installation
 - der Spielstand bleibt im Browser (localStorage), es werden keine Daten an einen Server gesendet
 - Schrift: IBM Plex Sans, lokal eingebunden (SIL Open Font License, siehe `fonts/OFL.txt`)
+
+## Ausblick
+
+Das Ende ist offen: In Teil 2 sollen Roboter einen Planeten erkunden. Die Ideensammlung dazu steht in [docs/teil-2.md](docs/teil-2.md).
 
 ## Lizenz
 
