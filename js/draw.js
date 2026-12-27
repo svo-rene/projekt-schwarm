@@ -260,6 +260,7 @@ function modPos(k){const m=MODS[k];return{x:MS.cx+(m.x+m.w/2)*MS.sc,y:MS.cy+(m.y
 function modRect(k){const m=MODS[k];return{x:MS.cx+m.x*MS.sc,y:MS.cy+m.y*MS.sc,w:m.w*MS.sc,h:m.h*MS.sc}}
 
 /* ---------- Räume ---------- */
+const dSek=v=>(1.6*v).toFixed(1).replace('.',',')+' s'; // Regler „Ausweichen“ als Zeit bis zum Einschlag (siehe sense in core.js)
 function roomBg(kind,t){
  const pal={hangar:['#20162c','#0c0814'],eng:['#2c1210','#0e0505'],lab:['#0c2422','#040c0c'],bridge:['#101a30','#04060e']}[kind];
  const g=cx.createLinearGradient(0,0,0,CH);g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);cx.fillStyle=g;cx.fillRect(0,0,CW,CH);
@@ -342,7 +343,7 @@ function drawRunPanel(w,s,x,y,pw,ph){if(!s)return;const b=s.b,br=s.br||w.brain,i
  const rest=y+ph-yy-78;
  if(br==='pilot'){arrow(L+26,yy+20,s.out[0],s.out[1],18,'#f2c14e');cx.fillStyle='#b9a8c9';cx.font=`11.5px ${F}`;
   cx.fillText(!b.wpn?'keine Waffe an Bord':s.out[2]>0?'Bordcomputer feuert':'kein Ziel in Reichweite',L+58,yy+16);if(w.rec&&has('kern'))cx.fillText('Aufnahme: '+w.rec.length+' Beispiele',L+58,yy+32);yy+=50}
- else if(br==='regel'){const rl=s.g.rl||S.rules,R2=[['weich','Gefahr < '+pct(rl.dodge)+' → ausweichen'],['erz','Erz < '+pct(rl.ore)+' → hinfliegen'],['mitte','sonst → zur Mitte'],['fire','Ziel über mir → feuern']];
+ else if(br==='regel'){const rl=s.g.rl||S.rules,R2=[['weich','Einschlag in < '+dSek(rl.dodge)+' → ausweichen'],['erz','Erz < '+pct(rl.ore)+' → hinfliegen'],['mitte','sonst → zur Mitte'],['fire','Ziel über mir → feuern']];
   cx.font=`11.5px ${F}`;for(const[k,t]of R2){if(k==='fire'&&!b.wpn)continue;const on=k==='fire'?s.fire:s.act===k;cx.fillStyle=on?'rgba(232,116,63,.25)':'transparent';cx.fillRect(L-4,yy-11,IW+8,16);cx.fillStyle=on?'#ffd2b8':'#8e7fa3';cx.fillText((on?'▶ ':'   ')+t,L,yy);yy+=17}yy+=4}
  else if(br==='plan'){cx.fillStyle='#b9a8c9';cx.font=`11.5px ${F}`;cx.fillText('Ignoriert die Sensoren. Sekunde '+Math.floor(w.t)+' des Plans.',L,yy+4);yy+=22}
  else{const nh=nHid();netFwd(s.g.w,inp,nh,PO,PH);const ins=[];for(let i=0;i<nr;i++)ins.push(i);for(let i=0;i<nr;i++)ins.push(MAXR+i);for(let i=0;i<8;i++)ins.push(2*MAXR+i);

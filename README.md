@@ -10,6 +10,12 @@ Du wachst in deiner Kryokapsel auf, an Bord des Kolonieschiffs ARKADIA. Alle and
 - der Spielstand bleibt im Browser (localStorage), es werden keine Daten an einen Server gesendet
 - Schrift: IBM Plex Sans, lokal eingebunden (SIL Open Font License, siehe `fonts/OFL.txt`)
 
+## Was man dabei lernt
+
+- **Erst tippen, dann sehen:** Vor den wichtigen Versuchen gibt man eine Vermutung ab. Danach rechnet das Spiel den Versuch live im Browser durch.
+- **Laborversuche:** Wie viel Gehirn braucht ein Netz? Was passiert, wenn es nur für das Überleben Punkte gibt? Was lernt ein Netz aus einseitigen Beispielen?
+- **Bordaufgaben:** Kurven anpassen, Gruppen finden (k-Means), Neues zuordnen (kNN), einen Scanner mit eigenen Etiketten trainieren, ein Netz aus eigenen Flügen lernen lassen, Gewichte von Hand einstellen.
+
 ## Ausblick
 
 Das Ende ist offen: In Teil 2 sollen Roboter einen Planeten erkunden. Die Ideensammlung dazu steht in [docs/teil-2.md](docs/teil-2.md).
