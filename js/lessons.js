@@ -3,26 +3,27 @@
    Jede Seite: Überschrift, zwei, drei Sätze und eine kleine animierte Zeichnung. Im Logbuch jederzeit wieder abrufbar. */
 const LESSONS={
  regeln:{t:'Wie eine Regel-KI denkt',pages:[
-  {h:'1. Sehen',p:'Jedes Schiff hat Sensorstrahlen. Fliegt ein Meteor in einen Strahl, leuchtet er auf. Je näher der Meteor, desto heller. Mehr weiß das Schiff nicht über die Welt.',d:'rays'},
-  {h:'2. Wenn … dann …',p:'Eine Regel sagt: WENN Gefahr näher ist als der Ring, DANN weiche zur Seite aus. Sonst: Fliege zum Erz. Mehr kann eine Regel-KI nicht. Sie tut genau, was du ihr sagst.',d:'rule'},
-  {h:'3. Du stellst die Regeln ein',p:'Der erste Regler macht den Ring größer oder kleiner. Großer Ring: Das Schiff weicht früh aus, sammelt aber wenig. Kleiner Ring: mutig, aber gefährlich. Probier es aus und schau im Einsatz zu.',d:'tune'}]},
+  {h:'1. Sehen',p:'Jedes Schiff hat Sensorstrahlen. Fliegt ein Meteor genau auf das Schiff zu, leuchtet der Strahl in seiner Richtung auf. Je eher er einschlägt, desto heller. Fliegt er vorbei, bleibt der Strahl dunkel.',d:'rays'},
+  {h:'2. Wenn … dann …',p:'Eine Regel sagt: WENN es in weniger als 0,8 Sekunden kracht, DANN weiche aus. Sonst: Fliege zum Erz. Mehr kann eine Regel-KI nicht. Sie tut genau, was du ihr sagst.',d:'rule'},
+  {h:'3. Du stellst die Regeln ein',p:'Mit dem ersten Regler stellst du diese Zeit ein. Viel Zeit: Das Schiff weicht früh aus, lässt aber oft Erz liegen. Wenig Zeit: mutig, aber gefährlich. Probier es aus und schau im Einsatz zu.',d:'tune'}]},
  lernen:{t:'Lernen durch Nachmachen',pages:[
-  {h:'1. Beispiele sammeln',p:'Während du fliegst, schreibe ich mit: Was sahen die Strahlen, und welche Taste hast du gedrückt? Jede Zehntelsekunde wird so ein Beispiel. Das sind die Trainingsdaten.',d:'examples'},
+  {h:'1. Beispiele sammeln',p:'Während du fliegst, schreibe ich mit: Was sahen die Strahlen, und welche Taste hast du gedrückt? Viele Male pro Sekunde entsteht so ein Beispiel. Das sind die Trainingsdaten.',d:'examples'},
   {h:'2. Ein Netz aus Gewichten',p:'Ein neuronales Netz verrechnet die Strahlen mit Gewichten zu einer Steuerung. Beim Training vergleicht es seine Antwort mit deiner und dreht die Gewichte ein Stück in die richtige Richtung. Immer wieder.',d:'net'},
   {h:'3. Die Lernrate',p:'Wie groß ist jeder Schritt? Zu kleine Schritte: Es dauert ewig. Zu große Schritte: Das Netz springt über die beste Stelle hinweg und findet sie nie. Die Kunst liegt dazwischen.',d:'lr'},
-  {h:'4. Der Klon',p:'Am Ende fliegt das Netz wie du. Mit deinen Stärken, aber auch mit deinen Fehlern. Besser als sein Vorbild wird es so nie. Dafür braucht es etwas anderes.',d:'clone'}]},
+  {h:'4. Der Klon',p:'Am Ende fliegt das Netz wie du. Mit deinen Stärken, aber auch mit deinen Fehlern. Viel besser als sein Vorbild wird es so kaum. Dafür braucht es etwas anderes.',d:'clone'}]},
  vererbung:{t:'Evolution: Wie der Schwarm selbst lernt',pages:[
   {h:'1. Bewerten',p:'Nach jedem Einsatz bekommt jedes Schiff Punkte: für Überleben, Erz und Abschüsse. Das nennt man Fitness.',d:'fitness'},
   {h:'2. Auswählen',p:'Die Besten dürfen Kinder bekommen. Die Schwächsten werden recycelt. Niemand sagt den Schiffen, was richtig ist. Es zählt nur, wer besser abschneidet.',d:'select'},
   {h:'3. Vererben und Mutieren',p:'Ein Kind bekommt den Bauplan der Eltern: Körper und Gehirn. Dazu kommen kleine Zufallsänderungen, die Mutationen. Meist schaden sie, manchmal helfen sie.',d:'inherit'},
   {h:'4. Wiederholen',p:'Bewerten, auswählen, vererben, mutieren. Immer wieder. Jede Runde ist eine Generation. Einzelne Runden sind oft Zufall, aber über viele Generationen wird der Schwarm besser.',d:'gens'}]},
  training:{t:'Training im Holodeck',pages:[
-  {h:'1. Üben in der Simulation',p:'Im Holodeck fliegt der Schwarm in einer simulierten Welle. Das geht in Sekunden, und kein Schiff geht verloren. So schaffst du viele Generationen auf einmal.',d:'holo'},
-  {h:'2. Die Falle: Auswendiglernen',p:'Wer immer dieselbe Welle übt, lernt sie auswendig: hier links, dort rechts. In einer neuen Welle klappt das nicht mehr. Das nennt man Overfitting.',d:'overfit'},
-  {h:'3. Ehrlich prüfen',p:'Darum prüft man mit Testwellen, die der Schwarm nie gesehen hat. Erst sie zeigen, ob er wirklich ausweichen kann oder nur auswendig gelernt hat.',d:'test'}]},
+  {h:'Üben in der Simulation',p:'Im Holodeck fliegt der Schwarm in einer simulierten Welle. Das geht in Sekunden, und kein Schiff geht verloren. So schaffst du viele Generationen auf einmal.',d:'holo'}]},
+ pruefen:{t:'Ehrlich prüfen',pages:[
+  {h:'1. Die Falle: Auswendiglernen',p:'Wer immer dieselbe Welle übt, lernt sie auswendig: hier links, dort rechts. In einer neuen Welle klappt das nicht mehr. Das nennt man Overfitting.',d:'overfit'},
+  {h:'2. Neue Wellen',p:'Darum prüft man mit Testwellen, die der Schwarm nie gesehen hat. Erst sie zeigen, ob er wirklich ausweichen kann oder nur auswendig gelernt hat.',d:'test'}]},
  belohnung:{t:'Belohnung: Man bekommt, was man belohnt',pages:[
   {h:'1. Die Belohnung entscheidet',p:'Mit den Reglern legst du fest, wofür es Punkte gibt. Die Evolution sucht nicht das, was du meinst, sondern das, was Punkte bringt.',d:'reward'},
-  {h:'2. Schlupflöcher',p:'Gibt es nur Punkte fürs Überleben, lernen die Schiffe, sich zu verstecken. Erz bringen sie dann keins. Das passiert auch echten KI-Systemen und heißt Reward Hacking.',d:'hack'}]},
+  {h:'2. Schlupflöcher',p:'Im Laborversuch gab es nur Punkte fürs Überleben. Also blieb der Schwarm unter dem Schild und holte kaum Erz. Das passiert auch echten KI-Systemen und heißt Reward Hacking.',d:'hack'}]},
  zucht:{t:'Zuchtwahl: Natur oder Mensch?',pages:[
   {h:'1. Natürliche Auslese',p:'Bisher hat nur die Bewertung entschieden, wer Kinder bekommt. Niemand greift ein. So funktioniert die Evolution in der Natur.',d:'select'},
   {h:'2. Künstliche Auslese',p:'Jetzt darfst du eingreifen. ♥ macht ein Schiff zu Wunsch-Eltern: Es bekommt sicher Kinder. ✕ sortiert ein Schiff aus. So haben Menschen aus Wölfen Dackel und aus Wildgras Weizen gezüchtet.',d:'pick'},
@@ -51,19 +52,23 @@ function lTxt(k,t,x,y,col=lc.mute,al='left',f='13px'){k.fillStyle=col;k.textAlig
 function lRays(k,sx,sy,R,mx,my,n=7){let hit=-1,val=0;for(let i=0;i<n;i++){const a=-Math.PI/2-1+2*i/(n-1),ex=Math.cos(a),ey=Math.sin(a);
   const dx=mx-sx,dy=my-sy,d=Math.hypot(dx,dy),pa=Math.atan2(dy,dx);let v=0;if(d<R&&Math.abs(((pa-a+Math.PI*3)%(Math.PI*2))-Math.PI)<.2)v=1-d/R;if(v>val){val=v;hit=i}
   k.strokeStyle=v>0?`rgba(242,193,78,${.35+.65*v})`:'rgba(185,168,201,.22)';k.lineWidth=v>0?3:1;k.beginPath();k.moveTo(sx,sy);k.lineTo(sx+ex*R,sy+ey*R);k.stroke()}return{hit,val}}
+/* Ein Meteor kommt von oben; ab T Sekunden vor dem Einschlag weicht das Schiff aus */
+function lDodge(k,w,h,t,T,ty,tune){const p=(t%3)/2.4,sy=h-34,tc=1.9*(1-p),y=sy-(sy+10)*(1-p),on=tc<T,off=on?Math.min(56,(T-tc)*95):0,sx=w/2-off,bad=T<.4&&p>.9&&off<30;
+ const yT=sy-(sy+10)*T/1.9;k.setLineDash([6,5]);k.strokeStyle=on?lc.coral:'rgba(185,168,201,.45)';k.lineWidth=2;k.beginPath();k.moveTo(w*.28,yT);k.lineTo(w*.72,yT);k.stroke();k.setLineDash([]);lTxt(k,`noch ${T.toFixed(1).replace('.',',')} s`,w*.72+8,yT,on?lc.coral:lc.mute);
+ if(p<1.35)lMet(k,w/2,y,13);lShip(k,sx,sy,1.3,bad?lc.coral:lc.cyan);if(bad&&tune)lTxt(k,'Knapp!',sx-20,sy,lc.coral,'right','700 14px');
+ lTxt(k,on&&p<1.2?`${Math.max(0,tc).toFixed(1).replace('.',',')} s < ${T.toFixed(1).replace('.',',')} s → ausweichen!`:'Noch Zeit: zum Erz fliegen',12,ty,on&&p<1.2?lc.coral:lc.cyan,'left','600 14px')}
 const LDRAW={
- rays(k,w,h,t){const sx=w/2,sy=h-24,R=h-50,ph=(t*.35)%1,mx=w/2+Math.sin(t*.9)*w*.28,my=10+ph*(h-30);const r=lRays(k,sx,sy,R,mx,my);lMet(k,mx,my,12);lShip(k,sx,sy,1.3);
-  lTxt(k,r.val>0?`Strahl ${r.hit+1} meldet: ${Math.round(r.val*100)} %`:'Kein Strahl sieht etwas',12,16,r.val>0?lc.gold:lc.mute)},
- rule(k,w,h,t){const R0=h*.42,sy=h-30,ph=(t*.3)%1;let sx=w/2;const mx=w/2+12,my=-10+ph*(h+20),d=Math.hypot(mx-sx,my-sy),inR=d<R0&&my<sy;
-  const off=inR?Math.min(1,(R0-d)/40)*70:0;sx=w/2-off;k.setLineDash([6,5]);k.strokeStyle=inR?lc.coral:'rgba(185,168,201,.45)';k.lineWidth=2;k.beginPath();k.arc(sx,sy,R0,Math.PI,0);k.stroke();k.setLineDash([]);
-  lMet(k,mx,my,13);lShip(k,sx,sy,1.3);lTxt(k,inR?'WENN Gefahr im Ring → DANN ausweichen!':'Sonst: zum Erz fliegen',12,16,inR?lc.coral:lc.cyan,'left','600 14px')},
- tune(k,w,h,t){const v=.5+.45*Math.sin(t*.8),sy=h-28,R=30+v*(h-70);k.setLineDash([6,5]);k.strokeStyle=lc.gold;k.lineWidth=2;k.beginPath();k.arc(w/2,sy,R,Math.PI,0);k.stroke();k.setLineDash([]);lShip(k,w/2,sy,1.3);
-  const bx=w*.08,bw=w*.84;k.fillStyle='rgba(255,255,255,.1)';k.fillRect(bx,22,bw,6);k.fillStyle=lc.cyan;k.fillRect(bx,22,bw*v,6);k.beginPath();k.arc(bx+bw*v,25,8,0,7);k.fill();
-  lTxt(k,'früh ausweichen, wenig Erz',bx+bw,44,v>.6?lc.ink:lc.mute,'right');lTxt(k,'mutig, aber gefährlich',bx,44,v<.4?lc.ink:lc.mute)},
+ // Zeit bis zum Einschlag: Der Strahl zeigt nur Meteore, die wirklich treffen würden
+ rays(k,w,h,t){const n=Math.floor(t/3),p=(t%3)/2.6,hit=n%3!==2,a=[-.62,.55,-.2,.1][n%4],sx=w/2,sy=h-24,L=h*1.05,q=Math.max(0,1-p),mx=sx+Math.sin(a)*L*q+(hit?0:70),my=sy-Math.cos(a)*L*q+(hit?0:-10*q),tc=q*1.6,v=hit&&p<.94?Math.max(0,1-tc/1.6):0,R=h-46;
+  for(let i=0;i<7;i++){const g=-1+i/3,on=v>.02&&Math.abs(g-a)<.17;k.strokeStyle=on?`rgba(242,193,78,${.25+.75*v})`:'rgba(185,168,201,.22)';k.lineWidth=on?4:1;k.beginPath();k.moveTo(sx,sy);k.lineTo(sx+Math.sin(g)*R,sy-Math.cos(g)*R);k.stroke()}
+  lMet(k,mx,my,12);lShip(k,sx,sy,1.3);lTxt(k,!hit?'Fliegt vorbei: kein Alarm':v>.02?`Einschlag in ${tc.toFixed(1).replace('.',',')} s`:'Kein Alarm',12,16,v>.02?lc.gold:lc.mute,'left','600 14px')},
+ rule(k,w,h,t){lDodge(k,w,h,t,.8,16)},
+ tune(k,w,h,t){const n=Math.floor(t/3)%2,T=n?.3:1.1,v=T/1.6;lDodge(k,w,h,t,T,h-10,true);const bx=w*.08,bw=w*.84;k.fillStyle='rgba(255,255,255,.1)';k.fillRect(bx,20,bw,6);k.fillStyle=lc.cyan;k.fillRect(bx,20,bw*v,6);k.beginPath();k.arc(bx+bw*v,23,8,0,7);k.fill();
+  lTxt(k,'mutig, aber gefährlich',bx,42,n?lc.ink:lc.mute);lTxt(k,'weicht früh aus, wenig Erz',bx+bw,42,n?lc.mute:lc.ink,'right')},
  examples(k,w,h,t){const L=w*.38,sy=h-26,mx=L/2+Math.sin(t*1.3)*L*.3,my=30+((t*.4)%1)*(h-60);const r=lRays(k,L/2,sy,h-50,mx,my,5);lMet(k,mx,my,10);lShip(k,L/2,sy,1.1);
   const n=Math.floor(t*3);lTxt(k,'Strahlen sehen',L+20,16,lc.gold);lTxt(k,'du drückst',w-14,16,lc.cyan,'right');
   for(let i=0;i<6;i++){const j=n-i,y=40+i*26,rnd=Math.abs(Math.sin(j*12.9898)*43758.5)%1,side=rnd<.5?'links':'rechts',vv=Math.round(rnd*90+10);k.globalAlpha=1-i*.15;
-   k.fillStyle='rgba(255,255,255,.05)';k.fillRect(L+14,y-11,w-L-24,22);lTxt(k,`Strahl ${side}: ${vv} %`,L+20,y,lc.ink);lTxt(k,side==='links'?'→ rechts':'← links',w-14,y,lc.cyan,'right')}k.globalAlpha=1},
+   k.fillStyle='rgba(255,255,255,.05)';k.fillRect(L+14,y-11,w-L-24,22);lTxt(k,`Gefahr ${side}: ${vv} %`,L+20,y,lc.ink);lTxt(k,side==='links'?'→ rechts':'← links',w-14,y,lc.cyan,'right')}k.globalAlpha=1},
  net(k,w,h,t){const cols=[[.15,4],[.5,4],[.85,2]],P=cols.map(([x,n])=>Array.from({length:n},(_,i)=>({x:x*w,y:h*(i+1)/(n+1)})));
   for(let c=0;c<2;c++)for(const a of P[c])for(const b of P[c+1]){const wv=Math.sin(t*1.5+a.y*.05+b.y*.03+c);k.strokeStyle=wv>0?`rgba(63,224,207,${.2+.6*Math.abs(wv)})`:`rgba(255,107,127,${.2+.6*Math.abs(wv)})`;k.lineWidth=1+3*Math.abs(wv);k.beginPath();k.moveTo(a.x,a.y);k.lineTo(b.x,b.y);k.stroke()}
   P.forEach((col,c)=>col.forEach(p=>{k.fillStyle=c===0?lc.gold:c===2?lc.cyan:lc.ink;k.beginPath();k.arc(p.x,p.y,9,0,7);k.fill()}));
@@ -102,6 +107,6 @@ const LDRAW={
   if(t>1.6)lTxt(k,'Großer Unterschied = auswendig gelernt',w/2,h-14,lc.coral,'center','600 13px')},
  reward(k,w,h,t){const vals=[['Überleben',.5+.4*Math.sin(t*.7),lc.cyan],['Erz',.5+.4*Math.sin(t*.7+2),lc.gold],['Abschüsse',.5+.4*Math.sin(t*.7+4),lc.coral]];vals.forEach(([n,v,col],i)=>{const y=40+i*42;lTxt(k,n,20,y,lc.ink);k.fillStyle='rgba(255,255,255,.08)';k.fillRect(w*.32,y-4,w*.3,8);k.fillStyle=col;k.beginPath();k.arc(w*.32+w*.3*v,y,8,0,7);k.fill()});
   const best=vals.reduce((a,b)=>b[1]>a[1]?b:a);lTxt(k,'Die Schiffe lernen:',w*.7,50,lc.mute);lTxt(k,best[0]==='Überleben'?'vorsichtig fliegen':best[0]==='Erz'?'Erz jagen':'Gegner jagen',w*.7,76,best[2],'left','600 15px')},
- hack(k,w,h,t){const ph=Math.min(1,t*.4);lTxt(k,'Belohnung: nur Überleben',12,16,lc.cyan);for(let i=0;i<6;i++){const x=w*.5+Math.sin(i*1.7)*w*.3*(1-ph)+(w*.43)*ph*(i%2?1:-1)*.95,y=h*.55+Math.cos(i*2.1)*h*.25*(1-ph)+h*.3*ph;lShip(k,Math.max(14,Math.min(w-14,x)),Math.min(h-14,y),.8)}
-  for(let i=0;i<5;i++){const x=w*(.25+.12*i),y=h*.4+Math.sin(t*2+i)*10;k.fillStyle=lc.cyan;k.beginPath();k.moveTo(x,y-6);k.lineTo(x+5,y);k.lineTo(x,y+6);k.lineTo(x-5,y);k.fill()}
-  if(ph>.8)lTxt(k,'Alle verstecken sich in den Ecken. Erz: 0',w/2,h*.2,lc.coral,'center','600 13px')}};
+ hack(k,w,h,t){const ph=Math.min(1,t*.35),zy=h*.68;k.fillStyle='rgba(63,224,207,.12)';k.fillRect(0,zy,w,h-zy);k.setLineDash([7,5]);k.strokeStyle=lc.cyan;k.lineWidth=2;k.beginPath();k.moveTo(0,zy);k.lineTo(w,zy);k.stroke();k.setLineDash([]);lTxt(k,'Schild',10,zy+12,lc.cyan);
+  for(let i=0;i<5;i++){const x=w*(.18+.16*i);lMet(k,x+18,(t*30*(1+i%3*.4)+i*50)%(zy-14),9);const y=h*.32+Math.sin(t*2+i)*8;k.fillStyle=lc.cyan;k.beginPath();k.moveTo(x,y-6);k.lineTo(x+5,y);k.lineTo(x,y+6);k.lineTo(x-5,y);k.fill()}
+  for(let i=0;i<6;i++)lShip(k,w*(.14+.14*i),h*(.3+.06*(i%3))*(1-ph)+(h-22)*ph,.9,lc.gold);lTxt(k,'Punkte: nur Überleben',12,16,lc.gold,'left','600 14px');if(ph>.9)lTxt(k,'Alle heil. Erz: 0',w-12,16,lc.coral,'right','600 14px')}};
