@@ -122,7 +122,7 @@ let VIEW={ox:0,oy:0,sc:1};
 function fitView(top=54,bottom=10,right=0){const sc=Math.min((CW-right)/W,(CH-top-bottom)/H);VIEW={sc,ox:(CW-right-W*sc)/2,oy:top+(CH-top-bottom-H*sc)/2}}
 /* Meteoriten als vorgezeichnete Bilder: Licht von links oben, Krater, Kante. Pro Meteor einmal gezeichnet, dann nur noch kopiert. */
 /* Stimmung je Sektor: Staub, Sporen, Eis, Glut. Ohne Zufall pro Bild, damit nichts flackert. */
-const AMB={guertel:{n:40,vx:0,vy:.02,c:'rgba(200,180,255,',sz:1.4,a:.25},nest:{n:46,vx:.004,vy:-.018,c:'rgba(255,110,150,',sz:2.2,a:.35},sturm:{n:70,vx:-.22,vy:.06,c:'rgba(190,240,255,',sz:1.2,a:.55,streak:1},zone:{n:50,vx:.006,vy:-.03,c:'rgba(255,160,80,',sz:1.8,a:.45}};
+const AMB={guertel:{n:40,vx:0,vy:.02,c:'rgba(200,180,255,',sz:1.4,a:.25},nest:{n:46,vx:.004,vy:-.018,c:'rgba(255,110,150,',sz:2.2,a:.35},sturm:{n:70,vx:-.22,vy:.06,c:'rgba(190,240,255,',sz:1.2,a:.55,streak:1},zone:{n:50,vx:.006,vy:-.03,c:'rgba(255,160,80,',sz:1.8,a:.45},heim:{n:44,vx:.01,vy:.03,c:'rgba(150,255,210,',sz:1.5,a:.35}};
 function ambience(w,t){const A=AMB[w.sec.id];if(!A)return;const v=VIEW,s=v.sc;cx.save();cx.beginPath();cx.rect(v.ox,v.oy,W*s,H*s);cx.clip();
  for(let i=0;i<A.n;i++){const fx=(i*.6180339)%1,fy=(i*.4142136)%1,sp=.6+((i*.7548)%1)*.8,x=((fx+t*A.vx*sp)%1+1)%1,y=((fy+t*A.vy*sp)%1+1)%1,px=v.ox+x*W*s,py=v.oy+y*H*s;
   const al=A.a*(.5+.5*Math.sin(t*1.7+i));cx.fillStyle=A.c+al+')';cx.strokeStyle=A.c+al+')';

@@ -31,7 +31,10 @@ const SECTORS=[
  {id:'guertel',name:'Trümmergürtel',met:1,side:0,drone:0,shoot:0,boss:0,mult:1,cost:0,T:40,c1:'#2b1745',c2:'#0b0617',neb:'#6b3fa0',desc:'Hier treibt die ARKADIA. Meteoriten, Erz und bald die ersten Kaperer.'},
  {id:'nest',name:'Drohnennest',met:.85,side:0,drone:.32,shoot:0,boss:0,mult:1.6,cost:160,T:40,c1:'#3c1426',c2:'#10050b',neb:'#a03a5a',desc:'Hier bauen die Kaperer ihre Jagddrohnen. Die Drohnen lernen dazu.'},
  {id:'sturm',name:'Seitensturm',met:1,side:.5,drone:.12,shoot:0,boss:0,mult:2.2,cost:300,T:40,c1:'#0f3242',c2:'#040e15',neb:'#2a86a0',desc:'Ein Eissturm. Die Spur der Kaperer führt mitten hindurch. Meteoriten kommen von der Seite.'},
- {id:'zone',name:'Wächter-Zone',met:.75,side:.25,drone:.2,shoot:.13,boss:1,mult:3,cost:520,T:55,c1:'#42230c',c2:'#130903',neb:'#c06a28',desc:'Das Versteck der Kaperer. Schützenschiffe und am Ende der Wächter.'}];
+ {id:'zone',name:'Wächter-Zone',met:.75,side:.25,drone:.2,shoot:.13,boss:1,mult:3,cost:520,T:55,c1:'#42230c',c2:'#130903',neb:'#c06a28',desc:'Das Versteck der Kaperer. Schützenschiffe und am Ende der Wächter.'},
+ {id:'heim',name:'Rettungsplanet',met:.55,side:.15,drone:.42,shoot:.09,boss:0,mult:3,cost:500,T:50,c1:'#0f3a34',c2:'#04100f',neb:'#2f9a78',desc:'Hier halten die Kaperer 2.400 Menschen fest. Landefähren holen sie ab. Dein Schwarm muss die Fähren beschützen.'}];
+/* Rettung: Fähren fliegen vom Planeten (oben) zur ARKADIA (unten). Getroffene Fähren drehen um, niemand kommt zu Schaden. */
+const HEIM=4,SEATS=150,PEOPLE=2400;
 const CLS={
  ing:{name:'Ingenieurin',tag:'Regeln & Technik',eng:.65,hangar:1.25,lab:1.3,rule:1.6,desc:'Sie sollte auf dem neuen Planeten die Maschinen bauen. Bauteile kosten wenig. Schiffe, die nach ihren Regeln fliegen, holen 60 % mehr Erz. Evolution und Labor sind teurer.'},
  zue:{name:'Züchter',tag:'Evolution',eng:1.25,hangar:.6,lab:1.15,rule:1,desc:'Er war für Pflanzen und Tiere der Kolonie zuständig und kennt sich mit Vererbung aus. Hangar-Ausbauten kosten wenig. Sobald die Brutkammer läuft, ist sein Schwarm größer. Bauteile und Labor sind teurer.'},
@@ -54,6 +57,8 @@ const SHOP={
  holo:{room:'lab',name:'Holodeck',c:100,req:'brut',desc:'Trainiert den Schwarm in Simulationen: schnell, ohne Verluste, aber ohne Erz.'},
  val:{room:'lab',name:'Testwellen',c:70,req:'holo',desc:'Prüft den Champion nach jedem Training an Wellen, die er nie gesehen hat.'},
  reward:{room:'lab',name:'Belohnungsregler',c:60,req:'brut',desc:'Lege fest, wofür die Evolution belohnt: Überleben, Erz oder Abschüsse.'},
+ fpanz:{room:'heim',name:'Panzerung für die Fähren',c:500,req:'sec4',desc:'Jede Fähre hält 5 statt 3 Treffer aus.'},
+ fstaf:{room:'heim',name:'Zweite Fährstaffel',c:800,req:'sec4',desc:'6 statt 4 Fähren pro Einsatz. So holst du mehr Menschen auf einmal.'},
  rund:{room:'lab',name:'Rundumsicht',c:200,req:'brut',desc:'Sensorstrahlen dürfen bis zu 360° abdecken statt nur nach vorn.'},
  rollen:{room:'lab',name:'Rollenteilung',c:170,req:'brut',desc:'Der Schwarm teilt sich in Sammler und Jäger. Jede Rolle wird anders belohnt und nur mit ihresgleichen gekreuzt.'}};
 const TIERS={
@@ -81,6 +86,7 @@ const ML=k=>(S&&S.mod&&S.mod[k])||0;
 function fcdK(wpn){const L=wpn?ML(WPNS[wpn].id):0;return wpn===1?1-.12*Math.min(2,L):wpn===2?(L>=1?.88:1):wpn===3?(L>=1?.85:1)*(L>=3?.85:1):wpn===4?(L>=2?.85:1):1}
 const modCost=k=>Math.round(SHOP[k].c*(.7+.5*ML(k))*(S.cls?(CLS[S.cls].eng||1):1));
 /* ---------- Gefahrenstufe: alles wird mit jeder Stufe dichter, schneller und feindlicher ---------- */
+let SCN='hub'; // aktuelle Szene; steht hier, weil Mausereignisse schon beim Laden danach fragen
 const HEATMAX=15,HEATPRE=3;
 const heatK=h=>({met:1+h*.14,spd:1+h*.045,side:Math.max(0,h-1)*.05,shoot:Math.max(0,h-1)*.022,drone:Math.max(0,h-3)*.03,esc:Math.min(.85,h*.09),escN:1+Math.floor(h/5),ore:1+h*.06});
 const ROLES=['Sammler','Jäger'];
@@ -205,6 +211,9 @@ function makeWorld(seed,secIdx,genomes,opt={}){
  if(opt.pilot){if(!has('brut')&&w.ships[0]){w.ships[0].br='pilot';w.ships[0].mine=true}
   else if(opt.mine){const b=body(opt.mine);w.ships.push({g:opt.mine,b,i:n,x:W/2,y:H-30,vx:0,vy:-80,alive:true,hp:b.hp+1,sh:b.shield?1:0,shc:0,inv:0,cd:0,bcd:0,ore:0,kills:0,tAlive:0,
    out:new Float32Array(NOUT),inp:new Float32Array(NIN),ray:new Float32Array(b.nr),edge:0,br:'pilot',mine:true,extra:true})}}
+ if(sec.id==='heim'){const n=has('fstaf')?6:4;w.landed=0;w.final=(S.resc||0)>=PEOPLE-900&&!S.flag.heim; // Zum Schluss stellt sich das Flaggschiff in den Weg
+  w.fer=Array.from({length:n},(_,i)=>{const x0=W*(.18+.64*rng());return{i,x0,x:x0,y:-40,vx:0,vy:40,t0:2.5+i*(w.T-20)/(n-1),hp:has('fpanz')?5:3,st:0,inv:0}})}
+ w.jam=S.jam&&S.jam.sec===secIdx&&S.jam.runs>0?S.jam.k:1;if(w.jam<1&&sec.id!=='zone')w.noBoss=true; // KOBIs Störsender hält Bosse fern. Der Wächter muss besiegt werden, er verliert nur die halbe Panzerung
  w.rec=opt.pilot?[]:null;
  for(let k=0;k<3;k++){spawnMet(w);w.haz[w.haz.length-1].y=-40-rng()*200}
  return w}
@@ -224,8 +233,8 @@ function spawnDrone(w,x,y){const r=w.rng,gi=Math.floor(r()*6),ge=egen('dr')?S.en
 function spawnShooter(w){const r=w.rng,gi=Math.floor(r()*6),ge=egen('sh')?S.enemy.sh[gi]:[.3,.3,.3];
  w.haz.push({k:'sh',x:80+r()*(W-160),y:-20,vx:(r()<.5?-1:1)*(40+40*ge[0]),vy:70,ty:50+r()*120,r:14,hp:4+Math.floor(w.heat/6),gi,gen:ge,cd:1.2+r()});w.edmg.shn[gi]++}
 /* Bosse: jeder Sektor hat einen Miniboss, die gefährlichen Sektoren zusätzlich einen Endboss */
-const BOSSES={guertel:{mini:['brocken',16]},nest:{mini:['brut',13],boss:['koenigin',22]},sturm:{mini:['komet',13],boss:['auge',22]},zone:{mini:['kreuzer',14],boss:['waechter',25]}};
-const BNAME={brocken:'Riesenbrocken',brut:'Brutdrohne',komet:'Eiskomet',kreuzer:'Kanonenkreuzer',koenigin:'Schwarmkönigin',auge:'Sturmauge',waechter:'Wächter'};
+const BOSSES={guertel:{mini:['brocken',16]},nest:{mini:['brut',13],boss:['koenigin',22]},sturm:{mini:['komet',13],boss:['auge',22]},zone:{mini:['kreuzer',14],boss:['waechter',25]},heim:{boss:['flagg',18]}};
+const BNAME={brocken:'Riesenbrocken',brut:'Brutdrohne',komet:'Eiskomet',kreuzer:'Kanonenkreuzer',koenigin:'Schwarmkönigin',auge:'Sturmauge',waechter:'Wächter',flagg:'Flaggschiff'};
 const bossK=w=>1+Math.max(0,w.ships.length-4)/12; // Bosse wachsen mit der Schwarmgröße
 function spawnMini(w,type){const r=w.rng;let h;
  if(type==='brocken'){const pts=[];for(let i=0;i<12;i++)pts.push(.8+r()*.25);h={k:'mini',mt:type,x:180+r()*(W-360),y:-50,vx:(r()-.5)*20,vy:26,r:40,hp:10,rot:0,vr:.3,pts}}
@@ -236,8 +245,16 @@ function spawnMini(w,type){const r=w.rng;let h;
 function spawnBoss(w,type='waechter'){let h;
  if(type==='koenigin')h={k:'boss',bt:type,x:W/2,y:-60,vx:0,vy:40,r:40,hp:40,cd:2.5,dcd:2,ph:0};
  else if(type==='auge')h={k:'boss',bt:type,x:W/2,y:-60,vx:0,vy:40,r:44,hp:45,cd:1.5,dcd:3,ph:0};
- else h={k:'boss',bt:'waechter',x:W/2,y:-60,vx:0,vy:40,r:52,hp:60,cd:2,dcd:4,ph:0};
- h.hp=Math.round(h.hp*bossK(w));h.big=1;h.max=h.hp;h.name=BNAME[h.bt];w.boss=h;w.bossName=h.name;w.haz.push(h);w.ev.push({k:'boss',n:h.name})}
+ else h={k:'boss',bt:type,x:W/2,y:-60,vx:0,vy:40,r:52,hp:60,cd:2,dcd:4,ph:0};
+ h.hp=Math.round(h.hp*bossK(w)*(w.jam<1?.5:1));h.big=1;h.max=h.hp;h.name=BNAME[h.bt];w.boss=h;w.bossName=h.name;w.haz.push(h);w.ev.push({k:'boss',n:h.name})}
+/* Fähren: st 0 wartet, 1 fliegt, 2 dreht um, 3 gelandet, 4 weg */
+function ferStep(w){for(const f of w.fer){if(f.st===0){if(w.t>=f.t0)f.st=1;continue}if(f.st>2)continue;
+  if(f.st===2){f.y-=85*DT;f.vx=0;f.vy=-85;if(f.y<-50)f.st=4;continue}
+  const ox=f.x,p=clamp(f.y/(H-30),0,1);f.y+=40*DT;f.vy=40;f.x=f.x0+(W/2-f.x0)*p*p*(3-2*p)+Math.sin(w.t*.7+f.i*2)*26*(1-p);f.vx=(f.x-ox)/DT;f.inv-=DT;
+  if(f.y>=H-24){f.st=3;w.landed++;f.tl=w.t;continue}
+  if(f.inv<=0&&w.shieldAll<=0&&f.y>0)for(const h of w.haz){if(h.dead||h.big||h.k==='sh')continue;const dx=h.x-f.x,dy=h.y-f.y,rr=15+h.r*.8;if(dx*dx+dy*dy<rr*rr){h.dead=1;f.hp--;f.inv=.5;
+   w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r,hk:h.k});if(h.k==='dr')w.edmg.dr[h.gi]++;if(f.hp<=0){f.st=2;w.ev.push({k:'ferback'})}break}}}}
+const nearFer=(w,h,d)=>w.fer.some(f=>f.st===1&&(f.x-h.x)**2+(f.y-h.y)**2<d*d);
 function bossStep(w,h,r){
  if(h.k==='mini'){
   if(h.mt==='brocken'){h.x+=h.vx*DT;h.y+=h.vy*DT;h.rot+=h.vr*DT}
@@ -248,7 +265,7 @@ function bossStep(w,h,r){
   return}
  h.ph+=DT;h.cd-=DT;h.dcd-=DT;
  if(!h.arr){h.y+=h.vy*DT;if(h.y>=95)h.arr=1}
- if(h.bt==='waechter'){h.x=W/2+Math.sin(h.ph*.6)*260;
+ if(h.bt==='waechter'||h.bt==='flagg'){h.x=W/2+Math.sin(h.ph*.6)*260;
   if(h.cd<=0){const tg=nearestShip(w,h.x,h.y);if(tg){for(let k=-2;k<=2;k++){const a=Math.atan2(tg.y-h.y,tg.x-h.x)+k*.22;w.haz.push({k:'eb',x:h.x,y:h.y+30,vx:Math.cos(a)*190,vy:Math.sin(a)*190,r:5,hp:99})}}h.cd=1.7}
   if(h.dcd<=0){spawnDrone(w,h.x-40,h.y+20);spawnDrone(w,h.x+40,h.y+20);h.dcd=4.5}}
  else if(h.bt==='koenigin'){h.x=W/2+Math.sin(h.ph*.5)*280;if(h.arr)h.y=95+Math.sin(h.ph)*25;
@@ -259,8 +276,9 @@ function bossStep(w,h,r){
   if(h.cd<=0){for(const L of[true,false]){const rad=10+r()*14;w.haz.push({k:'met',x:L?-rad:W+rad,y:150+r()*(H*.5),vx:(L?1:-1)*(110+r()*80),vy:(r()-.3)*40,r:rad,hp:Math.ceil(rad/11),rot:0,vr:1,pts:[1,.85,.95,.8,1,.9,.88]})}h.cd=1.6}
   if(h.dcd<=0){for(let k=-3;k<=3;k++){const a=Math.PI/2+k*.25+Math.sin(h.ph)*.3;w.haz.push({k:'eb',x:h.x,y:h.y+24,vx:Math.cos(a)*165,vy:Math.sin(a)*165,r:5,hp:99})}h.dcd=3.6}}}
 function target(w,s){let b=null,bd=1e12;for(const h of w.haz){if(h.dead||h.k==='eb'||h.y<-20||h.y>s.y-10)continue;
-  const d=(h.x-s.x)**2+(h.y-s.y)**2*.5,score=h.big?d*.15:h.k==='met'?d*(h.r>16?1.4:3):d;if(score<bd&&d<(h.big?700:330)**2){bd=score;b=h}}return b}
-function nearestShip(w,x,y){let b=null,bd=1e12;for(const s of w.ships)if(s.alive&&!s.cloak){const d=(s.x-x)**2+(s.y-y)**2;if(d<bd){bd=d;b=s}}return b}
+  const d=(h.x-s.x)**2+(h.y-s.y)**2*.5,score=(h.big?d*.15:h.k==='met'?d*(h.r>16?1.4:3):d)*(w.fer&&nearFer(w,h,150)?.35:1); // Eskorte: Gefahr für eine Fähre geht vor
+  if(score<bd&&d<(h.big?700:330)**2){bd=score;b=h}}return b}
+function nearestShip(w,x,y){let b=null,bd=1e12;for(const s of w.ships)if(s.alive&&!s.cloak){const d=(s.x-x)**2+(s.y-y)**2;if(d<bd){bd=d;b=s}}if(w.fer)for(const f of w.fer)if(f.st===1&&f.y>0){const d=(f.x-x)**2+(f.y-y)**2;if(d<bd){bd=d;b=f}}return b}
 function eshot(w,x,y,tg,lead,spd,src){const t=Math.hypot(tg.x-x,tg.y-y)/spd*lead;const dx=tg.x+tg.vx*t-x,dy=tg.y+tg.vy*t-y,d=Math.hypot(dx,dy)||1;
  w.haz.push({k:'eb',x,y,vx:dx/d*spd,vy:dy/d*spd,r:4.5,hp:99,src})}
 
@@ -302,14 +320,15 @@ const PIL={ox:0,oy:0,fire:0,auto:0}; // Steuerbefehle des Spielers
 function stepWorld(w,pilot=PIL){
  const sec=w.sec,r=w.rng,t=w.t,ns=w.ships.length;
  const hk=w.hk;
- w.acc.met+=sec.met*(1+t/22)*hk.met*MM*w.easy*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
+ w.acc.met+=sec.met*(w.jam<1&&sec.id==='sturm'?.75:1)*(1+t/22)*hk.met*MM*w.easy*DT;while(w.acc.met>=1){w.acc.met--;spawnMet(w)}
  w.acc.ore+=(.36+.035*ns)*DT;while(w.acc.ore>=1){w.acc.ore--;spawnOre(w)}
- const drR=sec.drone+hk.drone,shR=sec.shoot+hk.shoot;
+ const drR=(sec.drone+hk.drone)*w.jam,shR=sec.shoot+hk.shoot;
  if(drR){w.acc.dr+=drR*(1+t/25)*DT;while(w.acc.dr>=1){w.acc.dr--;spawnDrone(w)}}
  if(shR&&t>4){w.acc.sh+=shR*(1+t/30)*DT;while(w.acc.sh>=1){w.acc.sh--;spawnShooter(w)}}
  {const BS=BOSSES[sec.id];if(BS&&!w.noBoss){if(BS.mini&&!w.miniSp&&t>=BS.mini[1]){w.miniSp=1; // Miniboss nicht jedes Mal: im Trümmergürtel erst ab Stufe 2 und nur manchmal
-   const pm=w.easy<1?0:sec.id==='guertel'?((w.heat||0)>=2?.35:0):.6;if(r()<pm)spawnMini(w,BS.mini[0])}if(BS.boss&&!w.bossSp&&t>=Math.min(BS.boss[1],w.T-15)){w.bossSp=1;spawnBoss(w,BS.boss[0])}}}
+   const pm=w.easy<1?0:sec.id==='guertel'?((w.heat||0)>=2?.35:0):.6;if(r()<pm)spawnMini(w,BS.mini[0])}if(BS.boss&&(!w.fer||w.final)&&!w.bossSp&&t>=Math.min(BS.boss[1],w.T-15)){w.bossSp=1;spawnBoss(w,BS.boss[0])}}}
  if(w.shieldAll>0)w.shieldAll-=DT;
+ if(w.fer)ferStep(w);
  // Gegner und Hindernisse
  for(const h of w.haz){
   if(h.k==='met'||h.k==='eb'){h.x+=h.vx*DT;h.y+=h.vy*DT;if(h.k==='met')h.rot+=h.vr*DT}
@@ -354,7 +373,7 @@ function stepWorld(w,pilot=PIL){
    if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*900*DT;p.vy+=dy/d*900*DT}const sp=Math.hypot(p.vx,p.vy)||1,mx=p.mx||330;if(sp>mx){p.vx*=mx/sp;p.vy*=mx/sp}}
   p.x+=p.vx*DT;p.y+=p.vy*DT;p.life-=DT;if(p.life<=0){p.dead=1;continue}
   for(const h of w.haz){if(h.dead||h.k==='eb')continue;const dx=h.x-p.x,dy=h.y-p.y;if(dx*dx+dy*dy<(h.r+3)**2){p.dead=1;h.hp-=p.dmg;if(h.big)p.own.bd=(p.own.bd||0)+1;
-   if(h.hp<=0){h.dead=1;p.own.kills++;w.kills++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r,hk:h.k});
+   if(h.hp<=0){h.dead=1;p.own.kills++;if(w.fer&&nearFer(w,h,170))p.own.esk=(p.own.esk||0)+1;w.kills++;w.fx.push({k:'boom',x:h.x,y:h.y,t:0,r:h.r,hk:h.k});
     const drops=h.k==='met'?(h.esc?0:(h.r>22?1:0)+(w.scan&&h.r>14?1:0)):h.k==='dr'?(r()<.5?1:0):h.k==='sh'?3:h.k==='mini'?12:30;
     for(let i=0;i<drops;i++)w.ore.push({x:h.x+(r()-.5)*h.r,y:h.y+(r()-.5)*h.r,vx:(r()-.5)*60,vy:20+r()*40,gold:h.k==='boss'||r()<.15,v:1,ph:r()*6});
     if(h.k==='boss'){w.bossDone=true;w.boss=null;w.ev.push({k:'bossdown',n:h.name})}
@@ -381,10 +400,10 @@ function stepWorld(w,pilot=PIL){
 /* Überleben zählt nur als aktive Flugzeit: Zeit in der Randzone bringt nichts (sonst lernt der Schwarm, sich zu verstecken) */
 /* Bestandteile der Fitness, für die Auswertung */
 function fitParts(s,w){const rw=w.roles&&!s.extra?rwRole(w.rw,s.g.role||0):w.rw,del=s.alive?s.ore:s.ore*.5,act=Math.max(0,s.tAlive-1.2*s.edge)/w.T;
- return{surv:rw.surv*(act*.45+(s.alive?.15:0)),ore:rw.ore*Math.min(3.5,del/3.5),kill:rw.kill*Math.min(3,s.kills/3)+(s.bd?(rw.kill+.6)*Math.min(2.5,s.bd/3):0)}}
+ return{surv:rw.surv*(act*.45+(s.alive?.15:0)),ore:rw.ore*Math.min(3.5,del/3.5),kill:rw.kill*Math.min(3,(s.kills+(s.esk||0))/3)+(s.bd?(rw.kill+.6)*Math.min(2.5,s.bd/3):0)}}
 function fitOf(s,w){const rw=w.roles&&!s.extra?rwRole(w.rw,s.g.role||0):w.rw,del=s.alive?s.ore:s.ore*.5,act=Math.max(0,s.tAlive-1.2*s.edge)/w.T;
  // Draufgänger-Bewertung: Beute zählt viel mehr als Überleben. Wer viel sammelt und trifft, darf auch früher sterben.
- return rw.surv*(act*.45+(s.alive?.15:0))+rw.ore*Math.min(3.5,del/3.5)+rw.kill*Math.min(3,s.kills/3)+(s.bd?(rw.kill+.6)*Math.min(2.5,s.bd/3):0)}
+ return rw.surv*(act*.45+(s.alive?.15:0))+rw.ore*Math.min(3.5,del/3.5)+rw.kill*Math.min(3,(s.kills+(s.esk||0))/3)+(s.bd?(rw.kill+.6)*Math.min(2.5,s.bd/3):0)}
 function simulate(seed,secIdx,genomes,opt){const w=makeWorld(seed,secIdx,genomes,opt);while(!w.done)stepWorld(w);return w}
 function evalSet(seeds,secIdx,genomes,opt={}){
  const f=new Float32Array(genomes.length),surv=new Float32Array(genomes.length),ore=new Float32Array(genomes.length);let edge=0;

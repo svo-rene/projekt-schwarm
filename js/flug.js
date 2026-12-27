@@ -71,7 +71,20 @@ function drawRaider(px,py,rr,h,t,aim){const r=rr*1.12,bk=clamp(h.vx/90,-1,1)*.16
  const g=cx.createRadialGradient(-r*.12,-r*.14,0,0,0,r*.42);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffb8f0');g.addColorStop(1,'#5a1470');cx.fillStyle=g;cx.beginPath();cx.arc(0,-r*.02,r*.36,0,7);cx.fill();cx.restore()}
 function drawBolt(px,py,rr,h){const v=Math.hypot(h.vx,h.vy)||1,ux=h.vx/v,uy=h.vy/v;cx.strokeStyle='rgba(255,110,190,.4)';cx.lineWidth=rr*1.1;cx.lineCap='round';cx.beginPath();cx.moveTo(px,py);cx.lineTo(px-ux*rr*4,py-uy*rr*4);cx.stroke();cx.lineCap='butt';glowAt(px,py,rr*3,'255,95,176',.9);cx.fillStyle='#ffe6f5';cx.beginPath();cx.arc(px,py,rr*.75,0,7);cx.fill()}
 /* Wächter und Kanonenkreuzer mit Panzerplatten; die übrigen Bosse zeichnet drawBoss */
-function drawWarship(px,py,rr,h,t){const G=h.bt==='waechter',c=G?{a:'#ffb27a',b:'#8a4220',d:'#2a1008',l:'rgba(255,190,130,.8)',g:'255,120,50',e:'255,170,90'}:{a:'#d8a8ff',b:'#6a349c',d:'#220c38',l:'rgba(220,180,255,.8)',g:'190,100,255',e:'210,150,255'},p=.5+.5*Math.sin(t*4),W2=G?1.7:1.85;
+/* Landefähre: fliegt mit der Nase nach unten zur ARKADIA. Umgedreht (st 2) raucht sie und fliegt zurück. */
+function drawFerry(px,py,s,t,f,hpMax){const r=15*s,back=f.st===2;cx.save();cx.translate(px,py);
+ glowAt(0,0,r*2.6,back?'255,120,90':'120,255,200',back?.2:.28);cx.rotate(back?Math.PI:clamp(-(f.vx||0)*.004,-.25,.25));
+ for(const x of[-.42,.42])glowAt(x*r,-r*1.25,r*(.5+.12*Math.sin(t*25+x*9+f.i)),back?'255,130,70':'140,220,255',.9);
+ cx.fillStyle='#3a4a58';for(const x of[-.42,.42]){cx.beginPath();cx.roundRect(x*r-r*.2,-r*1.25,r*.4,r*.5,r*.08);cx.fill()}
+ for(const q of[-1,1]){cx.fillStyle=q<0?'#e8743f':'#a84a22';cx.beginPath();cx.moveTo(q*r*.6,-r*.5);cx.lineTo(q*r*1.25,-r*.95);cx.lineTo(q*r*1.2,-r*.1);cx.lineTo(q*r*.62,r*.45);cx.fill()}
+ const g=cx.createLinearGradient(-r*.8,0,r*.8,0);g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#cfd9e2');g.addColorStop(1,'#5f7282');cx.fillStyle=g;cx.beginPath();cx.moveTo(-r*.7,-r*.85);cx.quadraticCurveTo(-r*.95,r*.35,0,r*1.35);cx.quadraticCurveTo(r*.95,r*.35,r*.7,-r*.85);cx.closePath();cx.fill();cx.strokeStyle='rgba(20,40,50,.55)';cx.lineWidth=Math.max(1,r*.06);cx.stroke();
+ cx.fillStyle='#e8743f';cx.fillRect(-r*.76,-r*.62,r*1.52,r*.16);
+ for(let j=0;j<2;j++)for(let i=-1;i<=1;i++){cx.fillStyle='#ffd88a';cx.beginPath();cx.arc(i*r*.36,-r*.22+j*r*.36,r*.11,0,7);cx.fill()}
+ cx.fillStyle='#2b9fb8';cx.beginPath();cx.ellipse(0,r*.78,r*.24,r*.2,0,0,7);cx.fill();cx.restore();
+ if(back){for(let i=0;i<4;i++){const k=(t*1.4+i/4)%1;cx.fillStyle=`rgba(90,80,90,${.5*(1-k)})`;cx.beginPath();cx.arc(px+Math.sin(i*4+t)*r*.4,py+r*(.6+2.2*k),r*(.25+.5*k),0,7);cx.fill()}return}
+ if(f.inv>0){cx.strokeStyle=`rgba(255,120,120,${f.inv*2})`;cx.lineWidth=2*s;cx.beginPath();cx.arc(px,py,r*1.6,0,7);cx.stroke()}
+ const w=5*s,x0=px-hpMax*w*.5;for(let i=0;i<hpMax;i++){cx.fillStyle=i<f.hp?'#7be07b':'rgba(255,255,255,.2)';cx.fillRect(x0+i*w,py-r*1.95,w-1.4*s,2.6*s)}}
+function drawWarship(px,py,rr,h,t){const F=h.bt==='flagg',G=h.bt==='waechter'||F,c=F?{a:'#ff9ab0',b:'#8e1838',d:'#2c0412',l:'rgba(255,170,190,.85)',g:'255,60,100',e:'255,120,150'}:G?{a:'#ffb27a',b:'#8a4220',d:'#2a1008',l:'rgba(255,190,130,.8)',g:'255,120,50',e:'255,170,90'}:{a:'#d8a8ff',b:'#6a349c',d:'#220c38',l:'rgba(220,180,255,.8)',g:'190,100,255',e:'210,150,255'},p=.5+.5*Math.sin(t*4),W2=G?1.7:1.85;
  cx.save();cx.translate(px,py);glowAt(0,0,rr*2.6,c.g,.3);for(const x of G?[-.75,-.25,.25,.75]:[-.6,0,.6])glowAt(x*rr,-rr*.9,rr*.5*(.85+.2*Math.sin(t*23+x*9)),c.e,.95);
  const hull=(o,k=1)=>{cx.beginPath();[[-W2,-.18],[-1.25,-.62],[-.55,-.86],[.55,-.86],[1.25,-.62],[W2,-.18],[1.5,.42],[.85,.5],[.5,.82],[-.5,.82],[-.85,.5],[-1.5,.42]].forEach(([x,y],i)=>cx[i?'lineTo':'moveTo'](x*rr*k,y*rr*k+o));cx.closePath()};
  hull(rr*.16);cx.fillStyle=c.d;cx.fill();hull(0);cx.fillStyle=litGrad(rr*1.6,0,c.a,c.b,c.d);cx.fill();cx.strokeStyle=c.l;cx.lineWidth=Math.max(1.2,rr*.045);cx.stroke();
@@ -125,7 +138,7 @@ function drawWorld(w,t,sel,holo){
  if(holo){cx.fillStyle='#04140f';cx.fillRect(0,0,CW,CH);cx.strokeStyle='rgba(63,224,207,.13)';cx.lineWidth=1;const gs=40*s,off=(t*30*s)%gs;
   for(let x=v.ox;x<=v.ox+W*s+1;x+=gs){cx.beginPath();cx.moveTo(x,v.oy);cx.lineTo(x,v.oy+H*s);cx.stroke()}
   for(let y=v.oy+off;y<=v.oy+H*s;y+=gs){cx.beginPath();cx.moveTo(v.ox,y);cx.lineTo(v.ox+W*s,y);cx.stroke()}}
- else{cachedBg('flug'+w.sec.id,3,()=>{nebula(w.sec.c1,w.sec.c2,w.sec.neb,t);galaxy(CW*.3-w.camx*.008*s,CH*.35,Math.max(CW,CH)/(GALS||1000)*.7,.4+t*.003,.45);planet(CW*.82-w.camx*.015*s,-CH*.25+((t*4)%(CH*1.6)),Math.min(CW,CH)*.07,'#c9a0ff','#2a1240',true);drawFar(w,t)});stars(t,9);ambience(w,t)}
+ else{cachedBg('flug'+w.sec.id,3,()=>{nebula(w.sec.c1,w.sec.c2,w.sec.neb,t);galaxy(CW*.3-w.camx*.008*s,CH*.35,Math.max(CW,CH)/(GALS||1000)*.7,.4+t*.003,.45);planet(CW*.82-w.camx*.015*s,-CH*.25+((t*4)%(CH*1.6)),Math.min(CW,CH)*.07,'#c9a0ff','#2a1240',true);if(w.fer)planet(CW*.42,-CH*.42,CH*.62,'#8fe0b0','#0b2c3c');drawFar(w,t)});stars(t,9);ambience(w,t)}
  cx.save();if(w.shk>.2){if(GFX.shake&&!calm()){const a=w.shk*s*.7;cx.translate(Math.sin(t*71)*a,Math.cos(t*83)*a)}w.shk*=Math.exp(-dt*6.5)}
  cx.strokeStyle=holo?'rgba(63,224,207,.5)':'rgba(255,255,255,.12)';cx.lineWidth=1.5;cx.strokeRect(v.ox,v.oy,W*s,H*s);
  // Mutterschiff-Bucht unten
@@ -143,7 +156,7 @@ function drawWorld(w,t,sel,holo){
   else if(h.k==='dr')drawDrone(px,py,rr,h,t);
   else if(h.k==='sh'){const g=nearestShip(w,h.x,h.y),a=g?Math.atan2(g.y-h.y,g.x-h.x):Math.PI/2;h.am=h.am==null?a:h.am+angDiff(a,h.am)*Math.min(1,dt*6);drawRaider(px,py,rr,h,t,h.am)}
   else if(h.k==='eb')drawBolt(px,py,rr,h);
-  else if(h.big){if(!holo&&h.mt==='brocken')drawRock(px,py,rr*1.04,h.rot,.31,w.sec.id,true);else if(h.bt==='waechter'||h.mt==='kreuzer')drawWarship(px,py,rr,h,t);else if(h.bt==='koenigin')drawQueen(px,py,rr,t);else if(h.mt==='brut')drawBrood(px,py,rr,t);else drawBoss(h,px,py,rr,t,s)}}
+  else if(h.big){if(!holo&&h.mt==='brocken')drawRock(px,py,rr*1.04,h.rot,.31,w.sec.id,true);else if(h.bt==='waechter'||h.bt==='flagg'||h.mt==='kreuzer')drawWarship(px,py,rr,h,t);else if(h.bt==='koenigin')drawQueen(px,py,rr,t);else if(h.mt==='brut')drawBrood(px,py,rr,t);else drawBoss(h,px,py,rr,t,s)}}
  // eigene Schüsse
  cx.lineCap='round';for(const p of w.shots){if(p.hm||p.ring)continue;const x=X(p.x+p.vx*e),y=Y(p.y+p.vy*e),b=(1.2+1.1*Math.min(3,p.dmg||1))*s;for(const[c,q]of[['rgba(255,79,134,.45)',b*2.6],['#ffe0ea',b]]){cx.strokeStyle=c;cx.lineWidth=q;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-p.vx*.03*s,y-p.vy*.03*s);cx.stroke()}}cx.lineCap='butt';
  for(const p of w.shots){const x=X(p.x+p.vx*e),y=Y(p.y+p.vy*e);if(p.hm){const a=Math.atan2(p.vy,p.vx);glowAt(x-Math.cos(a)*7*s,y-Math.sin(a)*7*s,9*s,'255,150,60',.9);cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='rgba(255,150,60,.6)';cx.beginPath();cx.moveTo(-4*s,-2*s);cx.lineTo(-14*s,0);cx.lineTo(-4*s,2*s);cx.fill();cx.fillStyle='#f3ecf7';cx.fillRect(-4*s,-1.6*s,9*s,3.2*s);cx.fillStyle='#ff6b4a';cx.fillRect(4*s,-1.6*s,2*s,3.2*s);cx.restore()}else if(p.ring)glowAt(x,y,5*s,'255,240,120',.9)}
@@ -152,6 +165,8 @@ function drawWorld(w,t,sel,holo){
    cx.strokeStyle=v2>0?`rgba(255,${200-150*v2},90,${.5+.5*v2})`:'rgba(63,224,207,.35)';cx.lineWidth=v2>0?2:1;cx.beginPath();cx.moveTo(X(q.x),Y(q.y));cx.lineTo(X(q.x+b.cx[i]*len),Y(q.y+b.cy[i]*len));cx.stroke();
    if(v2>0){cx.fillStyle='#ffd25a';cx.beginPath();cx.arc(X(q.x+b.cx[i]*len),Y(q.y+b.cy[i]*len),3,0,7);cx.fill()}}
   cx.strokeStyle='rgba(242,193,78,.8)';cx.lineWidth=1.5;cx.beginPath();cx.arc(X(q.x),Y(q.y),(b.r+9)*s,0,7);cx.stroke()}
+ if(w.fer)for(const f of w.fer)if(f.st===1||f.st===2)drawFerry(X(f.x+f.vx*e),Y(f.y+f.vy*e),s,t,f,has('fpanz')?5:3);
+ if(w.fer&&!holo)for(const f of w.fer)if(f.st===3&&w.t-f.tl<2.2){const k=(w.t-f.tl)/2.2;cx.font=`700 ${Math.max(12,17*s)}px "IBM Plex Sans",sans-serif`;cx.textAlign='center';cx.fillStyle=`rgba(140,240,170,${1-k*k})`;cx.fillText('+'+SEATS+' Menschen gerettet',X(W/2),Y(H-40-34*k));cx.textAlign='left'}
  // Schiffe
  for(const sh of w.ships){if(!sh.alive){sh.tr=null;continue}const q=ship(sh),tr=sh.tr||(sh.tr=[]);for(let i=1;i<tr.length;i+=2)tr[i]+=2.6; /* Abgasstrahl treibt nach hinten weg */tr.push(q.x,q.y+sh.b.r*.7);if(tr.length>24)tr.splice(0,2);
   if(tr.length>=4){const n=tr.length/2;for(let i=1;i<n;i++){const a=i/n;cx.strokeStyle=hsl(sh.b.hue,90,68,a*.6);cx.lineWidth=Math.max(1,sh.b.r*.6*s*a);cx.beginPath();cx.moveTo(X(tr[i*2-2]),Y(tr[i*2-1]));cx.lineTo(X(tr[i*2]),Y(tr[i*2+1]));cx.stroke()}}}
