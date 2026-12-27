@@ -15,8 +15,9 @@ const VRUN={}; // Rechenteil der Versuche, ohne Oberfläche
 
  /* --- Lernen von einem Lehrer (überwacht): Der Autopilot fliegt vor, das Netz macht nach --- */
  const TEACH={dodge:.8,str:1,ore:.8,home:.4,fire:0};
+ // Nur jeder achte Moment zählt: So kommen die Beispiele aus vielen Flügen, und kein einzelner untypischer Flug bestimmt das Ergebnis.
  function lessons(X,n,side,keep){return vIn(X,()=>{const d=[];while(d.length<n){const g=ship(X,.5);g.rl=TEACH;const w=makeWorld(next(),0,[g],{...OPT,brain:'regel',side:typeof side==='function'?side(d.length/n):side});let k=0;
-   while(!w.done&&d.length<n){stepWorld(w);const s=w.ships[0];if(s.alive&&k++%2===0&&(!keep||keep(s,d.length/n)))d.push({x:Float32Array.from(s.inp),t:[s.out[0],s.out[1]]})}}return d})}
+   while(!w.done&&d.length<n){stepWorld(w);const s=w.ships[0];if(s.alive&&k++%8===0&&(!keep||keep(s,d.length/n)))d.push({x:Float32Array.from(s.inp),t:[s.out[0],s.out[1]]})}}return d})}
  const small=(X,g,k=.3)=>{for(let i=0;i<WLEN;i++)g.w[i]*=i<OFF_B1?k:.3;return g}; // fast leeres Netz: noch keine Reflexe
  function epoch(X,g,D,lr){return vIn(X,()=>{const nh=nHid(),w=g.w,hid=new Float32Array(MAXH),out=new Float32Array(NOUT);let L=0;
   for(let q=0;q<D.length;q++){const{x,t}=D[Math.floor(Math.random()*D.length)];netFwd(w,x,nh,out,hid);const dO=[];for(let k=0;k<2;k++){const er=out[k]-t[k];L+=er*er;dO[k]=er*(1-out[k]*out[k])}
@@ -38,16 +39,18 @@ const VRUN={}; // Rechenteil der Versuche, ohne Oberfläche
     Nahe am Mutterschiff hält ein Schild alles ab, Meteoriten und Erz. */
  const ZY=H-150,OY=H*.6,HY=v=>H-45-v*330;VRUN.ZY=ZY;VRUN.OY=OY;
  const shieldStep=w=>{stepWorld(w);for(const h of w.haz)if(h.y+h.r>ZY)h.dead=1;w.haz=w.haz.filter(h=>!h.dead);w.ore=w.ore.filter(o=>o.y<OY)};VRUN.shieldStep=shieldStep;
- VRUN.lohn=()=>{reseed();const X=state(9,4);X.brain='regel';const RW=[{surv:1,ore:1,kill:0},{surv:1,ore:0,kill:0}],NP=12,G=22;
+ VRUN.lohn=()=>{reseed();const X=state(9,4);X.brain='regel';const RW=[{surv:1,ore:1,kill:0},{surv:1,ore:0,kill:0}],NP=12,G=22,M=4; // M Schwärme je Seite: Der Durchschnitt gleicht Zufälle aus
   const mk=()=>({dodge:.3+.5*Math.random(),str:.5+.5*Math.random(),ore:.4,home:.8,weit:.3+.6*Math.random()});
-  const start=Array.from({length:NP},mk);let pops=[start.map(q=>({...q})),start.map(q=>({...q}))],g=0;const cur=[[],[]],hue=[.5,.02];
+  const starts=Array.from({length:M},()=>Array.from({length:NP},mk));let pops=[0,1].map(()=>starts.map(P=>P.map(q=>({...q})))),g=0,m=0,acc=[[],[]];const cur=[[],[]],hue=[.5,.02];
   const world=(P,sd,rw,i,render)=>makeWorld(sd,0,P.map(q=>{const s=ship(X,hue[i]);s.rl={...q,hy:HY(q.weit),fire:0};return s}),{...OPT,brain:'regel',rw,render,heat:7});
   const rate=(P,seeds,i)=>vIn(X,()=>{const f=P.map(()=>0),o=P.map(()=>0),s=P.map(()=>0);for(const q of seeds)for(let a=0;a<P.length;a+=3){const w=world(P.slice(a,a+3),q,RW[i],i);while(!w.done)shieldStep(w);
    w.ships.forEach((z,k)=>{f[a+k]+=fitOf(z,w);o[a+k]+=z.ore/seeds.length;s[a+k]+=(z.alive?1:0)/seeds.length})}return{f,o,s}});
-  return{total:G,cur,step(){pops=pops.map((P,i)=>{const e=rate(P,Array.from({length:4},next),i);cur[i].push({s:mean(e.s),o:mean(e.o)});const ix=[...P.keys()].sort((a,b)=>e.f[b]-e.f[a]),N=[P[ix[0]],P[ix[1]]];
-    while(N.length<NP){const q={...P[ix[Math.floor(Math.random()*4)]]};for(const k of['dodge','str','weit'])q[k]=clamp(q[k]+gauss()*.12,k==='dodge'||k==='str'?.1:0,1);N.push(q)}return N});return++g>=G},
-   end(){const T=[next(),next(),next(),next()],r=pops.map((P,i)=>{const e=rate(P,T,i);return{s:mean(e.s),o:mean(e.o),weit:mean(P.map(q=>q.weit))}});return{r,cur,ok:r[1].o<r[0].o*.5&&r[1].s>=r[0].s-.02}},
-   show:i=>vIn(X,()=>({X,shield:1,w:world(pops[i].slice(0,6),next(),RW[i],i,true)}))}};
+  const breed=(P,i)=>{const e=rate(P,Array.from({length:3},next),i);acc[i].push({s:mean(e.s),o:mean(e.o)});const ix=[...P.keys()].sort((a,b)=>e.f[b]-e.f[a]),N=[P[ix[0]],P[ix[1]]];
+    while(N.length<NP){const q={...P[ix[Math.floor(Math.random()*4)]]};for(const k of['dodge','str','weit'])q[k]=clamp(q[k]+gauss()*.12,k==='dodge'||k==='str'?.1:0,1);N.push(q)}return N};
+  // Ein Schritt = ein Schwarmpaar; nach M Schritten ist eine Generation fertig. So ruckelt es auch auf langsamen Rechnern nicht.
+  return{total:G,sub:M,cur,step(){pops.forEach((Q,i)=>Q[m]=breed(Q[m],i));if(++m<M)return false;m=0;[0,1].forEach(i=>{cur[i].push({s:mean(acc[i].map(q=>q.s)),o:mean(acc[i].map(q=>q.o))});acc[i]=[]});return++g>=G},
+   end(){const T=[next(),next(),next(),next()],r=pops.map((Q,i)=>{const e=Q.map(P=>rate(P,T,i));return{s:mean(e.map(q=>mean(q.s))),o:mean(e.map(q=>mean(q.o))),weit:mean(Q.map(P=>mean(P.map(q=>q.weit))))}});return{r,cur,ok:r[1].o<r[0].o*.5&&r[1].s>=r[0].s-.02}},
+   show:(i,k=0)=>vIn(X,()=>({X,shield:1,w:world(pops[i][k%M].slice(0,6),next(),RW[i],i,true)}))}};
 
  /* Versuch 3: Einseitig geübt. Gleiches Netz, gleich viele Beispiele, aber bei A kam die Gefahr immer von oben */
  function attack(X,g,side,k,render){return vIn(X,()=>{const w=makeWorld(k+1,0,[g],{...OPT,T:4.5,brain:'netz',render,easy:1e-9});w.haz=[];w.acc.ore=-99;const s=w.ships[0];s.x=W/2;s.y=H*.72;s.vx=s.vy=0;
@@ -92,7 +95,7 @@ const VRUN={}; // Rechenteil der Versuche, ohne Oberfläche
  const lab=()=>{LABTAB='gehirn';go('room:lab')};
  function side(){const s=$('#mside');if(!s)return;const D=V[U.k],key='v_'+U.k;let h=stepBar(U.ph==='frage'?0:U.ph==='lauf'?1:2,SN);
   if(U.ph==='frage')h+=`<p>${D.intro}</p>`+guessHTML(D.q,D.opts);
-  else if(U.ph==='lauf')h+=`<h3>${U.k==='lohn'?'Die Schwärme entwickeln sich':'Die Netze üben'}</h3><p>Im Bild siehst du, wie sie sich verändern. Gerechnet wird mit echten Flügen, in deinem Browser.</p><div class="bar"><i id="vbar" style="width:0%"></i></div><p class="mute"><span id="vn">0</span> von ${U.E.total} ${U.k==='lohn'?'Generationen':'Runden'}</p>`;
+  else if(U.ph==='lauf')h+=`<h3>${U.k==='lohn'?'Die Schwärme entwickeln sich':'Die Netze üben'}</h3><p>Im Bild siehst du, wie sie sich verändern. Gerechnet wird mit echten Flügen, in deinem Browser.</p><p class="mute">${{gehirn:'Von jeder Sorte üben 3 Netze',lohn:'Auf jeder Seite lernen 4 Schwärme',seite:'Auf jeder Seite üben 8 Netze'}[U.k]}. Du siehst den Durchschnitt, damit nicht der Zufall entscheidet.</p><div class="bar"><i id="vbar" style="width:0%"></i></div><p class="mute"><span id="vn">0</span> von ${U.E.total} ${U.k==='lohn'?'Generationen':'Runden'}</p>`;
   else{const R=U.R;h+=guessRes(key,D.opts,D.right)+(R.ok?D.res(R):`<p><b class="gold">Diesmal ist der Unterschied nicht deutlich.</b> Das kommt vor: Beim Lernen spielt der Zufall mit. Darum wiederholt man Versuche in der Wissenschaft. Lass ihn noch einmal laufen.</p>`)
    +`<p style="margin-bottom:4px"><b>Zuschauen:</b></p><div class="row" style="gap:6px">${D.G.map((g,i)=>`<button class="sm" data-show="${i}" style="border-color:${CO[i]};${U.w&&U.w.i===i?'background:rgba(255,255,255,.14)':''}">▶ ${g.replace(/:.*/,'')}</button>`).join('')}${U.w?'<button class="sm" id="vres">Ergebnis zeigen</button>':''}</div>`
    +(R.ok?`<p class="allt"><b>Im Alltag:</b> ${D.all}</p>`:'')+`<div class="row" style="margin-top:8px">${R.ok||S.flag[key]?'<button class="go" id="vend">Verstanden</button>':''}<button class="${R.ok||S.flag[key]?'sm':'go'}" id="vneu">Noch einmal laufen lassen</button></div>`}
@@ -129,8 +132,8 @@ const VRUN={}; // Rechenteil der Versuche, ohne Oberfläche
  MINI.versuch={V,U,open(){const k=U.k||'gehirn';if(U.ph==='lauf'||!U.E||U.last!==k){U.ph='frage';U.R=null;U.E=null;U.w=null}U.last=k;miniShell('Laborversuch: '+V[k].t,V[k].sub,'<canvas id="mcv" style="height:min(58vh,440px)"></canvas>','');$('#mback').textContent='← Labor';$('#mback').onclick=lab;side()},
   frame(dt,t){roomBg('lab',t);const c=$('#mcv');if(!c)return;const{k,w,h}=canvasFit(c);k.clearRect(0,0,w,h);k.textBaseline='alphabetic';
    if(U.ph==='frage')pic[U.k](k,w,h,t);
-   else if(U.ph==='lauf'){let fin=false;U.wt=(U.wt||0)+dt;if(U.wt>.07){U.wt=0;fin=U.E.step();U.n++}
-    const b=$('#vbar');if(b){b.style.width=U.n/U.E.total*100+'%';$('#vn').textContent=U.n}curves(k,w,h);if(fin)done()}
+   else if(U.ph==='lauf'){let fin=false;U.wt=(U.wt||0)+dt;if(U.wt>(U.E.sub?0:.07)){U.wt=0;fin=U.E.step();U.n+=1/(U.E.sub||1)}
+    const b=$('#vbar');if(b){b.style.width=U.n/U.E.total*100+'%';$('#vn').textContent=Math.floor(U.n+.001)}curves(k,w,h);if(fin)done()}
    else if(U.w)world(k,w,h,dt,t);else bars(k,w,h)}};
  window.openVersuch=k=>{if(U.k!==k){U.k=k;U.E=null}go('mini:versuch')};
  /* Karte im Labor: der Versuch, der gerade dran ist, und die erledigten zum Wiederholen */
