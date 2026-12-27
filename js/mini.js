@@ -49,7 +49,7 @@ const guessRes=(key,opts,right)=>{const g=gVal(key);return g==null?'':`<p class=
    <div class="row" style="margin:4px 0 8px">${KS.map(k=>`<button class="sm" data-k="${k}" aria-pressed="${F.K===k}" style="${F.K===k?'border-color:var(--cyan);color:var(--cyan)':''}">${k}</button>`).join('')}<span class="mute" style="font-size:13px">Griffe</span></div>
    <button class="go" id="ftest">Mit neuen Messungen prüfen</button>
    ${te==null?'':te<=LIM?`<p><b class="green">Geschafft: nur ${M(te)} daneben.</b> Die Kurve ist so einfach wie möglich und so biegsam wie nötig.</p>`:F.K<4?`<p><b class="coral">${M(te)} daneben.</b> Schon bei den geübten Punkten passt sie nicht: zu steif. Nimm mehr Griffe.</p>`:F.K>6?`<p><b class="coral">${M(te)} daneben.</b> Geübt fast perfekt, neu deutlich schlechter: zu biegsam. Nimm weniger Griffe.</p>`:`<p><b class="gold">${M(te)} daneben.</b> Knapp. Hast du an den Griffen gezogen? Wähle die Zahl noch einmal, dann passt KOBI die Kurve an.</p>`}
-   ${bars()}${F.pass?`<p><b>Merke:</b> Ob ein Modell gut ist, zeigen nur Daten, die es noch nicht kennt.</p><p class="mute" style="font-size:13px">Im Alltag: Wer nur die Lösungen der Übungsblätter auswendig lernt, ist in der Klassenarbeit verloren. Hat man das Prinzip verstanden, klappt auch eine neue Aufgabe.</p><div class="row"><button class="cy" id="fdone">Fertig</button><button class="sm" id="fnew">Neue Messreihe</button></div>`:''}`}
+   ${bars()}${F.pass?`<p><b>Merke:</b> Ob ein Modell gut ist, zeigen nur Daten, die es noch nicht kennt.</p><p class="mute" style="font-size:13px">Im Alltag: Wer nur die Lösungen der Übungsblätter auswendig lernt, ist in der Klassenarbeit verloren. Hat man das Prinzip verstanden, klappt auch eine neue Aufgabe.</p><div class="row"><button class="cy" id="fdone">Fertig</button><button class="sm" id="fnew">Neue Messreihe</button>${echtBtn('overfit')}</div>`:''}`}
   s.innerHTML=h+legend;const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F.K=+b.dataset.k;F.h=fit(F.K,F.tr);F.te=null;side()});guessBind(s,'fit',()=>{F.te=fresh();note();unlock('fit');save();side()});
   on('fauto',()=>{F.h=fit(2,F.tr);side()});on('fnext',()=>{if(F.step===0){F.te=fresh();note()}setStep(F.step+1)});on('fnew',newData);on('ftest',test);on('fdone',()=>go('hub'))}
@@ -78,11 +78,15 @@ var KMR={q:.9,f:1.15,min:7};
  // Eisenerz und Meteorgestein liegen dicht beieinander, Golderz glänzt weit weg
  const DIST=[[0,.3,.4,.075,22],[1,.5,.2,.065,22],[2,.68,.72,.08,18]];
  const gen=(r,mul)=>{const out=[];for(const[t,x,y,sd,n]of DIST)for(let i=0;i<Math.round(n*mul);i++)out.push({x:clamp(x+gauss(r)*sd,.03,.97),y:clamp(y+gauss(r)*sd,.03,.97),t,a:-1});return out};
- function reset(){const r=mulberry(Math.floor(Math.random()*1e6));M.pts=gen(r,1);
+ /* Neue Brocken: Nur Sätze nehmen, bei denen drei Gruppen in mindestens 6 von 10 Probeläufen zum Ziel führen. Sonst bliebe man manchmal ohne eigene Schuld stecken. */
+ const fair=()=>{let ok=0;M.k=3;for(let i=0;i<10;i++){M.c=[];randomC();for(let n=0;n<60;n++){assign();let mv=0;M.c.forEach((c,j)=>{const m=M.pts.filter(p=>p.a===j);if(!m.length)return;const x=m.reduce((a,p)=>a+p.x,0)/m.length,y=m.reduce((a,p)=>a+p.y,0)/m.length;mv+=Math.abs(x-c.tx)+Math.abs(y-c.ty);c.tx=x;c.ty=y});if(mv<.002)break}if(passed(filterTest()))ok++}M.pts.forEach(p=>p.a=-1);return ok>=6};
+ function reset(){for(let n=0;n<30;n++){draw();if(fair())break}
+  M.k=2;M.c=[];M.phase='place';M.done=false;M.steps=0;M.reveal=false;M.half=0;M.auto=false;M.hist={};
+  M.nw=NW0.map(([x,y,t])=>({x,y,t}));M.kk=1;M.checked=false;side()}
+ const NW0=[[.36,.36,0],[.645,.67,2],[.53,.18,1],[.6,.8,2],[.22,.45,0],[.44,.24,1]];
+ function draw(){const r=mulberry(Math.floor(Math.random()*1e6));M.pts=gen(r,1);
   M.pts.push({x:.64,y:.66,t:0,a:-1}); // Ausreißer: Eisen mitten im Gold
-  M.test=gen(r,1.4);M.hist={};
-  M.k=2;M.c=[];M.phase='place';M.done=false;M.steps=0;M.reveal=false;M.half=0;M.auto=false;
-  M.nw=[[.36,.36,0],[.645,.67,2],[.53,.18,1],[.6,.8,2],[.22,.45,0],[.44,.24,1]].map(([x,y,t])=>({x,y,t}));M.kk=1;M.checked=false;side()}
+  M.test=gen(r,1.4)}
  /* Jeder Cluster bekommt einen Kreis, der fast alle seine Proben umfasst. Mehrheit Erz → der Erzmagnet zieht alles im Kreis an. */
  function clusters(){return M.c.map((c,i)=>{const m=M.pts.filter(p=>p.a===i),cnt=[0,0,0];m.forEach(p=>cnt[p.t]++);
   const ds=m.map(p=>Math.hypot(p.x-c.tx,p.y-c.ty)).sort((a,b)=>a-b),rad=ds.length?Math.max(.03,ds[Math.min(ds.length-1,Math.floor(ds.length*KMR.q))]*KMR.f):0;
@@ -117,7 +121,7 @@ var KMR={q:.9,f:1.15,min:7};
    h=stepBar(2,KN)+`<p>Seit der Schmelzprobe kennen wir die Sorten. Jeder alte Brocken hat jetzt ein <b>Etikett</b> (seine Farbe). Damit bestimmen wir <b>6 neue Proben</b> (Quadrate): Die Probe schaut auf ihre <b>nächsten Nachbarn</b>, und die Mehrheit gewinnt.</p>`+
    (!g?guessHTML('Schau auf die umkreiste Probe. Sie ist Gold, aber direkt daneben liegt ein einzelner Eisenbrocken. Wir fragen nur <b>einen</b> Nachbarn (k = 1). Was sagt er zu ihr?',NQ)
    :`${M.kk===1?guessRes('knn',NQ,1):''}<p style="margin-bottom:2px"><b>Wie viele Nachbarn fragen wir?</b> (k)</p><div class="row" style="margin:4px 0 8px">${[1,3,7].map(k=>`<button class="sm" data-kk="${k}" aria-pressed="${M.kk===k}" style="${M.kk===k?'border-color:var(--cyan);color:var(--cyan)':''}">${k}</button>`).join('')}</div>
-   ${M.checked?`<p>Richtig bestimmt: <b class="${ok>=6?"green":"coral"}">${ok} von 6</b></p>${ok>=6?`<p><b class="green">Alles richtig.</b> Ein einzelner Ausreißer kann ${M.kk} Nachbarn nicht täuschen.</p><p><b>Merke:</b> Gruppen finden ging <b>ohne</b> Etiketten (unüberwacht). Neue Proben bestimmen geht nur <b>mit</b> Etiketten (überwacht).</p><p class="green">Die Raffinerie läuft: 50 % mehr Erz, und Gold zählt fünffach.</p><button class="cy" id="kdone">Fertig</button>`:'<p>Die Probe mit dem ✗ hatte einen <b>untypischen Nachbarn</b>. Wer nur einen fragt, fällt darauf herein. Frag mehr Nachbarn.</p>'}`:'<button class="go" id="kchk">Prüfen</button>'}`)}
+   ${M.checked?`<p>Richtig bestimmt: <b class="${ok>=6?"green":"coral"}">${ok} von 6</b></p>${ok>=6?`<p><b class="green">Alles richtig.</b> Ein einzelner Ausreißer kann ${M.kk} Nachbarn nicht täuschen.</p><p><b>Merke:</b> Gruppen finden ging <b>ohne</b> Etiketten (unüberwacht). Neue Proben bestimmen geht nur <b>mit</b> Etiketten (überwacht).</p><p class="green">Die Raffinerie läuft: 50 % mehr Erz, und Gold zählt fünffach.</p><div class="row"><button class="cy" id="kdone">Fertig</button>${echtBtn('knn')}</div>`:'<p>Die Probe mit dem ✗ hatte einen <b>untypischen Nachbarn</b>. Wer nur einen fragt, fällt darauf herein. Frag mehr Nachbarn.</p>'}`:'<button class="go" id="kchk">Prüfen</button>'}`)}
   s.innerHTML=h;
   guessBind(s,'knn',()=>{M.kk=1;kchk()});
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{M.k=+b.dataset.k;M.half=0;M.auto=false;M.c=[];M.pts.forEach(p=>p.a=-1);M.steps=0;M.done=false;M.reveal=false;M.phase='place';side()});
@@ -195,7 +199,7 @@ var KMR={q:.9,f:1.15,min:7};
   panel(stepBar(3,PN)+`<h3>Ergebnis</h3><div class="stat">${P.you!=null?`<div><b>${Math.round(P.you)} s</b><span>Du (überlebt)</span></div>`:''}<div><b>${Math.round(P.clone)} s</b><span>Dein Klon</span></div><div><b>${c.ore}</b><span>Kristalle (Klon)</span></div></div>
    <p>${P.you==null?(c.alive?'Der Klon hat die ganze Welle überlebt! Er hat aus deinen Beispielen gelernt: Gefahr im Strahl → ausweichen, Erz im Kompass → hinfliegen.':'Der Klon wurde getroffen. Vielleicht gab es in deinen Flugdaten zu wenige Beispiele für solche Situationen. Probier es noch einmal oder flieg selbst mehr.'):P.clone>=P.you*.8?'Der Klon fliegt fast wie du! Er hat dein Muster gelernt: Gefahr im Strahl → Richtung wählen.':'Der Klon kommt nicht ganz an dich heran. Oft fehlen Beispiele für seltene Situationen. Oder das Netz ist zu klein.'}</p>
    <p class="mute" style="font-size:13px">Das Netz konnte nur nachmachen, was du ihm gezeigt hast. Auch deine Fehler.</p>
-   <div class="row"><button class="go" id="padopt">${has('brut')?'In den Schwarm übernehmen':'Den Schiffen geben'}</button><button id="pagain">Nochmal fliegen</button></div>`);
+   <div class="row"><button class="go" id="padopt">${has('brut')?'In den Schwarm übernehmen':'Den Schiffen geben'}</button><button id="pagain">Nochmal fliegen</button>${echtBtn('super')}</div>`);
   $('#pagain').onclick=intro;$('#padopt').onclick=()=>{S.netW=Array.from(P.net.w);if(!has('brut')){let n=0;S.pop.forEach((g,i)=>{if(i===0&&S.pilotOn&&S.pop.length>1)return;g.br='netz';g.w=Float32Array.from(S.netW);n++});
    S.flag.pilot=1;unlock('super');logb('Lernnetz in '+n+' Schiffen');save();checkMis();say('Dein Lernnetz fliegt jetzt '+n+(n===1?' Schiff':' Schiffe')+'. Im Hangar kannst du für jedes Schiff wählen: Regeln oder Lernnetz. Je mehr du selbst fliegst, desto mehr Beispiele hat es beim nächsten Training.',1);LABTAB='gehirn';go('room:hangar');return}
    ensurePop();const n=Math.ceil(S.pop.length/2);S.brain='netz';for(let i=0;i<n;i++){const c2=cloneG(P.net);c2.fam='Klon';c2.n=1;if(i)mutateG(c2,.04);S.pop[S.pop.length-1-i]=c2}
@@ -288,7 +292,7 @@ var KMR={q:.9,f:1.15,min:7};
    <p>${R.N.d>R.A.d+.03?'Im Sturm ist der mit den neuen Beispielen besser. Die alten stören dort, denn im Gürtel sah Erz so aus wie im Sturm die Meteore.':R.A.d>R.N.d+.03?'Im Sturm helfen die alten Beispiele noch mit, zum Beispiel bei den Gegnern. Die haben sich kaum verändert.':'Im Sturm sind beide ähnlich gut.'} ${R.N.g<R.A.g-.05?'Dafür hat der Scanner mit nur neuen Beispielen den <b>Trümmergürtel verlernt</b>.':''}</p>
    <p><b>Merke:</b> Ein Modell ist nur so aktuell wie seine Daten. Man muss es immer wieder prüfen und nachtrainieren.</p>
    ${pp(Math.max(R.A.d,R.N.d))>=80?`<p class="green" style="font-size:13.5px">Scanner angepasst! Er funktioniert jetzt auch im Seitensturm.</p>`:`<p class="coral" style="font-size:13px">Noch unter 80 % im Sturm. Mehr Beispiele aus dem Sturm helfen.</p>`}
-   <div class="row" style="margin-top:6px">${S.flag.drift?'<button class="go" id="lend">Fertig</button>':''}<button class="${S.flag.drift?'sm':'go'}" id="ldmore">Mehr Beispiele aus dem Sturm</button><button class="sm" id="lback">Zurück zum Gürtel</button></div>`}
+   <div class="row" style="margin-top:6px">${S.flag.drift?'<button class="go" id="lend">Fertig</button>':''}<button class="${S.flag.drift?'sm':'go'}" id="ldmore">Mehr Beispiele aus dem Sturm</button><button class="sm" id="lback">Zurück zum Gürtel</button>${echtBtn('drift')}</div>`}
   s.innerHTML=h;const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
   on('lgo',()=>start(false));on('lmore',()=>start(false));on('lnew',()=>{L.data=[];L.ddata=[];L.round=0;start(false)});on('lskip',()=>next());on('lfin',()=>{L.tLeft=0});guessBind(s,'drift',driftTest);{const f=$('#lfin');if(f&&(L.drift?L.ddata:L.data).length>=ENOUGH)f.disabled=false}
   on('ldrift',driftTest);on('ldgo',()=>start(true));on('ldmore',()=>start(true));on('lend',()=>go('hub'));on('lback',()=>{L.phase='result';panel()});
@@ -415,7 +419,7 @@ var KMR={q:.9,f:1.15,min:7};
   return`<h3>Deine Aufgaben</h3><div class="how">${a.map(([ok,t,tip],i)=>`<div class="${i===n?'on':''}">${ok?'<b class="green">✓</b>':i+1+'.'} ${t}${i===n?`<br><span class="mute">${tip}</span>`:''}</div>`).join('')}</div>`}
  const tasksUpd=()=>{const e=$('#nwt');if(e){const h=tasksHTML();if(h!==tasksUpd.h){tasksUpd.h=h;e.innerHTML=h}}};
  function testHTML(){const t=N.test;if(!t)return'<span class="mute">Testwellen hat das Netz nie gesehen. Erst sie zeigen ehrlich, ob es taugt.</span>';
-  return`Überlebt: <b class="${t.surv>=4?'green':'coral'}">${t.surv} von 5</b> · Ø ${t.ore.toFixed(1)} Kristalle · Gefahr ${t.heat}`}
+  return`Überlebt: <b class="${t.surv>=4?'green':'coral'}">${t.surv} von 5</b> · Ø ${t.ore.toFixed(1)} Kristalle · Gefahr ${t.heat}<br>${echtBtn('weights')}`}
  function runTest(){let surv=0,ore=0;for(const sd of TESTS){const w=simulate(sd,0,[N.g],{brain:'netz',T:30,mode:'holo',noBoss:true,heat:N.heat});if(w.ships[0].alive)surv++;ore+=w.ships[0].ore}
   N.test={surv,ore:ore/5,heat:N.heat};const e=$('#ntr');if(e)e.innerHTML=testHTML();unlock('weights');setTimeout(tasksUpd,0);
   if(surv>=4&&N.heat>=2&&!S.flag.handnet){S.flag.handnet=1;S.ore+=60;hud();toast('Handgebautes Netz besteht die Testwellen! +60 Erz');say('Das Netz hast du selbst verdrahtet, Gewicht für Gewicht! Genau das macht Training sonst automatisch: Es dreht an diesen Reglern, bis der Fehler klein ist. Nur eben bei Millionen Gewichten.',1)}
